@@ -1,0 +1,951 @@
+"""UniBridge server — Python stdlib HTTP server with a dual database layer.
+
+Storage: Neon Postgres when DATABASE_URL is set (psycopg), otherwise a local
+SQLite file for development. Static catalog/knowledge data lives in
+data_static/*.json (synced from the UniBridge trial Space).
+"""
+import base64
+import binascii
+import hashlib
+import hmac
+import json
+import mimetypes
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import time
+from contextlib import closing
+from datetime import date, time as clock_time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT / "public"
+STATIC_DATA = ROOT / "data_static"
+
+def load_local_settings():
+    config = ROOT / ".env"
+    if not config.is_file():
+        return
+    names = {"OPENAI_API_KEY", "OPENAI_MODEL", "UNIBRIDGE_ADMIN_PASSWORD",
+             "UNIBRIDGE_DATA", "HOST", "PORT", "DATABASE_URL"}
+    for line in config.read_text(encoding="utf-8-sig").splitlines():
+        name, separator, value = line.partition("=")
+        if separator and name.strip() in names and value.strip():
+            os.environ.setdefault(name.strip(), value.strip())
+
+load_local_settings()
+
+PRIVATE = Path(os.getenv("UNIBRIDGE_DATA", ROOT / "data"))
+if not PRIVATE.is_absolute():
+    PRIVATE = ROOT / PRIVATE
+if PRIVATE.resolve().is_relative_to(PUBLIC):
+    raise ValueError("UNIBRIDGE_DATA must be outside public/")
+PRIVATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+PASSWORD_PATH = PRIVATE / "admin-password"
+if not os.getenv("UNIBRIDGE_ADMIN_PASSWORD") and not PASSWORD_PATH.exists():
+    descriptor = os.open(PASSWORD_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w") as password_file:
+        password_file.write(secrets.token_urlsafe(20))
+SEED_PASSWORD = os.getenv("UNIBRIDGE_ADMIN_PASSWORD") or PASSWORD_PATH.read_text().strip()
+
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_PG = bool(DATABASE_URL)
+if USE_PG:
+    import psycopg
+    from psycopg.rows import dict_row
+
+STATUSES = ["تم الاستلام", "قيد المراجعة", "بانتظار مستند", "تم التأكيد", "أُرسل للجامعة", "تم الشحن", "مكتمل"]
+EXTERNAL_FEATURES = {"payment": False, "sms": False, "shippingCarrier": False}
+OWNER_NAME = "Essam Wael"
+OWNER_EMAIL = "esam011.com@gmail.com"
+WHATSAPP = "201067389849"
+
+SEED_SERVICES = [
+    ("consult", "استشارة فردية وخطة مكتوبة", 50, "30 دقيقة · الملخص خلال يوم عمل", "fixed"),
+    ("review", "مراجعة الملف وقائمة المستندات", 500, "يومان عمل", "fixed"),
+    ("local", "التقديم لجامعة محلية واحدة", 1800, "2–4 أيام عمل", "from"),
+    ("international", "التقديم لجامعة أجنبية واحدة", 3500, "3–7 أيام عمل", "from"),
+    ("translation", "ترجمة المستندات المعتمدة لدى السفارات", 150, "حسب اللغة وعدد الصفحات", "from"),
+    ("shipping", "الشحن السريع للمستندات", 150, "لأي مكان", "fixed"),
+    ("auth-booking", "حجز مواعيد التوثيق", None, "حسب الدولة والموعد المتاح", "quote"),
+    ("consulate-booking", "حجز مواعيد القنصلية ومراكز التأشيرات", None, "حسب الدولة والموعد المتاح", "quote"),
+    ("value-declaration", "تجهيز معادلة القيمة (Dichiarazione di Valore) وبديل CIMEA", None, "حسب مواعيد السفارة ومركز CIMEA", "quote"),
+]
+SEED_TRANSLATION = [
+    ("en", "الإنجليزية", 150), ("it", "الإيطالية", 250), ("zh", "الصينية", 350),
+    ("sq", "الألبانية", 280), ("tr", "التركية", 280), ("es", "الإسبانية", 280), ("ro", "الرومانية", 280),
+]
+
+def load_static(name):
+    path = STATIC_DATA / name
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return {}
+
+CATALOG = load_static("catalog.json")
+KNOWLEDGE = load_static("knowledge.json")
+WORLD = KNOWLEDGE.get("world", [])
+for entry in WORLD:  # drop the trial assistant's closing CTA from stored study text
+    for key in ("study", "services"):
+        if entry.get(key):
+            entry[key] = "\n".join(line for line in entry[key].split("\n")
+                                   if "يقدر يتولى لك التقديم" not in line).strip()
+
+# ---------------------------------------------------------------- DB layer
+class Cursor:
+    """Minimal cursor wrapper giving dict rows on both dialects."""
+    def __init__(self, raw):
+        self.raw = raw
+
+    def fetchone(self):
+        row = self.raw.fetchone()
+        return dict(row) if row is not None else None
+
+    def fetchall(self):
+        return [dict(row) for row in self.raw.fetchall()]
+
+    @property
+    def rowcount(self):
+        return self.raw.rowcount
+
+class Connection:
+    def __init__(self):
+        if USE_PG:
+            self.raw = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        else:
+            self.raw = sqlite3.connect(PRIVATE / "unibridge.sqlite3", timeout=10)
+            self.raw.row_factory = sqlite3.Row
+            self.raw.execute("PRAGMA foreign_keys=ON")
+
+    def execute(self, sql, params=()):
+        if USE_PG:
+            sql = sql.replace("?", "%s")
+        return Cursor(self.raw.execute(sql, tuple(params)))
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        self.raw.rollback()
+
+    def close(self):
+        self.raw.close()
+
+def connect():
+    return Connection()
+
+def db_all(sql, params=()):
+    with closing(connect()) as db:
+        return db.execute(sql, params).fetchall()
+
+def db_one(sql, params=()):
+    with closing(connect()) as db:
+        return db.execute(sql, params).fetchone()
+
+def db_run(sql, params=()):
+    with closing(connect()) as db:
+        cursor = db.execute(sql, params)
+        db.commit()
+        return cursor.rowcount
+
+BLOB = "BYTEA" if USE_PG else "BLOB"
+
+def table_columns(db, table):
+    if USE_PG:
+        rows = db.execute("SELECT column_name AS name FROM information_schema.columns WHERE table_name=?", (table,)).fetchall()
+    else:
+        rows = db.execute(f"PRAGMA table_info({table})").fetchall()
+    return {row["name"] for row in rows}
+
+def init_db():
+    with closing(connect()) as db:
+        # Preserve any legacy single-service requests table untouched.
+        if table_columns(db, "requests") and "items" not in table_columns(db, "requests"):
+            db.execute("ALTER TABLE requests RENAME TO requests_legacy")
+        statements = [
+            """CREATE TABLE IF NOT EXISTS services (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, price INTEGER,
+                duration TEXT NOT NULL, mode TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 999)""",
+            """CREATE TABLE IF NOT EXISTS translation_prices (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, price_per_page INTEGER NOT NULL,
+                sort INTEGER NOT NULL DEFAULT 999)""",
+            """CREATE TABLE IF NOT EXISTS requests (
+                id TEXT PRIMARY KEY, items TEXT NOT NULL, total INTEGER, has_quote INTEGER NOT NULL DEFAULT 0,
+                name TEXT NOT NULL, age INTEGER, stage TEXT NOT NULL DEFAULT '', target_stage TEXT NOT NULL DEFAULT '',
+                major TEXT NOT NULL DEFAULT '', university TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '',
+                preferred_date TEXT NOT NULL DEFAULT '', preferred_time TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', submission_key TEXT,
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            f"""CREATE TABLE IF NOT EXISTS documents (
+                id TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES requests(id),
+                name TEXT NOT NULL, mime TEXT NOT NULL, data {BLOB} NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS team_members (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'staff',
+                active INTEGER NOT NULL DEFAULT 1, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            """CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY, member_id TEXT NOT NULL, expires REAL NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS notifications (
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
+                request_id TEXT, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            """CREATE TABLE IF NOT EXISTS notification_seen (
+                member_id TEXT NOT NULL, notification_id TEXT NOT NULL,
+                PRIMARY KEY (member_id, notification_id))""",
+            """CREATE TABLE IF NOT EXISTS price_changes (
+                id TEXT PRIMARY KEY, item_type TEXT NOT NULL, item_id TEXT NOT NULL, item_label TEXT NOT NULL,
+                old_price INTEGER, new_price INTEGER, changed_by TEXT NOT NULL,
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+        ]
+        for statement in statements:
+            db.execute(statement)
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS requests_submission_key ON requests(submission_key)")
+        for table in ("services", "translation_prices"):
+            if "sort" not in table_columns(db, table):
+                db.execute(f"ALTER TABLE {table} ADD COLUMN sort INTEGER NOT NULL DEFAULT 999")
+        for index, row in enumerate(SEED_SERVICES):
+            if not db.execute("SELECT id FROM services WHERE id=?", (row[0],)).fetchone():
+                db.execute("INSERT INTO services (id, name, price, duration, mode, sort) VALUES (?, ?, ?, ?, ?, ?)", (*row, index))
+            else:
+                db.execute("UPDATE services SET sort=? WHERE id=?", (index, row[0]))
+        for index, row in enumerate(SEED_TRANSLATION):
+            if not db.execute("SELECT id FROM translation_prices WHERE id=?", (row[0],)).fetchone():
+                db.execute("INSERT INTO translation_prices (id, name, price_per_page, sort) VALUES (?, ?, ?, ?)", (*row, index))
+            else:
+                db.execute("UPDATE translation_prices SET sort=? WHERE id=?", (index, row[0]))
+        if not db.execute("SELECT id FROM team_members LIMIT 1").fetchone():
+            db.execute("INSERT INTO team_members (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, 'admin')",
+                       (secrets.token_urlsafe(12), OWNER_NAME, OWNER_EMAIL, hash_password(SEED_PASSWORD)))
+        db.commit()
+
+def hash_password(password):
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200_000)
+    return "pbkdf2$200000${}${}".format(base64.b64encode(salt).decode(), base64.b64encode(digest).decode())
+
+def verify_password(password, stored):
+    try:
+        _, iterations, salt, digest = stored.split("$")
+        candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), base64.b64decode(salt), int(iterations))
+        return hmac.compare_digest(base64.b64encode(candidate).decode(), digest)
+    except (ValueError, binascii.Error):
+        return False
+
+init_db()
+
+# ---------------------------------------------------------------- helpers
+class Invalid(ValueError):
+    pass
+
+def field(body, key, limit, required=True):
+    value = body.get(key, "")
+    if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
+        raise Invalid("راجع البيانات المدخلة وحاول مرة تانية.")
+    return value.strip()
+
+def notify(kind, title, body, request_id=None):
+    db_run("INSERT INTO notifications (id, kind, title, body, request_id) VALUES (?, ?, ?, ?, ?)",
+           (secrets.token_urlsafe(12), kind, title, body, request_id))
+
+def log_price_change(member, item_type, item_id, label, old_price, new_price):
+    if old_price == new_price:
+        return
+    db_run("INSERT INTO price_changes (id, item_type, item_id, item_label, old_price, new_price, changed_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+           (secrets.token_urlsafe(12), item_type, item_id, label, old_price, new_price, member["name"]))
+
+def price_request_items(raw_items):
+    """Validate requested services and price them from the live DB tables."""
+    if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 8:
+        raise Invalid("اختار خدمة واحدة على الأقل.")
+    services = {row["id"]: row for row in db_all("SELECT * FROM services")}
+    languages = {row["id"]: row for row in db_all("SELECT * FROM translation_prices")}
+    items, total, has_quote = [], 0, False
+    for raw in raw_items:
+        if not isinstance(raw, dict):
+            raise Invalid("راجع الخدمات المختارة.")
+        service = services.get(raw.get("id"))
+        if service is None:
+            raise Invalid("اختار خدمة من القائمة.")
+        item = {"id": service["id"], "name": service["name"], "mode": service["mode"],
+                "duration": service["duration"], "price": service["price"]}
+        for key in ("country", "note"):
+            value = raw.get(key, "")
+            if isinstance(value, str) and len(value) <= 120:
+                item[key] = value.strip()
+        if service["id"] == "translation":
+            language = languages.get(raw.get("language", ""))
+            pages = raw.get("pages", 1)
+            if language is None or type(pages) is not int or not 1 <= pages <= 200:
+                raise Invalid("اختار لغة الترجمة وعدد الصفحات (1–200).")
+            item["language"] = language["name"]
+            item["languageId"] = language["id"]
+            item["pages"] = pages
+            item["pricePerPage"] = language["price_per_page"]
+            item["price"] = language["price_per_page"] * pages
+            item["mode"] = "fixed"
+        if item["price"] is None:
+            has_quote = True
+        else:
+            total += item["price"]
+        items.append(item)
+    return items, (total if items else None), has_quote
+
+# ---------------------------------------------------------------- assistant
+def normalize(text):
+    text = (text or "").lower()
+    text = re.sub(r"[ً-ٰٟ]", "", text)
+    text = re.sub(r"[إأآ]", "ا", text).replace("ة", "ه").replace("ى", "ي")
+    text = text.replace("ؤ", "و").replace("ئ", "ي")
+    return re.sub(r"\s+", " ", text).strip()
+
+COUNTRIES = CATALOG.get("countries", [])
+COUNTRY_ALIASES = {"امريكا": "usa", "الولايات المتحده": "usa", "بريطانيا": "uk", "انجلترا": "uk",
+                   "المملكه المتحده": "uk", "روسيا البيضاء": "belarus", "بيلاروسيا": "belarus"}
+COUNTRY_INDEX = []
+for country in COUNTRIES:
+    keys = {normalize(country["name"]), country["id"]}
+    COUNTRY_INDEX.append((keys, country))
+for alias, cid in COUNTRY_ALIASES.items():
+    match = next((c for c in COUNTRIES if c["id"] == cid), None)
+    if match:
+        COUNTRY_INDEX.append(({normalize(alias)}, match))
+WORLD_INDEX = [(normalize(entry["name"]), entry) for entry in WORLD]
+
+def find_catalog_country(q):
+    for keys, country in COUNTRY_INDEX:
+        if any(key and key in q for key in keys):
+            return country
+    return None
+
+def find_world_country(q):
+    for key, entry in WORLD_INDEX:
+        if key and key in q:
+            return entry
+    return None
+
+def find_university(q):
+    stop = {"جامعه", "في", "ال", "كليه", "معهد", "اكاديميه", "جامعات"}
+    best = None
+    for country in COUNTRIES:
+        for university in country.get("universities", []):
+            name = normalize(university["name"])
+            latin = normalize(re.search(r"\(([^)]+)\)", university["name"]).group(1)) if "(" in university["name"] else ""
+            if (name and name in q) or (latin and latin in q):
+                return country, university
+            arabic = re.sub(r"\([^)]*\)", "", name)
+            tokens = [t for t in re.split(r"[\s\-]+", arabic) if len(t) >= 4 and t not in stop]
+            if best is None and any(t in q for t in tokens):
+                best = (country, university)
+    return best if best else (None, None)
+
+def has(q, *words):
+    return any(word in q for word in words)
+
+def bullets(lines, limit=None):
+    lines = [line for line in lines if line]
+    if limit:
+        lines = lines[:limit]
+    return "\n".join("• " + line for line in lines)
+
+def catalog_country_reply(country, q):
+    name = country["name"]
+    follow = [f"إيه أوراق التقديم على {name}؟", f"إمتى فترات التقديم في {name}؟", f"إيه متطلبات اللغة في {name}؟"]
+    if has(q, "توثيق", "تصديق", "ابوستيل"):
+        return f"توثيق أوراق الدراسة في {name}:\n{country.get('authInfo', '')}", follow
+    if has(q, "معادل", "قيمه", "dov", "cimea", "شيميا", "اعتراف"):
+        body = country.get("equivalenceInfo", "")
+        return f"معادلة الشهادات في {name} ({country.get('equivalenceBody', '')}):\n{body}", follow
+    if has(q, "ترجم"):
+        return f"الترجمة المعتمدة لـ{name}:\n{country.get('translationInfo', '')}", follow
+    if has(q, "تاشيره", "فيزا", "اقامه"):
+        return f"أوراق التأشيرة والإقامة في {name}:\n{bullets(country.get('visaDocs', []))}", follow
+    if has(q, "اوراق", "مستندات", "متطلبات", "شروط التقديم"):
+        parts = [f"أوراق تجهيز ملف {name}:", bullets(country.get("prepDocs", []))]
+        for stage in country.get("stageDocs", []):
+            parts.append(f"أوراق {stage.get('stage', '')}:\n{bullets(stage.get('docs', []))}")
+        return "\n".join(parts), follow
+    if has(q, "مواعيد", "فترات", "امتى", "يقفل", "اخر معاد", "تقديم امتى"):
+        parts = [f"فترات التقديم في {name}:"]
+        for period in country.get("applicationPeriods", []):
+            parts.append(f"• {period.get('stage', '')}: {period.get('window', '')}")
+        return "\n".join(parts), follow
+    if has(q, "لغه", "moi", "ايلتس", "ielts", "toefl", "توفل"):
+        return f"متطلبات اللغة في {name}:\n{country.get('languageRule', '')}", follow
+    if has(q, "تحضيري"):
+        prep = country.get("prepYear")
+        text = prep if prep else f"لا توجد سنة تحضيرية إلزامية معروفة في {name} ضمن بيانات المنصة — الفريق بيأكد لك الوضع لبرنامجك."
+        return f"السنة التحضيرية في {name}:\n{text}", follow
+    if has(q, "وافد", "اجانب", "اجنبي") and country.get("foreignStudents"):
+        foreign = country["foreignStudents"]
+        parts = [foreign.get("intro", ""), "الشروط:", bullets(foreign.get("requirements", [])),
+                 "الأوراق:", bullets(foreign.get("documents", []))]
+        return "\n".join(part for part in parts if part), follow
+    universities = country.get("universities", [])
+    sample = [f"{u['name']} — {u.get('city', '')} ({u.get('kind', '')}) — رسوم دراسية: {u.get('tuition', '')}" for u in universities[:6]]
+    parts = [f"الدراسة في {name} {country.get('flag', '')}",
+             "أهم المزايا:", bullets(country.get("advantages", []), 3),
+             f"لغة الدراسة: {country.get('language', '')}",
+             "أمثلة جامعات:", bullets(sample),
+             f"والتخصصات المتاحة تشمل: {'، '.join(country.get('majors', [])[:10])}"]
+    return "\n".join(part for part in parts if part), follow
+
+def world_country_reply(entry, q):
+    name = entry["name"]
+    follow = [f"إزاي بيتعمل توثيق أوراقي للدراسة في {name}؟", f"إيه معادلة الشهادات في {name}؟",
+              f"إيه متطلبات الترجمة المعتمدة للدراسة في {name}؟"]
+    intro = f"{name} مش مضافة لسه في كتالوج دول وجامعات المنصة، فالمعلومات دي عامة وموثقة من الأنظمة الرسمية المعروفة للدولة، وفريق يوني بريدج بيأكدها من المصادر الرسمية قبل أي خطوة:"
+    if has(q, "توثيق", "تصديق", "ابوستيل") and entry.get("auth"):
+        return f"{intro}\n• التوثيقات: {entry['auth']}", follow
+    if has(q, "معادل", "قيمه", "اعتراف") and entry.get("equivalence"):
+        return f"{intro}\n• المعادلات: {entry['equivalence']}", follow
+    if has(q, "ترجم") and entry.get("translation"):
+        return f"{intro}\n• الترجمة المعتمدة: {entry['translation']}", follow
+    parts = [intro]
+    if entry.get("study"):
+        parts.append("• الدراسة: " + entry["study"])
+    for key, label in (("auth", "التوثيقات"), ("equivalence", "المعادلات"), ("translation", "الترجمة المعتمدة")):
+        if entry.get(key):
+            parts.append(f"• {label}: {entry[key]}")
+    return "\n".join(parts), follow
+
+def prices_reply():
+    services = db_all("SELECT * FROM services ORDER BY sort, name")
+    languages = db_all("SELECT * FROM translation_prices ORDER BY sort, name")
+    lines = ["أسعار خدمات يوني بريدج (بالجنيه المصري):"]
+    for service in services:
+        if service["mode"] == "quote":
+            label = "حسب عرض السعر"
+        else:
+            label = ("يبدأ من " if service["mode"] == "from" else "") + f"{service['price']} جنيه"
+        lines.append(f"• {service['name']}: {label}")
+    lines.append("أسعار الترجمة المعتمدة للصفحة الواحدة:")
+    for language in languages:
+        lines.append(f"• {language['name']}: {language['price_per_page']} جنيه")
+    lines.append("الشحن ثابت 150 جنيه لأي مكان. اطلب الخدمة من صفحة طلب الخدمة وهيتحسب الإجمالي تلقائيًا.")
+    return "\n".join(lines)
+
+def guided_fallback(question):
+    q = normalize(question)
+    if has(q, "نكمل", "مجان"):
+        return "نكمّل هنا مجانًا. ابعت اسم الدولة أو الجامعة أو التخصص اللي في بالك، ونرتّب الخطوات والأوراق مع بعض.", False
+    return ("خلّينا نحدد هدفك الأول. بتفكر في بكالوريوس ولا ماجستير ولا دكتوراه؟ واكتب التخصص أو البلد اللي في بالك، "
+            "ولو عندك ميزانية تقريبية اكتبها عشان نبدأ المقارنة. وتقدر تسألني عن أي دولة في العالم: الدراسة والتوثيقات والمعادلات والترجمة المعتمدة."), False
+
+def knowledge_reply(question):
+    q = normalize(question)
+    if has(q, "اسعار", "سعر", "تكلف", "بكام") and not find_catalog_country(q) and not find_world_country(q):
+        return prices_reply(), "knowledge", True, ["إيه أوراق التقديم على إيطاليا؟", "إيه الدول اللي بتقبل من غير شهادة لغة؟"]
+    if has(q, "من غير شهاده لغه", "بدون شهاده لغه", "من غير لغه", "بدون لغه"):
+        names = [c["name"] for c in COUNTRIES if c.get("noLangCert")]
+        return ("الدول اللي في كتالوج المنصة وبتقبل من غير شهادة لغة رسمية (أو بإفادة MOI): " + "، ".join(names) +
+                ". اكتب اسم أي دولة وأعرض لك تفاصيل قاعدة اللغة عندها بالظبط."), "knowledge", False, []
+    country, university = find_university(q)
+    if university:
+        parts = [f"{university['name']} — {university.get('city', '')}، {country['name']} ({university.get('kind', '')})",
+                 f"الرسوم الدراسية: {university.get('tuition', '')}",
+                 f"رسوم التقديم: {university.get('applicationFee', '')}",
+                 f"لغة الدراسة: {', '.join(university.get('studyLanguages', []))} — {university.get('language', '')}",
+                 f"إفادة MOI: {'مقبولة غالبًا' if university.get('moiAccepted') else 'غير كافية غالبًا — شهادة لغة رسمية مطلوبة'}",
+                 "التخصصات: " + "، ".join(university.get("programs", [])[:14]),
+                 "المطلوب للتقديم:", bullets(university.get("requirements", []))]
+        for window in university.get("programWindows", []):
+            parts.append(f"• فترة تقديم {window.get('program', '')} ({window.get('stage', '')}): {window.get('window', '')}")
+        return "\n".join(part for part in parts if part), "knowledge", False, \
+            [f"إمتى فترات التقديم في {country['name']}؟", f"إيه أوراق التقديم على {country['name']}؟"]
+    country = find_catalog_country(q)
+    if country:
+        # Major within a country: list matching universities.
+        major_hits = [u for u in country.get("universities", [])
+                      if any(normalize(p) in q or q.find(normalize(p)[:12]) >= 0 for p in u.get("programs", []) if len(normalize(p)) >= 4)]
+        if major_hits and has(q, "جامع", "متاح", "ابحث", "عايز ادرس", "دراسه"):
+            lines = [f"جامعات في {country['name']} بتقدم التخصص المطلوب:"]
+            lines += [f"• {u['name']} ({u.get('kind', '')}) — {u.get('tuition', '')}" for u in major_hits[:10]]
+            return "\n".join(lines), "knowledge", False, []
+        reply, follow = catalog_country_reply(country, q)
+        return reply, "knowledge", False, follow
+    entry = find_world_country(q)
+    if entry:
+        reply, follow = world_country_reply(entry, q)
+        return reply, "knowledge", True, follow
+    return None
+
+def assistant(question, history):
+    found = knowledge_reply(question)
+    if found:
+        reply, mode, offer, follow = found
+        return {"reply": reply, "offer": offer, "mode": mode, "followUps": follow}
+    key = os.getenv("OPENAI_API_KEY")
+    if key:
+        instructions = (
+            "أنت مساعد القبول الجامعي ليوني بريدج. ساعد الطالب مجانًا باللهجة المصرية الواضحة. "
+            "اسأل عن البيانات الناقصة خطوة واحدة في كل رد. ساعد في مقارنة الجامعات المحلية والدولية وترتيب المستندات. "
+            "لا تخترع رسوم الجامعات أو شروطها أو روابطها أو المواعيد ولا تضمّن HTML. "
+            "لا تطلب وثائق هوية أو بيانات اتصال. اقترح استشارة بشرية فقط عند صعوبة حقيقية وبعد تقديم خطوة مجانية. "
+            "أخرج JSON فقط بالمفتاح reply بنص واضح والمفتاح offer بقيمة منطقية."
+        )
+        data = {"model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+                "store": False, "instructions": instructions,
+                "input": history + [{"role": "user", "content": question}],
+                "max_output_tokens": 600, "text": {"format": {"type": "json_object"}}}
+        req = Request("https://api.openai.com/v1/responses", data=json.dumps(data).encode(),
+                      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=18) as response:
+                result = json.load(response)
+            output = "".join(part["text"] for item in result["output"] if item.get("type") == "message"
+                             for part in item["content"] if part.get("type") == "output_text")
+            parsed = json.loads(output)
+            if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+                return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "ai", "followUps": []}
+        except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+    reply, offer = guided_fallback(question)
+    return {"reply": reply, "offer": offer, "mode": "guided", "followUps": []}
+
+# ---------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        super().end_headers()
+
+    def log_request(self, code="-", size="-"):
+        if not self.path.startswith("/api/"):
+            try:
+                self.log_message('"%s %s" %s %s', self.command, urlsplit(self.path).path, code, size)
+            except OSError:
+                pass
+
+    def json(self, data, code=200):
+        payload = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def body(self):
+        size = int(self.headers.get("Content-Length", "0"))
+        if not 0 < size <= 5_800_000:
+            raise Invalid("الطلب غير صالح أو حجم الملف كبير.")
+        if self.headers.get_content_type() != "application/json":
+            raise Invalid("نوع الطلب غير مدعوم.")
+        data = json.loads(self.rfile.read(size))
+        if not isinstance(data, dict):
+            raise Invalid("الطلب غير صالح.")
+        return data
+
+    def member(self):
+        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not token:
+            return None
+        row = db_one("SELECT m.* FROM sessions s JOIN team_members m ON m.id = s.member_id "
+                     "WHERE s.token=? AND s.expires>? AND m.active=1", (token, time.time()))
+        return row
+
+    def require_member(self):
+        member = self.member()
+        if member is None:
+            self.json({"error": "سجّل دخول الفريق أولًا."}, 401)
+        return member
+
+    def require_admin(self):
+        member = self.require_member()
+        if member is not None and member["role"] != "admin":
+            self.json({"error": "الصلاحية دي متاحة للمسؤولين فقط."}, 403)
+            return None
+        return member
+
+    def dispatch(self):
+        path = urlsplit(self.path).path
+        method = self.command
+        if not path.startswith("/api/"):
+            if method != "GET":
+                return self.json({"error": "طلب غير مدعوم."}, 405)
+            filename = (PUBLIC / path.lstrip("/")).resolve()
+            if path in ("/", "/assistant", "/services", "/track", "/admin", "/request", "/universities"):
+                filename = PUBLIC / "index.html"
+            if not filename.is_relative_to(PUBLIC) or not filename.is_file():
+                return self.json({"error": "الصفحة غير موجودة."}, 404)
+            data = filename.read_bytes()
+            self.send_response(200)
+            mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            self.send_header("Content-Type", mime + ("; charset=utf-8" if mime.startswith("text/") else ""))
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if path == "/api/integrations" and method == "GET":
+            return self.json(EXTERNAL_FEATURES)
+        if path == "/api/services" and method == "GET":
+            return self.json({"services": db_all("SELECT * FROM services ORDER BY sort, name"),
+                              "translationPrices": db_all("SELECT * FROM translation_prices ORDER BY sort, name")})
+        if path == "/api/catalog" and method == "GET":
+            return self.json({**CATALOG, "world": WORLD})
+        if path == "/api/assistant" and method == "POST":
+            body = self.body()
+            question = field(body, "question", 800)
+            history = body.get("history", [])
+            if not isinstance(history, list) or len(history) > 10:
+                raise Invalid("المحادثة طويلة أو غير صالحة.")
+            history = [{"role": item["role"], "content": field(item, "content", 4000)}
+                       for item in history if isinstance(item, dict) and item.get("role") in ("user", "assistant")]
+            return self.json(assistant(question, history))
+        if path == "/api/requests" and method == "POST":
+            return self.create_request()
+        tracking = re.fullmatch(r"/api/track/([\w-]{24})(/documents)?", path, re.ASCII)
+        if tracking:
+            return self.track(tracking)
+        if path == "/api/admin/login" and method == "POST":
+            return self.login()
+        if path.startswith("/api/admin/"):
+            return self.admin(path, method)
+        return self.json({"error": "تعذر العثور على الطلب. راجع الرابط أو كود المتابعة."}, 404)
+
+    def create_request(self):
+        body = self.body()
+        submission_key = field(body, "submission_key", 40, False)
+        if submission_key and not re.fullmatch(r"[a-f0-9-]{36}", submission_key):
+            raise Invalid("تعذر تأكيد الطلب. ارجع للمراجعة وحاول مرة تانية.")
+        if submission_key:
+            existing = db_one("SELECT id FROM requests WHERE submission_key=?", (submission_key,))
+            if existing:
+                return self.json({"code": existing["id"]})
+        raw_items = body.get("services")
+        if raw_items is None and body.get("service"):
+            raw_items = [{"id": body["service"]}]
+        items, total, has_quote = price_request_items(raw_items)
+        phone = field(body, "phone", 24)
+        if not re.fullmatch(r"[+0-9٠-٩ ()-]{7,24}", phone) or sum(c.isdecimal() for c in phone) < 7:
+            raise Invalid("اكتب رقم هاتف صحيح.")
+        age = body.get("age")
+        if age is not None and age != "":
+            if type(age) is not int or not 10 <= age <= 90:
+                raise Invalid("اكتب سنًا صحيحًا.")
+        else:
+            age = None
+        email = field(body, "email", 120, False)
+        if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise Invalid("اكتب بريدًا إلكترونيًا صحيحًا أو اتركه فاضيًا.")
+        preferred_date = field(body, "date", 10, False)
+        preferred_time = field(body, "time", 5, False)
+        if preferred_date or preferred_time:
+            if (preferred_date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", preferred_date)) or \
+               (preferred_time and not re.fullmatch(r"\d{2}:\d{2}", preferred_time)):
+                raise Invalid("راجع تاريخ ووقت الموعد المفضل.")
+            try:
+                if preferred_date:
+                    date.fromisoformat(preferred_date)
+                if preferred_time:
+                    clock_time.fromisoformat(preferred_time)
+            except ValueError as exc:
+                raise Invalid("راجع تاريخ ووقت الموعد المفضل.") from exc
+        code = secrets.token_urlsafe(18)
+        with closing(connect()) as db:
+            db.execute("""INSERT INTO requests (id, items, total, has_quote, name, age, stage, target_stage,
+                         major, university, country, phone, email, details, preferred_date, preferred_time,
+                         status, submission_key)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       (code, json.dumps(items, ensure_ascii=False), total, 1 if has_quote else 0,
+                        field(body, "name", 90), age, field(body, "stage", 40, False),
+                        field(body, "targetStage", 40, False), field(body, "major", 100, False),
+                        field(body, "university", 120, False), field(body, "country", 80, False),
+                        phone, email, field(body, "details", 1000, False),
+                        preferred_date, preferred_time, STATUSES[0], submission_key or None))
+            db.commit()
+        names = " + ".join(item["name"] for item in items)
+        is_consult = any(item["id"] == "consult" for item in items)
+        notify("consult" if is_consult else "request",
+               "حجز موعد استشارة جديد" if is_consult else "طلب جديد",
+               f"{field(body, 'name', 90)} — {names}", code)
+        return self.json({"code": code, "total": total, "hasQuote": has_quote}, 201)
+
+    def track(self, tracking):
+        code, upload = tracking.groups()
+        row = db_one("""SELECT id, items, total, has_quote, preferred_date, preferred_time, status, note, created
+                        FROM requests WHERE id=?""", (code,))
+        if not row:
+            return self.json({"error": "تعذر العثور على الطلب. راجع الرابط أو كود المتابعة."}, 404)
+        if self.command == "GET" and not upload:
+            files = db_all("SELECT name FROM documents WHERE request_id=? ORDER BY name", (code,))
+            items = json.loads(row.pop("items"))
+            names = " + ".join(item["name"] for item in items)
+            return self.json({**row, "service_name": names, "items": items,
+                              "price": row["total"], "price_mode": "fixed",
+                              "documents": [f["name"] for f in files]})
+        if self.command == "POST" and upload:
+            body = self.body()
+            name = field(body, "name", 140)
+            try:
+                data = base64.b64decode(field(body, "data", 5_600_000), validate=True)
+            except binascii.Error as exc:
+                raise Invalid("الملف غير صالح.") from exc
+            types = [(b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg")]
+            mime = next((m for signature, m in types if data.startswith(signature)), None)
+            if not mime or len(data) > 4 * 1024 * 1024:
+                raise Invalid("ارفع ملف PDF أو صورة JPG أو PNG بحجم 4 ميجابايت أو أقل.")
+            count = db_one("SELECT count(*) AS n FROM documents WHERE request_id=?", (code,))["n"]
+            if count >= 8:
+                raise Invalid("وصلت للحد الأقصى من المستندات لهذا الطلب.")
+            db_run("INSERT INTO documents VALUES (?, ?, ?, ?, ?)",
+                   (secrets.token_urlsafe(18), code, name, mime, data))
+            return self.json({"name": name}, 201)
+        return self.json({"error": "طلب غير مدعوم."}, 405)
+
+    def login(self):
+        body = self.body()
+        password = field(body, "password", 200)
+        email = field(body, "email", 120, False).lower()
+        member = None
+        if email:
+            candidate = db_one("SELECT * FROM team_members WHERE email=? AND active=1", (email,))
+            if candidate and verify_password(password, candidate["password_hash"]):
+                member = candidate
+        else:
+            owner = db_one("SELECT * FROM team_members WHERE email=? AND active=1", (OWNER_EMAIL,))
+            if owner and (verify_password(password, owner["password_hash"]) or
+                          hmac.compare_digest(password.encode(), SEED_PASSWORD.encode())):
+                member = owner
+        if member is None:
+            time.sleep(0.3)
+            return self.json({"error": "بيانات الدخول غير صحيحة."}, 401)
+        token = secrets.token_urlsafe(32)
+        db_run("INSERT INTO sessions (token, member_id, expires) VALUES (?, ?, ?)",
+               (token, member["id"], time.time() + 8 * 3600))
+        return self.json({"token": token, "member": {"name": member["name"], "email": member["email"], "role": member["role"]}})
+
+    def admin(self, path, method):
+        member = self.require_member()
+        if member is None:
+            return
+        if path == "/api/admin/logout" and method == "POST":
+            token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+            db_run("DELETE FROM sessions WHERE token=?", (token,))
+            return self.json({"ok": True})
+        if path == "/api/admin/me" and method == "GET":
+            return self.json({"name": member["name"], "email": member["email"], "role": member["role"]})
+        if path == "/api/admin/catalog-status" and method == "GET":
+            return self.json({"dataUpdatedAt": CATALOG.get("dataUpdatedAt"),
+                              "countries": len(COUNTRIES),
+                              "universities": sum(len(c.get("universities", [])) for c in COUNTRIES),
+                              "worldCountries": len(WORLD)})
+        if path == "/api/admin/requests" and method == "GET":
+            requests = db_all("SELECT * FROM requests ORDER BY created DESC, id DESC")
+            for row in requests:
+                row.pop("submission_key", None)
+                row["items"] = json.loads(row["items"])
+                row["documents"] = db_all("SELECT id, name FROM documents WHERE request_id=?", (row["id"],))
+            return self.json({"requests": requests, "statuses": STATUSES})
+        document = re.fullmatch(r"/api/admin/documents/([\w-]{24})", path, re.ASCII)
+        if document and method == "GET":
+            file = db_one("SELECT mime, data FROM documents WHERE id=?", (document[1],))
+            if file:
+                data = bytes(file["data"])
+                self.send_response(200)
+                self.send_header("Content-Type", file["mime"])
+                self.send_header("Content-Disposition", "attachment")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            return self.json({"error": "الملف غير موجود."}, 404)
+        if path == "/api/admin/request" and method == "POST":
+            body = self.body()
+            status = field(body, "status", 40)
+            if status not in STATUSES:
+                raise Invalid("اختار حالة طلب صحيحة.")
+            updated = db_run("UPDATE requests SET status=?, note=? WHERE id=?",
+                             (status, field(body, "note", 350, False), field(body, "code", 40)))
+            if updated:
+                return self.json({"status": status})
+            return self.json({"error": "الطلب غير موجود."}, 404)
+        if path == "/api/admin/request/delete" and method == "POST":
+            body = self.body()
+            code = field(body, "code", 40)
+            with closing(connect()) as db:
+                db.execute("DELETE FROM documents WHERE request_id=?", (code,))
+                db.execute("DELETE FROM notifications WHERE request_id=?", (code,))
+                deleted = db.execute("DELETE FROM requests WHERE id=?", (code,)).rowcount
+                db.commit()
+            if deleted:
+                return self.json({"ok": True})
+            return self.json({"error": "الطلب غير موجود."}, 404)
+        if path == "/api/admin/notifications" and method == "GET":
+            rows = db_all("SELECT * FROM notifications ORDER BY created DESC, id DESC LIMIT 50")
+            seen = {row["notification_id"] for row in
+                    db_all("SELECT notification_id FROM notification_seen WHERE member_id=?", (member["id"],))}
+            for row in rows:
+                row["seen"] = row["id"] in seen
+            return self.json({"notifications": rows, "unread": sum(1 for row in rows if not row["seen"])})
+        if path == "/api/admin/notifications/seen" and method == "POST":
+            rows = db_all("SELECT id FROM notifications ORDER BY created DESC, id DESC LIMIT 50")
+            with closing(connect()) as db:
+                for row in rows:
+                    if not db.execute("SELECT notification_id FROM notification_seen WHERE member_id=? AND notification_id=?",
+                                      (member["id"], row["id"])).fetchone():
+                        db.execute("INSERT INTO notification_seen VALUES (?, ?)", (member["id"], row["id"]))
+                db.commit()
+            return self.json({"ok": True})
+        if path == "/api/admin/services" and method == "POST":
+            if self.require_admin() is None:
+                return
+            body = self.body()
+            identity = field(body, "id", 60, False)
+            mode = field(body, "mode", 8)
+            price = body.get("price")
+            if mode not in ("fixed", "from", "quote") or (mode != "quote" and (type(price) is not int or not 0 <= price <= 999999)):
+                raise Invalid("راجع نوع السعر والمبلغ.")
+            values = (field(body, "name", 90), price if mode != "quote" else None, field(body, "duration", 90), mode)
+            if identity:
+                old = db_one("SELECT * FROM services WHERE id=?", (identity,))
+                if not old:
+                    return self.json({"error": "الخدمة غير موجودة."}, 404)
+                db_run("UPDATE services SET name=?, price=?, duration=?, mode=? WHERE id=?", (*values, identity))
+                log_price_change(member, "service", identity, old["name"], old["price"], values[1])
+            else:
+                identity = secrets.token_urlsafe(10)
+                top = db_one("SELECT COALESCE(MAX(sort), 0) AS m FROM services")["m"]
+                db_run("INSERT INTO services (id, name, price, duration, mode, sort) VALUES (?, ?, ?, ?, ?, ?)", (identity, *values, top + 1))
+            return self.json({"id": identity})
+        if path == "/api/admin/translation" and method == "POST":
+            if self.require_admin() is None:
+                return
+            body = self.body()
+            identity = field(body, "id", 10)
+            price = body.get("price")
+            if type(price) is not int or not 0 <= price <= 99999:
+                raise Invalid("راجع سعر الصفحة.")
+            old = db_one("SELECT * FROM translation_prices WHERE id=?", (identity,))
+            if not old:
+                return self.json({"error": "اللغة غير موجودة."}, 404)
+            db_run("UPDATE translation_prices SET price_per_page=? WHERE id=?", (price, identity))
+            log_price_change(member, "translation", identity, "ترجمة " + old["name"], old["price_per_page"], price)
+            return self.json({"id": identity, "price": price})
+        if path == "/api/admin/price-changes" and method == "GET":
+            if self.require_admin() is None:
+                return
+            return self.json({"changes": db_all("SELECT * FROM price_changes ORDER BY created DESC, id DESC LIMIT 100")})
+        if path == "/api/admin/members" and method == "GET":
+            if self.require_admin() is None:
+                return
+            return self.json({"members": db_all("SELECT id, name, email, role, active, created FROM team_members ORDER BY created, name")})
+        if path == "/api/admin/members" and method == "POST":
+            if self.require_admin() is None:
+                return
+            body = self.body()
+            identity = field(body, "id", 40, False)
+            name = field(body, "name", 90)
+            email = field(body, "email", 120).lower()
+            role = field(body, "role", 10)
+            if role not in ("admin", "staff") or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                raise Invalid("راجع الاسم والبريد والدور.")
+            active = 1 if body.get("active", True) else 0
+            password = body.get("password", "")
+            if password and (not isinstance(password, str) or not 6 <= len(password) <= 200):
+                raise Invalid("كلمة السر لازم تكون 6 أحرف على الأقل.")
+            clash = db_one("SELECT id FROM team_members WHERE email=?", (email,))
+            if clash and clash["id"] != identity:
+                raise Invalid("البريد ده مستخدم في حساب تاني.")
+            if identity:
+                old = db_one("SELECT * FROM team_members WHERE id=?", (identity,))
+                if not old:
+                    return self.json({"error": "العضو غير موجود."}, 404)
+                if old["role"] == "admin" and (role != "admin" or not active):
+                    admins = db_one("SELECT count(*) AS n FROM team_members WHERE role='admin' AND active=1")["n"]
+                    if admins <= 1:
+                        raise Invalid("لازم يفضل مسؤول نشط واحد على الأقل.")
+                db_run("UPDATE team_members SET name=?, email=?, role=?, active=? WHERE id=?",
+                       (name, email, role, active, identity))
+                if password:
+                    db_run("UPDATE team_members SET password_hash=? WHERE id=?", (hash_password(password), identity))
+                    db_run("DELETE FROM sessions WHERE member_id=?", (identity,))
+            else:
+                if not password:
+                    raise Invalid("اكتب كلمة سر للحساب الجديد.")
+                identity = secrets.token_urlsafe(12)
+                db_run("INSERT INTO team_members (id, name, email, password_hash, role, active) VALUES (?, ?, ?, ?, ?, ?)",
+                       (identity, name, email, hash_password(password), role, active))
+            return self.json({"id": identity})
+        if path == "/api/admin/members/delete" and method == "POST":
+            if self.require_admin() is None:
+                return
+            body = self.body()
+            identity = field(body, "id", 40)
+            if identity == member["id"]:
+                raise Invalid("مش هتقدر تحذف حسابك وانت داخل بيه.")
+            target = db_one("SELECT * FROM team_members WHERE id=?", (identity,))
+            if not target:
+                return self.json({"error": "العضو غير موجود."}, 404)
+            if target["role"] == "admin" and target["active"]:
+                admins = db_one("SELECT count(*) AS n FROM team_members WHERE role='admin' AND active=1")["n"]
+                if admins <= 1:
+                    raise Invalid("لازم يفضل مسؤول نشط واحد على الأقل.")
+            with closing(connect()) as db:
+                db.execute("DELETE FROM sessions WHERE member_id=?", (identity,))
+                db.execute("DELETE FROM notification_seen WHERE member_id=?", (identity,))
+                db.execute("DELETE FROM team_members WHERE id=?", (identity,))
+                db.commit()
+            return self.json({"ok": True})
+        if path == "/api/admin/profile" and method == "POST":
+            body = self.body()
+            name = field(body, "name", 90)
+            email = field(body, "email", 120).lower()
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                raise Invalid("اكتب بريدًا صحيحًا.")
+            clash = db_one("SELECT id FROM team_members WHERE email=?", (email,))
+            if clash and clash["id"] != member["id"]:
+                raise Invalid("البريد ده مستخدم في حساب تاني.")
+            db_run("UPDATE team_members SET name=?, email=? WHERE id=?", (name, email, member["id"]))
+            return self.json({"name": name, "email": email})
+        if path == "/api/admin/password" and method == "POST":
+            body = self.body()
+            current = field(body, "current", 200)
+            new = body.get("new", "")
+            if not verify_password(current, member["password_hash"]):
+                return self.json({"error": "كلمة السر الحالية غير صحيحة."}, 400)
+            if not isinstance(new, str) or not 6 <= len(new) <= 200:
+                raise Invalid("كلمة السر الجديدة لازم تكون 6 أحرف على الأقل.")
+            db_run("UPDATE team_members SET password_hash=? WHERE id=?", (hash_password(new), member["id"]))
+            return self.json({"ok": True})
+        return self.json({"error": "طلب غير معروف."}, 404)
+
+    def do_GET(self):
+        self.handle_api()
+
+    def do_POST(self):
+        self.handle_api()
+
+    def handle_api(self):
+        try:
+            self.dispatch()
+        except Invalid as exc:
+            self.json({"error": str(exc)}, 400)
+        except (ValueError, UnicodeError):
+            self.json({"error": "الطلب غير صالح."}, 400)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except sqlite3.Error:
+            self.json({"error": "تعذر حفظ البيانات. حاول مرة تانية."}, 503)
+        except Exception:
+            if USE_PG:
+                self.json({"error": "تعذر حفظ البيانات. حاول مرة تانية."}, 503)
+            else:
+                raise
+
+if __name__ == "__main__":
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "3000"))
+    with ThreadingHTTPServer((host, port), Handler) as server:
+        print(f"UniBridge: http://{host}:{port} (db: {'postgres' if USE_PG else 'sqlite'})", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

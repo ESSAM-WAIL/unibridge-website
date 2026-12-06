@@ -1,0 +1,30 @@
+# UniBridge — Render Blueprint (Free plan)
+# Deploy: Render Dashboard -> New -> Blueprint -> select the unibridge-website repo.
+# Secret values (sync: false) are entered BY THE OWNER in the Render dashboard only.
+services:
+  - type: web
+    name: unibridge
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # server.py binds 127.0.0.1 by default; Render requires 0.0.0.0.
+      # PORT is provided by Render automatically — do not set it.
+      - key: HOST
+        value: 0.0.0.0
+      # Neon Postgres connection string — owner pastes it in the dashboard.
+      # NEVER commit it to Git or send it in chat.
+      - key: DATABASE_URL
+        sync: false
+      # Seeds the first admin account. Owner chooses the value in the dashboard.
+      - key: UNIBRIDGE_ADMIN_PASSWORD
+        sync: false
+    # Notes for the free plan (verified 2026-12-05):
+    # - Service sleeps after 15 min idle; first request wakes it (~1 min).
+    # - 750 free instance hours/month per workspace; slept time is not billed.
+    # - NO persistent disk on free: the local filesystem is wiped on every
+    #   spin-down/redeploy. All durable data must live in Neon (DATABASE_URL).
+    # - Do NOT create Render's own free Postgres: it expires after 30 days.

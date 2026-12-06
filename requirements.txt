@@ -1,0 +1,5 @@
+# UniBridge runtime dependencies.
+# server.py is Python-stdlib-only; psycopg is used only when DATABASE_URL
+# points to Postgres (Neon in production). Without DATABASE_URL the app
+# falls back to a local SQLite file and needs no packages at all.
+psycopg[binary]>=3.2
