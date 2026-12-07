@@ -111,11 +111,20 @@ async function newsPage(version) {
   if (version !== routeVersion) return;
   const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const [first, ...rest] = items;
+  const groups = newsGroups(rest);
   main.innerHTML = `<section class="view"><div class="section-title"><h1>الموجز — آخر الأخبار</h1>
   <p class="muted">مواعيد التقديم والمنح والتأشيرات للدراسة بالخارج — من مصادر رسمية، ومحدّثة باستمرار.</p></div>
   ${first ? newsCard(first, true) : '<p class="muted">لا توجد أخبار حاليًا.</p>'}
-  <div class="news-list">${rest.map(item => newsCard(item, false)).join('')}</div></section>`;
+  ${groups.map(g => `<h2 class="news-group-title">${esc(g.label)}</h2><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('')}</section>`;
   watchImgs(main);
+}
+const NEWS_COUNTRY_ORDER = [['italy', 'إيطاليا'], ['germany', 'ألمانيا'], ['romania', 'رومانيا']];
+function newsGroups(items, perGroup) {
+  const sorted = [...(items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const groups = NEWS_COUNTRY_ORDER.map(([code, label]) => ({ label, items: sorted.filter(i => i.country === code) })).filter(g => g.items.length);
+  const rest = sorted.filter(i => !NEWS_COUNTRY_ORDER.some(([code]) => i.country === code));
+  if (rest.length) groups.push({ label: 'باقي الدول', items: rest });
+  return perGroup ? groups.map(g => ({ ...g, items: g.items.slice(0, perGroup) })) : groups;
 }
 const norm = text => String(text || '').toLowerCase()
   .replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
@@ -161,6 +170,7 @@ async function home(version) {
   <div class="hero-stats"><span><b>${countries.length}</b> دولة</span><span><b>${totalUnis}</b> جامعة</span><span><b>50 جنيه</b> تبدأ الاستشارة</span></div>
   <div class="actions start"><a class="button gold" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost light" href="/universities">استكشف الجامعات</a></div></div>
   <div class="photo hero-photo hero-photo-night" role="img" aria-label="جامعة سابينزا ليلًا"></div></section>
+  <section class="home-news"><div class="section-title"><h2>الموجز — آخر أخبار الدراسة</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section>
   <section class="card filter-strip"><h2>ابدأ البحث في ٣ خطوات</h2><div class="form-grid">
     <label class="field">الدولة<select id="home-country"><option value="">كل الدول</option>${countries.map(c => `<option value="${esc(c.id)}">${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
     <label class="field">التخصص<select id="home-major"><option value="">كل التخصصات</option>${majors.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
@@ -169,15 +179,13 @@ async function home(version) {
   <a class="button ghost" href="/assistant">أو اسأل المساعد مجانًا</a></div></section>
   <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
   ${countries.map(c => countryCard(c)).join('')}
-  </div></section>
-  <section class="home-news"><div class="section-title"><h2>الموجز — آخر الأخبار</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list" class="news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section></div>`;
+  </div></section></div>`;
   watchImgs(main);
   loadNews().then(data => {
     if (version !== routeVersion) return;
     const list = document.querySelector('#home-news-list');
     if (!list) return;
-    const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3);
-    list.innerHTML = items.map(item => newsCard(item, false)).join('');
+    list.innerHTML = newsGroups(data.items || [], 3).map(g => `<h3 class="news-group-title">${esc(g.label)}</h3><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('');
     watchImgs(main);
   }).catch(() => {});
   document.querySelector('#hero-search-btn').addEventListener('click', () => {
