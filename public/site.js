@@ -174,6 +174,7 @@ async function home(version) {
   <p>نرشدك لأفضل الجامعات حول العالم — استشارة، تقديم، تأشيرة وسكن. كتالوج ${countries.length} دولة و${totalUnis} جامعة ببيانات موثقة.</p>
   <div class="hero-search"><input id="hero-q" placeholder="ابحث عن جامعة، دولة، أو تخصص..." aria-label="ابحث عن جامعة أو تخصص"><button class="button gold" id="hero-search-btn" type="button">بحث</button></div>
   <div class="hero-stats"><span><b>${countries.length}</b> دولة</span><span><b>${totalUnis}</b> جامعة</span><span><b>50 جنيه</b> تبدأ الاستشارة</span></div>
+  <div id="hero-urgency"></div>
   <div class="actions start"><a class="button gold" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost light" href="/universities">استكشف الجامعات</a></div></div>
   <div class="photo hero-photo hero-photo-night" role="img" aria-label="جامعة سابينزا ليلًا"></div></section>
   <section class="home-news"><div class="section-title"><h2>الموجز — آخر أخبار الدراسة</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section>
@@ -190,7 +191,7 @@ async function home(version) {
   <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
   ${countries.map(c => countryCard(c)).join('')}
   </div></section>
-  <section class="home-scholarships"><div class="section-title"><h2>المنح الدراسية</h2><p class="muted">منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.</p></div><div id="home-scholarships-list" class="grid three"></div></section>
+  <section class="home-scholarships"><div class="section-title"><h2>المنح الدراسية</h2><p class="muted">منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.</p></div><div id="home-scholarships-list" class="grid three"></div><div class="center"><a class="button gold" href="/scholarships">كل المنح والبحث المتقدم</a> <a class="button ghost" href="/closing-soon">تقترب مواعيدها</a> <a class="button ghost" href="/my-space">مساحتي</a></div></section>
   <section class="home-services"><div class="section-title"><h2>خدماتنا وأسعارنا</h2><p class="muted">أسعار واضحة من أول يوم — بدون مفاجآت.</p></div><div id="home-services-list" class="service-rows"></div><div class="center"><a class="button gold" href="/services">كل الخدمات والأسعار</a></div></section></div>`;
   watchImgs(main);
   loadNews().then(data => {
@@ -204,10 +205,17 @@ async function home(version) {
     if (version !== routeVersion) return;
     const sch = document.querySelector('#home-scholarships-list');
     if (!sch) return;
-    sch.innerHTML = (data.items || []).map(i => {
-      const external = i.link && i.link.startsWith('http');
-      return `<article class="card scholarship-card"><span class="badge gold-badge">${esc(i.tag || 'منحة')}</span><h3>${esc(i.title)}</h3><p class="small muted">${esc(i.summary)}</p><p class="small"><strong>التغطية:</strong> ${esc(i.coverage || '')}</p><p class="small"><strong>الموعد:</strong> ${esc(i.window || '')}</p><a class="button ghost" href="${esc(i.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(i.linkLabel || 'التفاصيل')}</a></article>`;
-    }).join('');
+    sch.innerHTML = (data.items || []).slice(0, 6).map(i => scholarshipCard(i, { compare: false })).join('');
+    watchImgs(main);
+    tickCountdowns();
+    startCountdowns();
+  }).catch(() => {});
+  Promise.all([loadNews(), loadScholarships()]).then(([n, s]) => {
+    if (version !== routeVersion) return;
+    const box = document.querySelector('#hero-urgency');
+    if (!box) return;
+    const near = nearestDeadline(n.items || [], s.items || []);
+    if (near) box.innerHTML = `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? 'آخر يوم النهاردة' : 'باقي ' + near.days + ' يوم'} · شوف كل المواعيد القريبة</a>`;
   }).catch(() => {});
   loadServices().then(data => {
     if (version !== routeVersion) return;
@@ -1027,11 +1035,461 @@ async function admin(version) {
   }
 }
 
+/* ---------------- scholarships hub (ScholarshipSpace-inspired) ---------------- */
+const COUNTRY_FLAGS = { egypt: '🇪🇬', italy: '🇮🇹', germany: '🇩🇪', turkey: '🇹🇷', russia: '🇷🇺', belarus: '🇧🇾', spain: '🇪🇸', france: '🇫🇷', china: '🇨🇳', malaysia: '🇲🇾', canada: '🇨🇦', uk: '🇬🇧', usa: '🇺🇸', hungary: '🇭🇺', poland: '🇵🇱', romania: '🇷🇴', albania: '🇦🇱', eu: '🇪🇺', netherlands: '🇳🇱' };
+const MY_SPACE_KEY = 'ub-my-space-v1';
+const compareSet = new Set();
+function mySpace() { try { return JSON.parse(localStorage.getItem(MY_SPACE_KEY)) || {}; } catch { return {}; } }
+function saveMySpace(state) { try { localStorage.setItem(MY_SPACE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }
+function schPhoto(item) { return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
+function schFlag(item) { return COUNTRY_FLAGS[item.country] || '🌍'; }
+function fundingLabel(item) { return item.funding === 'full' ? 'تمويل كامل' : 'دعم جزئي'; }
+function fundingClass(item) { return item.funding === 'full' ? 'gold-badge' : ''; }
+function dayMs(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+function todayMs() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); }
+function daysUntil(dateStr) { if (!dateStr) return null; return Math.round((dayMs(dateStr) - todayMs()) / 86400000); }
+function formatDateAr(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
+}
+function deadlineStatus(item) {
+  const days = daysUntil(item.deadline);
+  if (days === null) return { kind: 'seasonal', days: null, label: 'موعد موسمي' };
+  if (days < 0) return { kind: 'passed', days, label: 'انتهى الموعد' };
+  if (days === 0) return { kind: 'closing', days, label: 'آخر يوم للتقديم' };
+  if (days <= 7) return { kind: 'closing', days, label: `باقي ${days} ${days === 1 ? 'يوم' : 'أيام'}` };
+  if (days <= 30) return { kind: 'soon', days, label: `باقي ${days} يوم` };
+  return { kind: 'open', days, label: `باقي ${days} يوم` };
+}
+function countdownText(item) {
+  const st = deadlineStatus(item);
+  if (st.kind === 'seasonal') return esc(item.window || 'الموعد موسمي');
+  if (st.kind === 'passed') return 'انتهى موعد التقديم — تابع الجولة الجاية';
+  return `${st.label} · آخر موعد ${formatDateAr(item.deadline)}`;
+}
+function tickCountdowns() {
+  document.querySelectorAll('[data-countdown]').forEach(el => {
+    const fake = { deadline: el.dataset.countdown, window: el.dataset.window || '' };
+    el.textContent = countdownText(fake);
+  });
+}
+function startCountdowns() {
+  if (window.__ubCountdown) clearInterval(window.__ubCountdown);
+  tickCountdowns();
+  window.__ubCountdown = setInterval(tickCountdowns, 60000);
+}
+function schUrl(item) { return `${location.origin}/scholarships?id=${encodeURIComponent(item.id)}`; }
+function shareText(item) { return `منحة ${item.title} — ${item.countryLabel || ''} · ${fundingLabel(item)} · ${item.window || ''}. التفاصيل: ${schUrl(item)}`; }
+function shareLinks(item) {
+  const url = schUrl(item);
+  const text = shareText(item);
+  return {
+    wa: `https://wa.me/?text=${encodeURIComponent(text)}`,
+    fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+    tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(item.title)}`,
+    tag: `https://wa.me/?text=${encodeURIComponent('شوف المنحة دي من يوني بريدج: ' + item.title + ' — ' + url + '\nإيه رأيك؟ عايز أقدم عليها.')}`
+  };
+}
+function isSaved(id) { return !!mySpace()[id]; }
+function toggleSave(id) {
+  const state = mySpace();
+  if (state[id]) delete state[id]; else state[id] = { status: 'saved', note: '', savedAt: new Date().toISOString().slice(0, 10) };
+  saveMySpace(state);
+  document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(btn => {
+    btn.textContent = state[id] ? 'محفوظة ✓' : 'حفظ في مساحتي';
+    btn.classList.toggle('saved', !!state[id]);
+  });
+  return !!state[id];
+}
+function scholarshipCard(item, opts = {}) {
+  const st = deadlineStatus(item);
+  const links = shareLinks(item);
+  const saved = isSaved(item.id);
+  const statusBadge = st.kind === 'closing' ? `<span class="badge sch-status closing">${esc(st.label)}</span>`
+    : st.kind === 'soon' ? `<span class="badge sch-status soon">${esc(st.label)}</span>`
+    : st.kind === 'passed' ? `<span class="badge sch-status passed">${esc(st.label)}</span>`
+    : st.kind === 'open' ? `<span class="badge sch-status open">${esc(st.label)}</span>`
+    : `<span class="badge sch-status seasonal">${esc(st.label)}</span>`;
+  return `<article class="card sch-card"><div class="uni-photo sch-photo"><img src="${IMG_PLACEHOLDER}" data-src="${schPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${schFlag(item)}</span>${statusBadge}</div>
+  <div class="copy"><span class="badge ${fundingClass(item)}">${esc(fundingLabel(item))} · ${esc(item.countryLabel || '')}</span>
+  <h3>${esc(item.title)}</h3>
+  <p class="small muted">${esc(item.summary)}</p>
+  <p class="small"><strong>التغطية:</strong> ${esc(item.coverage || '')}</p>
+  <p class="small sch-deadline" data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</p>
+  ${chips(item.levels || [])}
+  <div class="actions start sch-actions"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(item.id)}">التفاصيل</a>
+  <button class="button ghost save-btn${saved ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${saved ? 'محفوظة ✓' : 'حفظ في مساحتي'}</button>
+  <a class="button ghost" href="${links.wa}" target="_blank" rel="noopener">مشاركة واتساب</a>
+  ${opts.compare === false ? '' : `<label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> قارن</label>`}</div>
+  </div></article>`;
+}
+document.addEventListener('click', event => {
+  const saveBtn = event.target.closest('[data-save]');
+  if (saveBtn) { toggleSave(saveBtn.dataset.save); if (location.pathname === '/my-space') render(); }
+  const tagBtn = event.target.closest('[data-tag]');
+  if (tagBtn) { /* plain link: opens WhatsApp with a ready tag-a-friend message */ }
+});
+document.addEventListener('change', event => {
+  const box = event.target.closest('[data-compare]');
+  if (!box) return;
+  if (box.checked) { if (compareSet.size >= 2) { box.checked = false; alert('اختار منحتين بس للمقارنة.'); return; } compareSet.add(box.dataset.compare); }
+  else compareSet.delete(box.dataset.compare);
+  renderCompareBar();
+});
+function compareItems(all) { return [...compareSet].map(id => all.find(i => i.id === id)).filter(Boolean); }
+function renderCompareBar() {
+  const bar = document.querySelector('#compare-bar');
+  if (!bar) return;
+  const n = compareSet.size;
+  bar.hidden = n === 0;
+  bar.querySelector('.compare-count').textContent = n === 1 ? 'اختار منحة كمان للمقارنة' : `منحتين جاهزين للمقارنة`;
+  bar.querySelector('#compare-go').disabled = n !== 2;
+  const table = document.querySelector('#compare-table');
+  if (table && n !== 2) table.innerHTML = '';
+}
+function compareTable(items) {
+  if (items.length !== 2) return '';
+  const [a, b] = items;
+  const rows = [
+    ['التمويل', fundingLabel(a), fundingLabel(b)],
+    ['الدولة', `${schFlag(a)} ${a.countryLabel || ''}`, `${schFlag(b)} ${b.countryLabel || ''}`],
+    ['الدرجة', (a.levels || []).join('، '), (b.levels || []).join('، ')],
+    ['التغطية', a.coverage || '', b.coverage || ''],
+    ['الموعد', countdownText(a), countdownText(b)],
+    ['الحالة', deadlineStatus(a).label, deadlineStatus(b).label]
+  ];
+  return `<div class="card"><h3>مقارنة بين المنحتين</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(a.title)}</th><th>${esc(b.title)}</th></tr></thead>
+  <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
+  <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">تفاصيل ${esc(a.title)}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">تفاصيل ${esc(b.title)}</a></div></div>`;
+}
+function nearestDeadline(newsItems, schItems) {
+  const pool = [
+    ...(newsItems || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, link: '/closing-soon', kind: 'خبر' })),
+    ...(schItems || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, link: '/scholarships?id=' + encodeURIComponent(i.id), kind: 'منحة' }))
+  ].map(i => ({ ...i, days: daysUntil(i.deadline) })).filter(i => i.days !== null && i.days >= 0)
+    .sort((a, b) => a.days - b.days);
+  return pool[0] || null;
+}
+const GUIDES = [
+  { stage: 'ابحث', title: 'خطاب الدافع (Motivation Letter)', body: `<p>خطاب الدافع هو أهم ورقة بعد شهاداتك. اكتبه في صفحة واحدة، وخلّيه محدد وصادق:</p><ul class="clean-list"><li><b>الفقرة الأولى:</b> من أنت، وإيه التخصص اللي عايز تدرسه وليه.</li><li><b>الفقرة الثانية:</b> ليه اخترت الدولة والجامعة دي بالذات — اذكر برنامج أو دكتور أو ميزة محددة.</li><li><b>الفقرة الثالثة:</b> خبراتك وإنجازاتك بالأرقام — مش كلام عام.</li><li><b>الفقرة الأخيرة:</b> خطتك بعد التخرج، وإزاي هتفيد بلدك.</li></ul><p class="small muted">نصيحة: راجع الأخطاء الإملائية، ومتكتبش جمل منسوخة من النت — لجان القبول بتعرفها.</p>` },
+  { stage: 'جهّز', title: 'خطابات التوصية', body: `<p>اطلب خطاب التوصية من مدرس أو دكتور يعرفك كويس — مش من أشهر واحد:</p><ul class="clean-list"><li>اطلبه قبل الموعد بـ 3–4 أسابيع على الأقل.</li><li>ادّيله سيرتك الذاتية وأهدافك والمنحة اللي بتقدم عليها.</li><li>الخطاب القوي بيذكر أمثلة محددة عن شغلك، مش مدح عام.</li><li>لو المنحة طالبة خطابين، خلّي كل واحد يركز على جانب مختلف.</li></ul>` },
+  { stage: 'قدّم', title: 'كيف تتحقق من مصداقية المنحة', body: `<p>قبل ما تدفع أي حاجة أو تبعت أوراقك، تأكد من 4 حاجات:</p><ul class="clean-list"><li>الرابط من موقع رسمي (موقع حكومة أو جامعة أو سفارة) — مش صفحة فيسبوك مجهولة.</li><li>المنحة الحقيقية مش بتطلب فلوس قبل القبول، ومش بتوعد بـ"قبول مضمون".</li><li>قارن التفاصيل مع موقع السفارة أو الجامعة نفسها.</li><li>لو حد طلب منك تحويل فلوس "لحجز مقعد" قبل ما تشوف قبول رسمي — دي علامة خطر.</li></ul>` },
+  { stage: 'سافر', title: 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)', body: `<ul class="clean-list"><li><b>يناير:</b> المنحة التركية بتفتح 10 يناير · منحة رومانيا وInvest Your Talent في إيطاليا بيفتحوا عادة في يناير.</li><li><b>فبراير:</b> المنحة التركية بتقفل 20 فبراير · منحة NL في هولندا بتفتح عادة في فبراير.</li><li><b>مارس:</b> منحة رومانيا وInvest Your Talent بيقفلوا عادة في مارس · منح MAEC-AECID الإسبانية بتفتح عادة في مارس.</li><li><b>أبريل:</b> منح الحكومة الإيطالية MAECI بتفتح عادة في أبريل.</li><li><b>مايو:</b> منحة NL بتقفل عادة في مايو حسب الجامعة.</li><li><b>يوليو:</b> منح DSU الإقليمية في إيطاليا بتفتح عادة في يوليو.</li><li><b>أغسطس:</b> منح DAAD الألمانية بتفتح عادة في أغسطس.</li><li><b>أكتوبر:</b> إيراسموس موندوس ومنحة إيفل بيفتحوا عادة في أكتوبر.</li><li><b>نوفمبر:</b> Stipendium Hungaricum والمنحة الروسية بيفتحوا عادة في نوفمبر.</li></ul><p class="small muted">كل المواعيد دي "عادة" — الموعد الدقيق بيتأكد من الصفحة الرسمية لكل منحة قبل التقديم.</p>` }
+];
+const FAQ_ITEMS = [
+  { q: 'يعني إيه "تمويل كامل"؟', a: 'يعني المنحة بتغطي المصاريف الدراسية والمعيشة والسفر — حسب ما هو مكتوب في "التغطية" لكل منحة. التغطية بتختلف من منحة للتانية، فاقرأها كويس قبل ما تقدم.' },
+  { q: 'التقديم على المنح دي بيكلف حاجة؟', a: 'التقديم على المنح الحكومية نفسها مجاني عادة، لكن ممكن الجامعة نفسها تطلب رسوم تقديم خاصة بيها. التفاصيل والرسوم بتتأكد من الصفحة الرسمية لكل منحة قبل التقديم.' },
+  { q: 'لازم IELTS عشان أقدم؟', a: 'حسب البرنامج والجامعة. بعض المنح بتقبل شهادة إثبات دراسة بالإنجليزية (MOI) أو سنة تحضيرية للغة — زي المنحة الروسية اللي بتشمل سنة تحضيرية للغة الروسية — وبعضها بيطلب IELTS أو TOEFL. التفاصيل على الصفحة الرسمية لكل منحة، والفريق يقدر يراجع معاك البدائل.' },
+  { q: 'أقدر أقدم على أكتر من منحة في نفس الوقت؟', a: 'أيوه، ومستحسن — بس كل منحة ليها موعدها وشروطها، فاحفظ المنح اللي عجباك في "مساحتي" وتابع "مواعيدي" عشان ميفوتكش موعد.' },
+  { q: 'يوني بريدج بيساعد في إيه؟', a: 'مراجعة الملف كامل (500 جنيه)، الترجمة المعتمدة، تجهيز خطاب الدافع، والمتابعة معاك لحد التقديم. والاستشارة الأولى بـ 50 جنيه بس.' }
+];
+function guidesSection() {
+  return `<section><div class="section-title"><h2>أدلة حسب مرحلة الرحلة</h2><p class="muted">ابحث ← جهّز ← قدّم ← سافر — خطوة بخطوة.</p></div>
+  <div class="grid two">${GUIDES.map(g => `<details class="card guide-card"><summary><span class="badge gold-badge">${esc(g.stage)}</span><h3>${esc(g.title)}</h3></summary><div class="guide-body">${g.body}</div></details>`).join('')}</div></section>`;
+}
+function howItWorksSection() {
+  return `<section><div class="section-title"><h2>كيف تعمل المنح مع يوني بريدج</h2></div>
+  <div class="grid three">
+  <article class="card"><span class="service-num">01</span><h3>تصفح وقارن</h3><p class="muted">شوف المنح حسب الدولة والدرجة والتمويل، وقارن بين منحتين جنبًا إلى جنب.</p></article>
+  <article class="card"><span class="service-num">02</span><h3>تحقق من الأهلية والموعد</h3><p class="muted">اقرأ التغطية والموعد من الصفحة الرسمية، واحفظ المنحة في "مساحتي" وتابع العد التنازلي.</p></article>
+  <article class="card"><span class="service-num">03</span><h3>قدّم بمساعدة الفريق</h3><p class="muted">جهّز أوراقك وخطاب الدافع، وقدّم عبر البوابة الرسمية — أو اطلب مراجعة ملفك من الفريق.</p></article>
+  </div>
+  <div class="section-title world-title"><h2>أسئلة شائعة عن المنح</h2></div>
+  <div class="faq">${FAQ_ITEMS.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}</div></section>`;
+}
+function alertsSection() {
+  return `<section class="alerts"><div class="section-title"><h2>التنبيهات والنشرة الأسبوعية</h2><p class="muted">ميفوتكش أي موعد تقديم.</p></div>
+  <div class="grid three">
+  <article class="card"><h3>قناة تيليجرام</h3><p class="muted">أهم مواعيد المنح والأخبار أول بأول على قناة يوني بريدج.</p><a class="button" href="https://t.me/unibridgee1" target="_blank" rel="noopener">تابع القناة</a></article>
+  <article class="card"><h3>واتساب يوني بريدج</h3><p class="muted">اسأل عن أي منحة أو موعد — الفريق بيرد عليك على واتساب.</p><a class="button" href="https://wa.me/201067389849" target="_blank" rel="noopener">كلمنا واتساب · 01067389849</a></article>
+  <article class="card"><h3>النشرة الأسبوعية</h3><p class="muted">بنجهز نشرة أسبوعية بأهم مواعيد المنح — تابع قناة تيليجرام عشان توصلك أول ما تبدأ.</p><a class="button ghost" href="/closing-soon">شوف المواعيد القريبة</a></article>
+  </div></section>`;
+}
+function downloadICS(item) {
+  if (!item.deadline) return;
+  const dt = item.deadline.replace(/-/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UniBridge//Scholarship Deadline//AR', 'BEGIN:VEVENT',
+    'UID:' + item.id + '@unibridgee', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + dt,
+    'SUMMARY:آخر موعد للتقديم — ' + item.title,
+    'DESCRIPTION:منحة ' + item.title + ' — يوني بريدج — ' + schUrl(item), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = item.id + '-deadline.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+
+async function scholarshipsPage(version) {
+  const params = parameters();
+  const data = await loadScholarships();
+  if (version !== routeVersion) return;
+  const items = data.items || [];
+  const id = params.get('id');
+  if (id) {
+    const item = items.find(i => i.id === id);
+    if (item) return scholarshipDetail(item, items, data.updatedAt, version);
+  }
+  const fullCount = items.filter(i => i.funding === 'full').length;
+  const countries = [...new Set(items.map(i => i.countryLabel))];
+  const levels = ['بكالوريوس', 'ماجستير', 'دكتوراه'];
+  const tileCounts = [
+    { label: 'ممولة بالكامل', count: fullCount, filter: { funding: 'full' } },
+    { label: 'ماجستير', count: items.filter(i => (i.levels || []).includes('ماجستير')).length, filter: { level: 'ماجستير' } },
+    { label: 'دكتوراه', count: items.filter(i => (i.levels || []).includes('دكتوراه')).length, filter: { level: 'دكتوراه' } },
+    { label: 'بكالوريوس', count: items.filter(i => (i.levels || []).includes('بكالوريوس')).length, filter: { level: 'بكالوريوس' } },
+    { label: 'إيطاليا', count: items.filter(i => i.country === 'italy').length, filter: { country: 'إيطاليا' } },
+    { label: 'ألمانيا', count: items.filter(i => i.country === 'germany').length, filter: { country: 'ألمانيا' } },
+    { label: 'تركيا', count: items.filter(i => i.country === 'turkey').length, filter: { country: 'تركيا' } },
+    { label: 'روسيا', count: items.filter(i => i.country === 'russia').length, filter: { country: 'روسيا' } }
+  ].filter(t => t.count > 0);
+  const news = await loadNews().catch(() => ({ items: [] }));
+  if (version !== routeVersion) return;
+  const near = nearestDeadline(news.items || [], items);
+  main.innerHTML = `<section class="view"><div class="sch-hero"><div class="sch-hero-bg" style="background-image:url('/assets/unis/sapienza.jpg')"></div>
+  <div class="sch-hero-copy"><span class="badge gold-badge">منح حكومية موثقة · من مصادر رسمية</span>
+  <h1>المنح <span class="gold-text">الدراسية</span></h1>
+  <p>منح بتمويل كامل وجزئي للبكالوريوس والماجستير والدكتوراه — قارن التغطية والمواعيد، واحفظ اللي يعجبك وتابع العد التنازلي.</p>
+  ${near ? `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? 'آخر يوم النهاردة' : 'باقي ' + near.days + ' يوم'} · شوف كل المواعيد القريبة</a>` : ''}
+  <div class="hero-stats"><span><b>${items.length}</b> منحة موثقة</span><span><b>${fullCount}</b> ممولة بالكامل</span><span><b>${countries.length}</b> دولة</span></div>
+  <div class="actions start"><a class="button gold" href="/my-space">مساحتي — المنح المحفوظة</a><a class="button ghost light" href="/closing-soon">تقترب مواعيدها</a></div></div></div>
+  <div class="section-title"><h2>تصفح حسب الفئة</h2></div>
+  <div class="grid three tile-grid">${tileCounts.map((t, i) => `<button class="card tile" type="button" data-tile="${i}"><b>${t.count}</b><span>${esc(t.label)}</span></button>`).join('')}</div>
+  <div class="card filter-bar sch-filters"><div class="form-grid">
+    <label class="field">ابحث في المنح<input id="s-q" placeholder="مثال: تركيا، ماجستير، إيراسموس…"></label>
+    <label class="field">الدولة<select id="s-country"><option value="">كل الدول</option>${countries.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+    <label class="field">الدرجة<select id="s-level"><option value="">كل الدرجات</option>${levels.map(l => `<option>${l}</option>`).join('')}</select></label>
+    <label class="field">التمويل<select id="s-funding"><option value="">الكل</option><option value="full">ممولة بالكامل</option><option value="partial">دعم جزئي</option></select></label>
+    <label class="field">الموعد<select id="s-deadline"><option value="">كل المواعيد</option><option value="7">بتقفل خلال 7 أيام</option><option value="30">بتقفل خلال 30 يوم</option><option value="open">تفتح قريبًا</option></select></label>
+    <label class="field">الترتيب<select id="s-sort"><option value="deadline">الأقرب موعدًا</option><option value="latest">الأحدث (حسب فتح التقديم)</option><option value="name">الاسم</option></select></label>
+  </div><div class="filters quick-filters">
+    <button class="chip-btn active" type="button" data-quick="">الكل</button>
+    <button class="chip-btn" type="button" data-quick="full">ممولة بالكامل</button>
+    <button class="chip-btn" type="button" data-quick="d7">بتقفل خلال 7 أيام</button>
+    <button class="chip-btn" type="button" data-quick="d30">بتقفل خلال 30 يوم</button>
+    <button class="chip-btn" type="button" data-quick="noielts">بدون IELTS / بسنة تحضيرية</button>
+  </div><p id="s-count" class="small muted"></p></div>
+  <div id="sch-results" class="grid three"></div>
+  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><span class="compare-count"></span><span class="actions"><button id="compare-go" class="button" type="button" disabled>قارن المنحتين</button><button id="compare-clear" class="button ghost" type="button">مسح الاختيار</button></span></div></div>
+  <div id="compare-table" class="compare-wrap"></div>
+  <div class="center"><a class="button gold" href="/my-space">مساحتي</a> <a class="button ghost" href="/closing-soon">تقترب مواعيدها</a></div>
+  ${howItWorksSection()}
+  ${guidesSection()}
+  ${alertsSection()}
+  </section>`;
+  const els = id2 => document.querySelector(id2);
+  let quick = '';
+  function filtered() {
+    const q = norm(els('#s-q').value);
+    const country = els('#s-country').value;
+    const level = els('#s-level').value;
+    const funding = els('#s-funding').value;
+    const dl = els('#s-deadline').value;
+    let list = items.filter(i => {
+      if (country && i.countryLabel !== country) return false;
+      if (level && !(i.levels || []).includes(level)) return false;
+      if (funding && i.funding !== funding) return false;
+      if (dl === '7' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 7)) return false;
+      if (dl === '30' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 30)) return false;
+      if (dl === 'open' && !(daysUntil(i.opens) !== null && daysUntil(i.opens) >= 0 && daysUntil(i.opens) <= 60)) return false;
+      if (quick === 'full' && i.funding !== 'full') return false;
+      if (quick === 'd7' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 7)) return false;
+      if (quick === 'd30' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 30)) return false;
+      if (quick === 'noielts' && !i.noIelts) return false;
+      if (q && !norm(i.title + ' ' + i.summary + ' ' + (i.countryLabel || '') + ' ' + (i.tag || '') + ' ' + (i.levels || []).join(' ')).includes(q)) return false;
+      return true;
+    });
+    const sort = els('#s-sort').value;
+    if (sort === 'deadline') list.sort((a, b) => (daysUntil(a.deadline) ?? 9999) - (daysUntil(b.deadline) ?? 9999));
+    else if (sort === 'latest') list.sort((a, b) => (daysUntil(b.opens) ?? -9999) - (daysUntil(a.opens) ?? -9999));
+    else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+    return list;
+  }
+  function update() {
+    const list = filtered();
+    els('#s-count').textContent = `ظهر ${list.length} منحة من أصل ${items.length}.`;
+    els('#sch-results').innerHTML = list.map(i => scholarshipCard(i)).join('') ||
+      '<p class="muted">لا توجد منح مطابقة — جرّب تخفيف الفلاتر.</p>';
+    watchImgs(main);
+    tickCountdowns();
+    renderCompareBar();
+  }
+  ['#s-q', '#s-country', '#s-level', '#s-funding', '#s-deadline', '#s-sort'].forEach(sel =>
+    els(sel).addEventListener('input', update));
+  main.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => {
+    quick = btn.dataset.quick;
+    main.querySelectorAll('[data-quick]').forEach(b => b.classList.toggle('active', b === btn));
+    update();
+  }));
+  main.querySelectorAll('[data-tile]').forEach(btn => btn.addEventListener('click', () => {
+    const t = tileCounts[Number(btn.dataset.tile)];
+    if (t.filter.funding) els('#s-funding').value = t.filter.funding;
+    if (t.filter.level) els('#s-level').value = t.filter.level;
+    if (t.filter.country) els('#s-country').value = t.filter.country;
+    update();
+    els('#sch-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  els('#compare-go').addEventListener('click', () => {
+    const table = els('#compare-table');
+    table.innerHTML = compareTable(compareItems(items));
+    table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  els('#compare-clear').addEventListener('click', () => {
+    compareSet.clear();
+    main.querySelectorAll('[data-compare]').forEach(box => { box.checked = false; });
+    els('#compare-table').innerHTML = '';
+    renderCompareBar();
+  });
+  update();
+  startCountdowns();
+  watchImgs(main);
+}
+function scholarshipDetail(item, all, updatedAt, version) {
+  const st = deadlineStatus(item);
+  const links = shareLinks(item);
+  const similar = all.filter(i => i.id !== item.id && (i.country === item.country || i.funding === item.funding)).slice(0, 3);
+  const benefits = (item.coverage || '').split('+').map(s => s.trim()).filter(Boolean);
+  const qa = [
+    { q: 'إيه التمويل اللي بتغطيه المنحة دي؟', a: item.coverage || 'التغطية موضحة في بطاقة المعلومات — راجع الصفحة الرسمية للتفاصيل الكاملة.' },
+    { q: 'إمتى أقدم؟', a: item.window ? `الموعد: ${item.window}.` + (item.deadline ? ` آخر موعد موثق: ${formatDateAr(item.deadline)} (${countdownText(item)}).` : ' الموعد الدقيق بيتأكد من الصفحة الرسمية.') : 'الموعد بيتأكد من الصفحة الرسمية للمنحة.' },
+    { q: 'إيه الدرجات المتاحة؟', a: 'المنحة دي متاحة لدرجة: ' + (item.levels || []).join('، ') + '.' },
+    { q: 'أقدم إزاي؟', a: 'التقديم بيكون عبر البوابة الرسمية من زر "قدّم عبر الصفحة الرسمية" — ولو محتاج مساعدة في تجهيز الملف أو خطاب الدافع، اطلب مراجعة ملفك من فريق يوني بريدج.' }
+  ];
+  main.innerHTML = `<section class="view"><p><a href="/scholarships">→ كل المنح</a></p>
+  <div class="sch-hero"><div class="sch-hero-bg" style="background-image:url('${schPhoto(item)}')"></div>
+  <div class="sch-hero-copy"><span class="badge gold-badge">${esc(fundingLabel(item))} · ${esc(item.countryLabel || '')}</span>
+  <h1>${esc(item.title)}</h1>
+  <p>${esc(item.summary)}</p>
+  <div class="actions start"><a class="button gold" href="${esc(item.link)}" target="_blank" rel="noopener">قدّم عبر الصفحة الرسمية</a>
+  <button class="button ghost light save-btn${isSaved(item.id) ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${isSaved(item.id) ? 'محفوظة ✓' : 'حفظ في مساحتي'}</button></div></div></div>
+  <div class="grid two">
+  <div class="detail-block"><h3>بطاقة المعلومات</h3><dl class="request-review">
+    <div><dt>التمويل</dt><dd>${esc(item.coverage || '')}</dd></div>
+    <div><dt>الدولة</dt><dd>${schFlag(item)} ${esc(item.countryLabel || '')}</dd></div>
+    <div><dt>الدرجة</dt><dd>${esc((item.levels || []).join('، '))}</dd></div>
+    <div><dt>الموعد</dt><dd data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</dd></div>
+    <div><dt>الحالة</dt><dd>${esc(st.label)}</dd></div>
+    <div><dt>تاريخ التحقق</dt><dd>${esc(updatedAt || '')}</dd></div>
+    <div><dt>المصدر الرسمي</dt><dd><a href="${esc(item.link)}" target="_blank" rel="noopener">${esc(item.linkLabel || 'الموقع الرسمي')}</a></dd></div>
+  </dl></div>
+  <div class="detail-block"><h3>المشاركة</h3><p class="muted">ابعت المنحة دي لصحابك، أو أشّر لصديق ممكن تناسبه.</p>
+  <div class="actions start"><a class="button" href="${links.wa}" target="_blank" rel="noopener">واتساب</a>
+  <a class="button ghost" href="${links.fb}" target="_blank" rel="noopener">فيسبوك</a>
+  <a class="button ghost" href="${links.tg}" target="_blank" rel="noopener">تيليجرام</a>
+  <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">أشّر لصديق</a></div>
+  <p class="small muted">زر "أشّر لصديق" بيفتح واتساب برسالة جاهزة فيها رابط المنحة.</p>
+  <h3>حفظ ومقارنة</h3><p class="muted">احفظها في "مساحتي" وتابع موعدها، أو قارنها بمنحة تانية.</p>
+  <div class="actions start"><label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> قارن هذه المنحة</label>
+  <a class="button ghost" href="/scholarships">قارن من صفحة المنح</a></div></div>
+  </div>
+  <div class="grid two">
+    <div class="detail-block"><h3>نبذة عن المنحة</h3><p>${esc(item.summary)}</p>
+    ${listSection('المزايا', benefits)}
+    </div>
+    <div class="detail-block"><h3>شروط الأهلية</h3>
+    <ul class="clean-list">${(item.levels || []).map(l => `<li>متاحة لدرجة ${esc(l)}</li>`).join('')}</ul>
+    <p class="muted small">الشروط التفصيلية (المعدل، اللغة، الأوراق) بتختلف حسب البرنامج — راجع الصفحة الرسمية قبل التقديم، أو اسأل الفريق.</p>
+    ${listSection('خطوات التقديم', ['راجع الشروط والموعد على الصفحة الرسمية', 'جهّز أوراقك: شهادات مترجمة ومعتمدة + خطاب دافع', 'قدّم عبر البوابة الرسمية قبل الموعد', 'تابع النتيجة، واطلب مساعدة الفريق في أي خطوة'])}
+    <div class="actions start"><a class="button" href="/request?service=consult">اطلب مساعدة الفريق · استشارة 50 جنيه</a></div></div>
+  </div>
+  <div class="section-title world-title"><h2>أسئلة وأجوبة عن المنحة دي</h2><p class="muted">إجابات من البيانات الموثقة — والفريق بيأكد أي إجابة قبل ما تعتمد عليها.</p></div>
+  <div class="faq">${qa.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}
+  <div class="card"><h3>عندك سؤال تاني عن المنحة دي؟</h3><p class="muted">اسأل المساعد — هيجاوبك من المعرفة المخزنة، والفريق بيأكد الإجابة.</p>
+  <a class="button" href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل منحة ' + item.title)}">اسأل المساعد عن المنحة دي</a></div></div>
+  ${similar.length ? `<div class="section-title world-title"><h2>فرص مشابهة</h2></div><div class="grid three">${similar.map(i => scholarshipCard(i, { compare: false })).join('')}</div>` : ''}
+  </section>`;
+  watchImgs(main);
+  startCountdowns();
+}
+async function closingSoonPage(version) {
+  const [news, sch] = await Promise.all([loadNews(), loadScholarships()]);
+  if (version !== routeVersion) return;
+  const rows = [
+    ...(news.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: i.deadlineLabel || 'آخر موعد', kind: i.tag || 'خبر', link: i.link || '/news', external: (i.link || '').startsWith('http'), photo: i.photo })),
+    ...(sch.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: 'آخر موعد للتقديم', kind: 'منحة · ' + (i.countryLabel || ''), link: '/scholarships?id=' + encodeURIComponent(i.id), external: false, photo: i.photo }))
+  ].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
+    .sort((a, b) => a.days - b.days || a.deadline.localeCompare(b.deadline));
+  const seasonal = (sch.items || []).filter(i => !i.deadline);
+  main.innerHTML = `<section class="view"><div class="section-title"><h1>تقترب مواعيدها</h1>
+  <p class="muted">كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.</p></div>
+  ${rows.length ? `<div class="closing-list">${rows.map(r => {
+    const urgent = r.days <= 7 ? 'urgent' : r.days <= 30 ? 'soon' : '';
+    const link = `<a class="button ${r.days <= 7 ? 'gold' : 'ghost'}" href="${esc(r.link)}"${r.external ? ' target="_blank" rel="noopener"' : ''}>التفاصيل</a>`;
+    return `<article class="card closing-row ${urgent}"><div class="closing-date"><b>${r.days === 0 ? 'النهاردة' : r.days === 1 ? 'بكرة' : r.days + ' يوم'}</b><span>متبقية</span></div>
+    <div class="closing-copy"><span class="badge">${esc(r.kind)}</span><h3>${esc(r.title)}</h3>
+    <p class="small muted" data-countdown="${esc(r.deadline)}" data-window="">${esc(r.label)} · ${formatDateAr(r.deadline)}</p></div>${link}</article>`;
+  }).join('')}</div>` : '<p class="muted">لا توجد مواعيد موثقة قريبة حاليًا.</p>'}
+  <div class="section-title world-title"><h2>مواعيد موسمية (عادة — بدون تاريخ محدد)</h2><p class="muted">المنح دي مواعيدها موسمية تقريبية من المصادر الرسمية — الموعد الدقيق بيتأكد من الصفحة الرسمية قبل التقديم.</p></div>
+  <div class="grid three">${seasonal.map(i => scholarshipCard(i, { compare: false })).join('')}</div>
+  </section>`;
+  watchImgs(main);
+  startCountdowns();
+}
+async function mySpacePage(version) {
+  const data = await loadScholarships();
+  if (version !== routeVersion) return;
+  const items = data.items || [];
+  const state = mySpace();
+  const saved = Object.keys(state).map(id => ({ item: items.find(i => i.id === id), meta: state[id] })).filter(x => x.item);
+  const withDeadlines = saved.filter(x => x.item.deadline && daysUntil(x.item.deadline) !== null && daysUntil(x.item.deadline) >= 0)
+    .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
+  const urgent = withDeadlines.filter(x => daysUntil(x.item.deadline) <= 7);
+  main.innerHTML = `<section class="view"><div class="section-title"><h1>مساحتي</h1>
+  <p class="muted">المنح اللي حفظتها، وحالة كل طلب، ومواعيدك النهائية — محفوظة على جهازك بس، من غير حساب أو تسجيل دخول.</p></div>
+  ${urgent.length ? `<div class="notice">⏰ تذكير: ${urgent.map(x => `${esc(x.item.title)} (باقي ${daysUntil(x.item.deadline)} ${daysUntil(x.item.deadline) === 1 ? 'يوم' : 'أيام'})`).join('، ')} — قدّم دلوقتي قبل ما الموعد يفوت!</div>` : ''}
+  <div class="section-title"><h2>مواعيدي</h2><p class="muted">مواعيد المنح المحفوظة — مع تذكير قبل 7 أيام، وزر لإضافة الموعد لتقويمك.</p></div>
+  ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => `<article class="card closing-row ${daysUntil(x.item.deadline) <= 7 ? 'urgent' : ''}"><div class="closing-date"><b>${daysUntil(x.item.deadline) === 0 ? 'النهاردة' : daysUntil(x.item.deadline) + ' يوم'}</b><span>متبقية</span></div>
+    <div class="closing-copy"><span class="badge">${esc(x.item.countryLabel || '')} · ${esc(fundingLabel(x.item))}</span><h3>${esc(x.item.title)}</h3>
+    <p class="small muted" data-countdown="${esc(x.item.deadline)}" data-window="">آخر موعد ${formatDateAr(x.item.deadline)}</p>
+    <p class="small">الحالة: <strong>${esc({ saved: 'محفوظة', applying: 'جارٍ التقديم', submitted: 'مُقدَّمة' }[x.meta.status] || 'محفوظة')}</strong></p></div>
+    <button class="button ghost" type="button" data-ics="${esc(x.item.id)}">إضافة إلى التقويم (.ics)</button></article>`).join('')}</div>`
+    : '<p class="muted">لسه مفيش مواعيد محفوظة — احفظ منحة ليها موعد موثق من صفحة المنح.</p>'}
+  <div class="section-title world-title"><h2>المنح المحفوظة (${saved.length})</h2></div>
+  ${saved.length ? `<div class="grid three">${saved.map(x => `<article class="card sch-card"><div class="uni-photo sch-photo"><img src="${IMG_PLACEHOLDER}" data-src="${schPhoto(x.item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${schFlag(x.item)}</span></div>
+    <div class="copy"><span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(x.item.countryLabel || '')}</span>
+    <h3>${esc(x.item.title)}</h3>
+    <p class="small"><strong>التغطية:</strong> ${esc(x.item.coverage || '')}</p>
+    <p class="small sch-deadline" data-countdown="${esc(x.item.deadline || '')}" data-window="${esc(x.item.window || '')}">${countdownText(x.item)}</p>
+    <label class="field">حالة الطلب<select data-status="${esc(x.item.id)}">
+      <option value="saved" ${x.meta.status === 'saved' ? 'selected' : ''}>محفوظة</option>
+      <option value="applying" ${x.meta.status === 'applying' ? 'selected' : ''}>جارٍ التقديم</option>
+      <option value="submitted" ${x.meta.status === 'submitted' ? 'selected' : ''}>مُقدَّمة</option>
+    </select></label>
+    <label class="field">ملاحظات خاصة<textarea data-note="${esc(x.item.id)}" maxlength="500" placeholder="اكتب ملاحظاتك عن المنحة دي…">${esc(x.meta.note || '')}</textarea></label>
+    <div class="actions start"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(x.item.id)}">التفاصيل</a>
+    <button class="button ghost danger" type="button" data-remove="${esc(x.item.id)}">إزالة من مساحتي</button></div></div></article>`).join('')}</div>`
+    : `<div class="card"><p>لسه محفظتش أي منحة. تصفح <a href="/scholarships">صفحة المنح</a> ودوس "حفظ في مساحتي" على أي منحة تعجبك.</p></div>`}
+  </section>`;
+  main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', () => {
+    const s = mySpace();
+    if (s[sel.dataset.status]) { s[sel.dataset.status].status = sel.value; saveMySpace(s); }
+  }));
+  main.querySelectorAll('[data-note]').forEach(area => area.addEventListener('change', () => {
+    const s = mySpace();
+    if (s[area.dataset.note]) { s[area.dataset.note].note = area.value; saveMySpace(s); }
+  }));
+  main.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => {
+    const s = mySpace();
+    delete s[btn.dataset.remove];
+    saveMySpace(s);
+    render();
+  }));
+  main.querySelectorAll('[data-ics]').forEach(btn => btn.addEventListener('click', () => {
+    const item = items.find(i => i.id === btn.dataset.ics);
+    if (item) downloadICS(item);
+  }));
+  watchImgs(main);
+  startCountdowns();
+}
+
 /* ---------------- router ---------------- */
-const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage };
+const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage };
 async function render() {
   const version = ++routeVersion;
   if (window.__ubTimer) { clearInterval(window.__ubTimer); window.__ubTimer = null; }
+  if (window.__ubCountdown) { clearInterval(window.__ubCountdown); window.__ubCountdown = null; }
   const pathname = location.pathname;
   document.querySelectorAll('.nav nav a').forEach(link => {
     if (link.getAttribute('href') === pathname) link.setAttribute('aria-current', 'page');

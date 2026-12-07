@@ -190,3 +190,56 @@ input,textarea,select{min-width:0;width:100%;padding:9px 10px;border:1px solid #
 .news-group-title{margin:26px 0 12px;font-size:1.35rem}
 .news-group-title::before{content:"";display:block;width:36px;height:4px;border-radius:4px;background:var(--gold);margin-bottom:8px}
 @media(max-width:700px){.news-featured{grid-template-columns:1fr}.news-row{grid-template-columns:110px minmax(0,1fr)}.service-row{grid-template-columns:auto minmax(0,1fr);gap:10px}.service-side{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}.hero-search{flex-direction:column}.hero-search .button{width:100%}}
+
+/* --- scholarships hub (photo-forward, ScholarshipSpace-inspired) --- */
+.sch-hero{position:relative;border-radius:26px;overflow:hidden;margin:3px 0 34px;min-height:340px;display:flex;align-items:flex-end;background:var(--navy)}
+.sch-hero-bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.sch-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e1b3380 0%,#0e1b33d9 55%,#0e1b33f2 100%)}
+.sch-hero-copy{position:relative;z-index:1;padding:clamp(24px,4vw,44px);color:#fff;width:100%}
+.sch-hero-copy h1{color:#fff;font-size:clamp(2.4rem,6vw,4.4rem);margin-bottom:8px}
+.sch-hero-copy p{color:#dbe4f0;max-width:640px;font-size:clamp(1rem,1.7vw,1.2rem)}
+.sch-hero-copy .hero-stats{margin-bottom:16px}
+.urgency-badge{display:inline-block;background:var(--gold);color:var(--navy);font-weight:800;padding:9px 16px;border-radius:999px;text-decoration:none;margin:4px 0 14px;box-shadow:0 4px 18px #0006}
+.urgency-badge:hover{background:var(--gold-soft)}
+.sch-photo{position:relative}
+.sch-status{position:absolute;top:10px;inset-inline-end:10px;box-shadow:0 2px 8px #0005}
+.sch-status.closing{background:#f7e4db;color:#762814}
+.sch-status.soon{background:#f4e8bd;color:#6d5610}
+.sch-status.open{background:var(--mint);color:#21564f}
+.sch-status.passed{background:#e8e8e8;color:#555}
+.sch-status.seasonal{background:#e8edf5;color:#33415e}
+.sch-card .copy{padding:15px}
+.sch-card h3{font-size:1.12rem}
+.sch-deadline{font-weight:700;color:var(--teal)}
+.sch-actions{flex-wrap:wrap;gap:8px}
+.save-btn.saved{background:var(--mint);color:var(--teal);border-color:var(--teal)}
+.tile-grid .tile{cursor:pointer;text-align:start;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.tile-grid .tile:hover{border-color:var(--gold);background:#fdf6d8}
+.tile-grid .tile b{font-size:1.9rem;color:var(--navy);line-height:1.1}
+.tile-grid .tile span{font-weight:700;color:var(--muted)}
+.quick-filters{margin-top:12px}
+.chip-btn{border:1px solid #bfcfc5;background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.86rem;cursor:pointer}
+.chip-btn.active{background:var(--teal);border-color:var(--teal);color:#fff}
+.sch-filters{margin-bottom:18px}
+.compare-bar{margin:18px 0}
+.compare-wrap{margin-bottom:34px}
+.compare-table th,.compare-table td{vertical-align:top}
+.faq{display:grid;gap:10px}
+.faq-item{padding:16px 19px}
+.faq-item summary{cursor:pointer;font-weight:800;font-size:1.05rem}
+.faq-item p{margin:10px 0 0}
+.guide-card summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}
+.guide-card summary::-webkit-details-marker{display:none}
+.guide-card summary h3{margin:0;font-size:1.08rem}
+.guide-body{margin-top:12px}
+.alerts{margin-top:40px}
+.closing-list{display:grid;gap:12px;margin-bottom:8px}
+.closing-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 19px}
+.closing-row.urgent{border-color:#e3c96a;background:linear-gradient(135deg,#fdf6d8,#fffefa)}
+.closing-row.soon{border-color:#c9a227}
+.closing-date{text-align:center}
+.closing-date b{display:block;font-size:1.5rem;color:var(--teal);line-height:1.1}
+.closing-date span{font-size:.82rem;color:var(--muted)}
+.closing-copy h3{font-size:1.1rem;margin:6px 0}
+.closing-copy p{margin:0}
+@media(max-width:700px){.closing-row{grid-template-columns:1fr;gap:10px}.closing-date{text-align:start}.sch-hero{min-height:300px}}
