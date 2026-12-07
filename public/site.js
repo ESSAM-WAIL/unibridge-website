@@ -261,7 +261,6 @@ function countryDetail(c, catalog) {
   <div class="grid three">${(c.universities || []).map(u => uniCard(c, u)).join('')}</div></section>`;
   watchImgs(main);
 }
-}
 function universityDetail(c, uni) {
   main.innerHTML = `<section class="view"><p><a href="/universities?country=${encodeURIComponent(c.id)}">→ الرجوع إلى ${esc(c.name)}</a></p>
   <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg"></div>
