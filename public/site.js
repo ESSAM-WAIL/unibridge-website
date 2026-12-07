@@ -27,6 +27,33 @@ document.addEventListener('error', event => {
   }
 }, true);
 
+// Preload photos BEFORE the user swipes to them: instead of the browser's
+// native lazy loading (which only starts a photo when it is about to
+// appear), an IntersectionObserver with a 1000px margin starts each photo
+// while it is still a full screen below the fold, so by the time the user
+// scrolls to it, it is already there.
+const IMG_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="#d5e0d4"/></svg>');
+const imgObserver = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    imgObserver.unobserve(img);
+    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+  }
+}, { rootMargin: '1000px 0px' }) : null;
+function watchImgs(root) {
+  (root || document).querySelectorAll('img[data-src]').forEach(img => {
+    if (imgObserver) imgObserver.observe(img);
+    else if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+  });
+}
+function preloadImgs(urls) {
+  // Fetch the next batch quietly after the current paint, so the next swipe
+  // (or "show more") finds the photos already in the browser cache.
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 800));
+  idle(() => urls.forEach(url => { const pre = new Image(); pre.src = url; }));
+}
+
 async function api(path, body, authenticated = false) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -114,6 +141,7 @@ async function home(version) {
   <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
   ${countries.map(c => countryCard(c)).join('')}
   </div></section></div>`;
+  watchImgs(main);
   document.querySelector('#home-search').addEventListener('click', () => {
     const query = new URLSearchParams();
     const country = document.querySelector('#home-country').value;
@@ -127,7 +155,7 @@ async function home(version) {
 }
 function countryCard(c) {
   const first = (c.universities || [])[0];
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(first)}" alt="" loading="lazy" data-fb="/assets/campus.jpg"><span class="flag-badge">${esc(c.flag || '')}</span></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniPhoto(first)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${esc(c.flag || '')}</span></div>
   <div class="copy"><h3>${esc(c.flag || '')} ${esc(c.name)}</h3>
   <p class="small muted">${(c.universities || []).length} جامعة · ${c.local ? 'وجهة محلية' : 'وجهة دولية'} · ${(c.majors || []).length} تخصصًا</p>
   <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(c.id)}">التفاصيل والجامعات</a>
@@ -136,7 +164,7 @@ function countryCard(c) {
 
 /* ---------------- universities ---------------- */
 function uniCard(country, uni) {
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" loading="lazy" data-fb="/assets/campus.jpg"></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniPhoto(uni)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div>
   <div class="copy"><h3>${esc(uni.name)}</h3>
   <p class="small muted">${esc(country.flag || '')} ${esc(country.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
   <p class="small"><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
@@ -201,6 +229,8 @@ async function universities(version) {
       '<p class="muted">لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.</p>';
     const more = els('#more-unis');
     if (more) more.style.display = results.length > shown ? '' : 'none';
+    watchImgs(main);
+    preloadImgs(results.slice(shown, shown + 24).map(({ uni }) => uniPhoto(uni)));
   }
   ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-nolang', '#f-prep']
     .forEach(id => els(id).addEventListener('input', () => { shown = 24; update(); }));
@@ -229,6 +259,8 @@ function countryDetail(c, catalog) {
   </div>
   <div class="section-title world-title"><h2>جامعات ${esc(c.name)}</h2></div>
   <div class="grid three">${(c.universities || []).map(u => uniCard(c, u)).join('')}</div></section>`;
+  watchImgs(main);
+}
 }
 function universityDetail(c, uni) {
   main.innerHTML = `<section class="view"><p><a href="/universities?country=${encodeURIComponent(c.id)}">→ الرجوع إلى ${esc(c.name)}</a></p>
