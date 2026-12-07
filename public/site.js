@@ -97,6 +97,12 @@ function loadNews() {
   if (!newsPromise) newsPromise = api('/api/news').then(data => { newsData = data; return data; }).catch(() => ({ items: [] }));
   return newsPromise;
 }
+let scholarshipsData = null;
+let scholarshipsPromise = null;
+function loadScholarships() {
+  if (!scholarshipsPromise) scholarshipsPromise = api('/api/scholarships').then(data => { scholarshipsData = data; return data; }).catch(() => ({ items: [] }));
+  return scholarshipsPromise;
+}
 function newsPhoto(item) {
   return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg';
 }
@@ -192,12 +198,16 @@ async function home(version) {
     const list = document.querySelector('#home-news-list');
     if (!list) return;
     list.innerHTML = newsGroups(data.items || [], 3).map(g => `<h3 class="news-group-title">${esc(g.label)}</h3><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('');
-    const sch = document.querySelector('#home-scholarships-list');
-    if (sch) {
-      const grants = (data.items || []).filter(i => (i.tag || '').includes('منح')).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-      sch.innerHTML = grants.map(i => `<article class="card scholarship-card"><span class="badge gold-badge">${esc(i.tag || 'منحة')}</span><h3>${esc(i.title)}</h3><p class="small muted">${esc(i.summary)}</p><a class="button ghost" href="${esc(i.link || '/news')}">التفاصيل</a></article>`).join('');
-    }
     watchImgs(main);
+  }).catch(() => {});
+  loadScholarships().then(data => {
+    if (version !== routeVersion) return;
+    const sch = document.querySelector('#home-scholarships-list');
+    if (!sch) return;
+    sch.innerHTML = (data.items || []).map(i => {
+      const external = i.link && i.link.startsWith('http');
+      return `<article class="card scholarship-card"><span class="badge gold-badge">${esc(i.tag || 'منحة')}</span><h3>${esc(i.title)}</h3><p class="small muted">${esc(i.summary)}</p><p class="small"><strong>التغطية:</strong> ${esc(i.coverage || '')}</p><p class="small"><strong>الموعد:</strong> ${esc(i.window || '')}</p><a class="button ghost" href="${esc(i.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(i.linkLabel || 'التفاصيل')}</a></article>`;
+    }).join('');
   }).catch(() => {});
   loadServices().then(data => {
     if (version !== routeVersion) return;

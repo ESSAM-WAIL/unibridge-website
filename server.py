@@ -90,6 +90,7 @@ def load_static(name):
 CATALOG = load_static("catalog.json")
 KNOWLEDGE = load_static("knowledge.json")
 NEWS = load_static("news.json")
+SCHOLARSHIPS = load_static("scholarships.json")
 WORLD = KNOWLEDGE.get("world", [])
 for entry in WORLD:  # drop the trial assistant's closing CTA from stored study text
     for key in ("study", "services"):
@@ -602,6 +603,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({**CATALOG, "world": WORLD})
         if path == "/api/news" and method == "GET":
             return self.json({"items": NEWS.get("items", []), "updatedAt": NEWS.get("updatedAt")})
+        if path == "/api/scholarships" and method == "GET":
+            return self.json({"items": SCHOLARSHIPS.get("items", []), "updatedAt": SCHOLARSHIPS.get("updatedAt")})
         if path == "/api/assistant" and method == "POST":
             body = self.body()
             question = field(body, "question", 800)
