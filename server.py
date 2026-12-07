@@ -111,6 +111,16 @@ KNOWLEDGE = load_static("knowledge.json")
 NEWS = load_static("news.json")
 SCHOLARSHIPS = load_static("scholarships.json")
 WORLD = KNOWLEDGE.get("world", [])
+# The catalog payload (raw + gzipped) is built once per process: the file
+# only changes on redeploy, and re-serializing + gzipping 1.2 MB on every
+# request wastes the free host's slow CPU.
+_CATALOG_PAYLOADS = {}
+def catalog_payloads():
+    if "raw" not in _CATALOG_PAYLOADS:
+        raw = json.dumps({**CATALOG, "world": WORLD}, ensure_ascii=False).encode()
+        _CATALOG_PAYLOADS["raw"] = raw
+        _CATALOG_PAYLOADS["gz"] = gzip.compress(raw, 6)
+    return _CATALOG_PAYLOADS
 for entry in WORLD:  # drop the trial assistant's closing CTA from stored study text
     for key in ("study", "services"):
         if entry.get(key):
@@ -673,6 +683,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def catalog(self):
+        """Serve /api/catalog from the once-built payload (raw + gzipped)."""
+        use_gz = "gzip" in (self.headers.get("Accept-Encoding", "") or "")
+        payload = catalog_payloads()["gz" if use_gz else "raw"]
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "public, max-age=300, must-revalidate")
+        if use_gz:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def body(self):
         size = int(self.headers.get("Content-Length", "0"))
         if not 0 < size <= 5_800_000:
@@ -775,7 +799,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"services": db_all("SELECT * FROM services ORDER BY sort, name"),
                               "translationPrices": db_all("SELECT * FROM translation_prices ORDER BY sort, name")})
         if path == "/api/catalog" and method == "GET":
-            return self.json({**CATALOG, "world": WORLD})
+            return self.catalog()
         if path == "/api/news" and method == "GET":
             return self.json({"items": NEWS.get("items", []), "updatedAt": NEWS.get("updatedAt")})
         if path == "/api/scholarships" and method == "GET":
