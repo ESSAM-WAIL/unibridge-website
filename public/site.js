@@ -16,6 +16,17 @@ let catalogPromise = null;
 const integrations = { payment: false, sms: false, shippingCarrier: false };
 const WHATSAPP = '201067389849';
 
+// PythonAnywhere sends Content-Security-Policy: default-src 'self',
+// which blocks inline onerror handlers, so image fallback is wired
+// from script instead of from an onerror attribute.
+document.addEventListener('error', event => {
+  const target = event.target;
+  if (target && target.tagName === 'IMG' && target.dataset.fb && !target.dataset.fbDone) {
+    target.dataset.fbDone = '1';
+    target.src = target.dataset.fb;
+  }
+}, true);
+
 async function api(path, body, authenticated = false) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -116,7 +127,7 @@ async function home(version) {
 }
 function countryCard(c) {
   const first = (c.universities || [])[0];
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(first)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/assets/campus.png'"><span class="flag-badge">${esc(c.flag || '')}</span></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(first)}" alt="" loading="lazy" data-fb="/assets/campus.png"><span class="flag-badge">${esc(c.flag || '')}</span></div>
   <div class="copy"><h3>${esc(c.flag || '')} ${esc(c.name)}</h3>
   <p class="small muted">${(c.universities || []).length} جامعة · ${c.local ? 'وجهة محلية' : 'وجهة دولية'} · ${(c.majors || []).length} تخصصًا</p>
   <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(c.id)}">التفاصيل والجامعات</a>
@@ -125,7 +136,7 @@ function countryCard(c) {
 
 /* ---------------- universities ---------------- */
 function uniCard(country, uni) {
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/assets/campus.png'"></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" loading="lazy" data-fb="/assets/campus.png"></div>
   <div class="copy"><h3>${esc(uni.name)}</h3>
   <p class="small muted">${esc(country.flag || '')} ${esc(country.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
   <p class="small"><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
@@ -216,7 +227,7 @@ function countryDetail(c, catalog) {
 }
 function universityDetail(c, uni) {
   main.innerHTML = `<section class="view"><p><a href="/universities?country=${encodeURIComponent(c.id)}">→ الرجوع إلى ${esc(c.name)}</a></p>
-  <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" onerror="this.onerror=null;this.src='/assets/campus.png'"></div>
+  <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.png"></div>
   <div><h1>${esc(uni.name)}</h1><p class="muted">${esc(c.flag || '')} ${esc(c.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
   <p><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
   <p><strong>رسوم التقديم:</strong> ${esc(uni.applicationFee || '')}</p>
