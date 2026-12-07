@@ -15,7 +15,14 @@
         "ماجستير"
       ],
       "funding": "full",
-      "photo": "sapienza"
+      "photo": "sapienza",
+      "titleEn": "Erasmus Mundus — Joint Master's in Europe",
+      "summaryEn": "A joint Master's across European universities, fully funded by the European Union, with study in more than one Schengen country during the programme.",
+      "tagEn": "Europe · Erasmus",
+      "coverageEn": "Full funding: tuition + monthly stipend + travel",
+      "windowEn": "Applications usually from October to mid-January",
+      "countryLabelEn": "Europe (Schengen)",
+      "linkLabelEn": "Official Erasmus+ portal"
     },
     {
       "country": "germany",
@@ -33,7 +40,14 @@
         "دكتوراه"
       ],
       "funding": "partial",
-      "photo": "tum"
+      "photo": "tum",
+      "titleEn": "DAAD Scholarships — Germany",
+      "summaryEn": "German Academic Exchange Service (DAAD) scholarships for Master's and PhD — most famously the EPOS and Helmut-Schmidt programmes; apply via the DAAD database.",
+      "tagEn": "Germany · Government scholarship",
+      "coverageEn": "Monthly stipend + health insurance + travel costs (depending on the programme)",
+      "windowEn": "Applications usually from August to October",
+      "countryLabelEn": "Germany",
+      "linkLabelEn": "Official DAAD website"
     },
     {
       "country": "italy",
@@ -51,7 +65,14 @@
         "دكتوراه"
       ],
       "funding": "partial",
-      "photo": "sapienza"
+      "photo": "sapienza",
+      "titleEn": "Italian Government Scholarships (MAECI)",
+      "summaryEn": "Italian government scholarships (Ministry of Foreign Affairs, MAECI) for international students for Master's, PhD and Italian language and culture courses.",
+      "tagEn": "Italy · Government scholarship",
+      "coverageEn": "9-month scholarship — around €9,000 + health insurance",
+      "windowEn": "Applications usually in spring (April – June)",
+      "countryLabelEn": "Italy",
+      "linkLabelEn": "Official Study in Italy portal"
     },
     {
       "country": "italy",
@@ -70,7 +91,14 @@
         "دكتوراه"
       ],
       "funding": "full",
-      "photo": "padua"
+      "photo": "padua",
+      "titleEn": "DSU Regional Scholarships in Italy",
+      "summaryEn": "Income-based regional scholarships in Italy (DSU), such as DSU Toscana, LazioDisco and EDISU Piemonte — covering study, housing and living costs for students admitted to universities in the region.",
+      "tagEn": "Italy · Regional scholarship",
+      "coverageEn": "Tuition waiver + housing + meals + stipend (depending on income)",
+      "windowEn": "Applications usually from July to September, depending on the region",
+      "countryLabelEn": "Italy",
+      "linkLabelEn": "Universities in Italy"
     },
     {
       "country": "italy",
@@ -87,7 +115,14 @@
         "ماجستير"
       ],
       "funding": "partial",
-      "photo": "polimi"
+      "photo": "polimi",
+      "titleEn": "Invest Your Talent in Italy",
+      "summaryEn": "The Invest Your Talent in Italy programme for English-taught Master's degrees, with an internship at an Italian company — Egypt is among the eligible countries.",
+      "tagEn": "Italy · Government scholarship",
+      "coverageEn": "Scholarship + tuition waiver + internship at an Italian company",
+      "windowEn": "Applications usually from January to March",
+      "countryLabelEn": "Italy",
+      "linkLabelEn": "Universities in Italy"
     },
     {
       "country": "spain",
@@ -105,7 +140,14 @@
         "دكتوراه"
       ],
       "funding": "partial",
-      "photo": "ub"
+      "photo": "ub",
+      "titleEn": "MAEC-AECID Scholarships — Spain",
+      "summaryEn": "MAEC-AECID scholarships from the Spanish Agency for International Development Cooperation for Master's, PhD and arts studies — apply via the AECID portal.",
+      "tagEn": "Spain · Government scholarship",
+      "coverageEn": "Monthly stipend + health insurance + tuition (depending on the programme)",
+      "windowEn": "Applications usually in spring (March – April)",
+      "countryLabelEn": "Spain",
+      "linkLabelEn": "Official AECID website"
     },
     {
       "country": "france",
@@ -123,7 +165,14 @@
         "دكتوراه"
       ],
       "funding": "partial",
-      "photo": "sorbonne"
+      "photo": "sorbonne",
+      "titleEn": "Eiffel Excellence Scholarship — France",
+      "summaryEn": "The Eiffel Excellence Scholarship from the French government — you apply through the French university where you will study, not directly as a student.",
+      "tagEn": "France · Government scholarship",
+      "coverageEn": "Monthly stipend of €1,181 + travel + insurance (for Master's and PhD)",
+      "windowEn": "Applications usually from October to January",
+      "countryLabelEn": "France",
+      "linkLabelEn": "Official Campus France website"
     },
     {
       "country": "netherlands",
@@ -140,7 +189,14 @@
         "بكالوريوس",
         "ماجستير"
       ],
-      "funding": "partial"
+      "funding": "partial",
+      "titleEn": "NL Scholarship — Netherlands",
+      "summaryEn": "The NL Scholarship for international students from outside the EU for Bachelor's and Master's — apply through the Dutch university itself.",
+      "tagEn": "Netherlands · Government scholarship",
+      "coverageEn": "A one-off payment of €5,000 for the first year",
+      "windowEn": "Applications usually from February to May, depending on the university",
+      "countryLabelEn": "Netherlands",
+      "linkLabelEn": "Official Study in NL portal"
     },
     {
       "country": "hungary",
@@ -159,7 +215,14 @@
         "دكتوراه"
       ],
       "funding": "full",
-      "photo": "semmelweis"
+      "photo": "semmelweis",
+      "titleEn": "Stipendium Hungaricum — Hungary",
+      "summaryEn": "The Hungarian government scholarship Stipendium Hungaricum for Bachelor's, Master's and PhD with full funding; apply via the official platform.",
+      "tagEn": "Hungary · Government scholarship",
+      "coverageEn": "Full funding: study + housing + monthly stipend + insurance",
+      "windowEn": "Applications usually from November to January",
+      "countryLabelEn": "Hungary",
+      "linkLabelEn": "Scholarship official website"
     },
     {
       "country": "turkey",
@@ -180,7 +243,14 @@
       "funding": "full",
       "photo": "medipol",
       "opens": "2027-01-10",
-      "deadline": "2027-02-20"
+      "deadline": "2027-02-20",
+      "titleEn": "Türkiye Scholarships",
+      "summaryEn": "Türkiye Scholarships for Bachelor's, Master's and PhD with full funding.",
+      "tagEn": "Türkiye · Government scholarship",
+      "coverageEn": "Full funding: study + housing + monthly stipend + flight tickets",
+      "windowEn": "10 January – 20 February every year",
+      "countryLabelEn": "Türkiye",
+      "linkLabelEn": "Scholarship official website"
     },
     {
       "country": "romania",
@@ -199,7 +269,14 @@
         "دكتوراه"
       ],
       "funding": "full",
-      "photo": "targu-mures"
+      "photo": "targu-mures",
+      "titleEn": "Romanian Government Scholarship",
+      "summaryEn": "The Romanian Ministry of Foreign Affairs scholarship for international students via the Study in Romania platform for Bachelor's, Master's and PhD.",
+      "tagEn": "Romania · Government scholarship",
+      "coverageEn": "Full funding: study + housing + monthly stipend",
+      "windowEn": "Applications usually from January to March",
+      "countryLabelEn": "Romania",
+      "linkLabelEn": "Official Study in Romania portal"
     },
     {
       "country": "russia",
@@ -219,7 +296,14 @@
       ],
       "funding": "full",
       "photo": "sechenov",
-      "noIelts": true
+      "noIelts": true,
+      "titleEn": "Russian Government Scholarship",
+      "summaryEn": "The Russian government quota (scholarship) via the Education in Russia platform, including a preparatory year for the Russian language.",
+      "tagEn": "Russia · Government scholarship",
+      "coverageEn": "Full funding: study + Russian-language preparatory year",
+      "windowEn": "Applications usually from November to January/February",
+      "countryLabelEn": "Russia",
+      "linkLabelEn": "Official Education in Russia portal"
     }
   ],
   "updatedAt": "2026-12-07"

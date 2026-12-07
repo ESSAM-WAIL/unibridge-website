@@ -46,16 +46,85 @@ function setLang(lang) {
 /* English names for countries, keyed by the stored country id.
    Proper names (universities, scholarships, news, majors) have no stored
    English version, so they are shown in Arabic as-is. */
-const COUNTRY_EN = { egypt: 'Egypt', italy: 'Italy', germany: 'Germany', turkey: 'Turkey', russia: 'Russia', belarus: 'Belarus', spain: 'Spain', france: 'France', china: 'China', malaysia: 'Malaysia', canada: 'Canada', uk: 'United Kingdom', usa: 'United States', hungary: 'Hungary', poland: 'Poland', romania: 'Romania', albania: 'Albania', eu: 'Europe (Schengen)', unibridge: 'UniBridge' };
+const COUNTRY_EN = { egypt: 'Egypt', italy: 'Italy', germany: 'Germany', turkey: 'Turkey', russia: 'Russia', belarus: 'Belarus', spain: 'Spain', france: 'France', china: 'China', malaysia: 'Malaysia', canada: 'Canada', uk: 'United Kingdom', usa: 'United States', hungary: 'Hungary', poland: 'Poland', romania: 'Romania', albania: 'Albania', eu: 'Europe (Schengen)', unibridge: 'UniBridge', netherlands: 'Netherlands' };
 const LEVEL_EN = { 'بكالوريوس': "Bachelor's", 'ماجستير': "Master's", 'دكتوراه': 'PhD' };
 const KIND_EN = { 'حكومية': 'Public', 'خاصة': 'Private' };
 const STUDY_LANG_EN = { 'الإنجليزية': 'English', 'الإيطالية': 'Italian', 'الألمانية': 'German', 'الروسية': 'Russian', 'التركية': 'Turkish', 'الفرنسية': 'French', 'الرومانية': 'Romanian', 'العربية': 'Arabic', 'الصينية': 'Chinese', 'الإسبانية': 'Spanish', 'البولندية': 'Polish', 'المجرية': 'Hungarian', 'الألبانية': 'Albanian' };
-const COUNTRY_AR = { egypt: 'مصر', italy: 'إيطاليا', germany: 'ألمانيا', turkey: 'تركيا', russia: 'روسيا', belarus: 'بيلاروسيا', spain: 'إسبانيا', france: 'فرنسا', china: 'الصين', malaysia: 'ماليزيا', canada: 'كندا', uk: 'المملكة المتحدة', usa: 'الولايات المتحدة', hungary: 'المجر', poland: 'بولندا', romania: 'رومانيا', albania: 'ألبانيا', eu: 'أوروبا (شنغن)', unibridge: 'يوني بريدج' };
+const COUNTRY_AR = { egypt: 'مصر', italy: 'إيطاليا', germany: 'ألمانيا', turkey: 'تركيا', russia: 'روسيا', belarus: 'بيلاروسيا', spain: 'إسبانيا', france: 'فرنسا', china: 'الصين', malaysia: 'ماليزيا', canada: 'كندا', uk: 'المملكة المتحدة', usa: 'الولايات المتحدة', hungary: 'المجر', poland: 'بولندا', romania: 'رومانيا', albania: 'ألبانيا', eu: 'أوروبا (شنغن)', unibridge: 'يوني بريدج', netherlands: 'هولندا' };
 function countryName(c) {
   const id = typeof c === 'string' ? c : (c && c.id);
   const name = typeof c === 'string' ? (COUNTRY_AR[c] || c) : (c && c.name);
-  return currentLang() === 'en' ? (COUNTRY_EN[id] || name || '') : (name || '');
+  if (currentLang() === 'en') {
+    if (typeof c !== 'string' && c && c.en && c.en.name) return c.en.name;
+    return COUNTRY_EN[id] || name || '';
+  }
+  return name || '';
 }
+/* Localized stored fields: the English mirror (obj.en[key]) in EN mode,
+   otherwise the Arabic value. Used for every data-driven string. */
+const isEn = () => currentLang() === 'en';
+function L(obj, key) { return (isEn() && obj && obj.en && obj.en[key] !== undefined) ? obj.en[key] : (obj ? obj[key] : undefined); }
+function LArr(obj, key) { const v = L(obj, key); return Array.isArray(v) ? v : []; }
+function uniName(u) { return isEn() ? ((u && u.en && u.en.name) || (u && u.name) || '') : ((u && u.name) || ''); }
+function uniCity(u) { return isEn() ? ((u && u.en && u.en.city) || (u && u.city) || '') : ((u && u.city) || ''); }
+function uniLangText(u) { return isEn() ? ((u && u.en && u.en.language) || (u && u.language) || '') : ((u && u.language) || ''); }
+function uniTuition(u) { return isEn() ? ((u && u.en && u.en.tuition) || (u && u.tuition) || '') : ((u && u.tuition) || ''); }
+function uniFee(u) { return isEn() ? ((u && u.en && u.en.applicationFee) || (u && u.applicationFee) || '') : ((u && u.applicationFee) || ''); }
+function uniPrograms(u) { return isEn() ? ((u && u.en && u.en.programs) || (u && u.programs) || []) : ((u && u.programs) || []); }
+function uniReqs(u) { return isEn() ? ((u && u.en && u.en.requirements) || (u && u.requirements) || []) : ((u && u.requirements) || []); }
+function newsTitle(i) { return isEn() ? (i.titleEn || i.title) : i.title; }
+function newsSummary(i) { return isEn() ? (i.summaryEn || i.summary) : i.summary; }
+function newsTag(i) { return isEn() ? (i.tagEn || i.tag || '') : (i.tag || ''); }
+function newsLinkLabel(i) { return isEn() ? (i.linkLabelEn || i.linkLabel || '') : (i.linkLabel || ''); }
+function newsDeadlineLabel(i) { return isEn() ? (i.deadlineLabelEn || i.deadlineLabel || '') : (i.deadlineLabel || ''); }
+function schTitle(i) { return isEn() ? (i.titleEn || i.title) : i.title; }
+function schSummary(i) { return isEn() ? (i.summaryEn || i.summary) : i.summary; }
+function schCoverage(i) { return isEn() ? (i.coverageEn || i.coverage || '') : (i.coverage || ''); }
+function schWindow(i) { return isEn() ? (i.windowEn || i.window || '') : (i.window || ''); }
+function schCountryLabel(i) { return isEn() ? (i.countryLabelEn || countryName(i.country)) : (i.countryLabel || ''); }
+function schLinkLabel(i) { return isEn() ? (i.linkLabelEn || i.linkLabel || '') : (i.linkLabel || ''); }
+function worldName(w) { return isEn() ? ((w && w.en && w.en.name) || (w && w.name) || '') : ((w && w.name) || ''); }
+function itemTitle(i) { return i.funding !== undefined ? schTitle(i) : newsTitle(i); }
+function schSearchText(i) { return [i.title, i.titleEn, i.summary, i.summaryEn, i.countryLabel, i.countryLabelEn, i.tag, i.tagEn, (i.levels || []).join(' ')].join(' '); }
+function uniSearchText(c, u) { return [u.name, u.en && u.en.name, u.city, u.en && u.en.city, c.name, c.en && c.en.name, (u.programs || []).join(' '), (u.en && u.en.programs || []).join(' ')].join(' '); }
+/* English names for services, translation languages and request statuses,
+   keyed by stable ids (the DB stores Arabic names; these maps cover EN mode). */
+const SERVICE_EN = {
+  consult: { name: 'Individual consultation and written plan', duration: '30 minutes · Summary within one working day' },
+  review: { name: 'Application file review and document checklist', duration: '2 working days' },
+  local: { name: 'Application to one local university', duration: '2–4 working days' },
+  international: { name: 'Application to one foreign university', duration: '3–7 working days' },
+  translation: { name: 'Certified embassy-approved document translation', duration: 'Depends on language and page count' },
+  shipping: { name: 'Express document shipping', duration: 'Anywhere' },
+  'auth-booking': { name: 'Authentication appointment booking', duration: 'Depends on country and available appointments' },
+  'consulate-booking': { name: 'Consulate and visa-centre appointment booking', duration: 'Depends on country and available appointments' },
+  'value-declaration': { name: 'Declaration of Value (Dichiarazione di Valore) and CIMEA alternative', duration: 'Depends on embassy and CIMEA schedules' }
+};
+const TRANS_LANG_EN = { en: 'English', it: 'Italian', zh: 'Chinese', sq: 'Albanian', tr: 'Turkish', es: 'Spanish', ro: 'Romanian' };
+const STATUS_EN = { 'تم الاستلام': 'Received', 'قيد المراجعة': 'Under review', 'بانتظار مستند': 'Waiting for a document', 'تم التأكيد': 'Confirmed', 'أُرسل للجامعة': 'Sent to the university', 'تم الشحن': 'Shipped', 'مكتمل': 'Completed' };
+const STAGE_VAL_EN = { 'ثانوية عامة': 'High school', 'بكالوريوس': "Bachelor's", 'ماجستير': "Master's", 'دكتوراه': 'PhD', 'أخرى': 'Other' };
+function serviceName(s) { return isEn() ? ((SERVICE_EN[s.id] && SERVICE_EN[s.id].name) || s.name) : s.name; }
+function serviceDuration(s) { return isEn() ? ((SERVICE_EN[s.id] && SERVICE_EN[s.id].duration) || s.duration) : s.duration; }
+function transLangName(l) { return isEn() ? (TRANS_LANG_EN[l.id] || l.name) : l.name; }
+function statusName(st) { return isEn() ? (STATUS_EN[st] || st) : st; }
+function stageValName(v) { return isEn() ? (STAGE_VAL_EN[v] || v) : v; }
+/* Arabic major -> English major, built from the catalog's stored mirrors. */
+const MAJOR_EN = new Map();
+function buildMajorMap(catalog) {
+  (catalog.countries || []).forEach(c => {
+    (c.majors || []).forEach((m, i) => { if (c.en && c.en.majors && c.en.majors[i]) MAJOR_EN.set(m, c.en.majors[i]); });
+    (c.universities || []).forEach(u => {
+      (u.programs || []).forEach((p, i) => { if (u.en && u.en.programs && u.en.programs[i]) MAJOR_EN.set(p, u.en.programs[i]); });
+    });
+  });
+}
+function majorName(m) { return isEn() ? (MAJOR_EN.get(m) || m) : m; }
+/* Thumbnail for card images (480px); full photo stays for detail/hero. */
+function uniThumb(uni) {
+  return uni && uni.photo ? `/assets/unis/thumbs/${encodeURIComponent(uni.photo)}.jpg` : '/assets/campus.jpg';
+}
+function schThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
+function newsThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
 function levelName(l) { return currentLang() === 'en' ? (LEVEL_EN[l] || l) : l; }
 function kindName(k) { return currentLang() === 'en' ? (KIND_EN[k] || k) : k; }
 function studyLangName(l) { return currentLang() === 'en' ? (STUDY_LANG_EN[l] || l) : l; }
@@ -69,7 +138,7 @@ ar: {
 'header.themeDark': 'الوضع المظلم', 'header.themeLight': 'الوضع الفاتح',
 'nav.home': 'الرئيسية', 'nav.universities': 'الجامعات', 'nav.scholarships': 'المنح', 'nav.news': 'الموجز', 'nav.services': 'الخدمات والأسعار', 'nav.assistant': 'المساعد', 'nav.myspace': 'مساحتي', 'nav.closing': 'تقترب مواعيدها', 'nav.track': 'تتبع طلبك', 'nav.cta': 'قدّم الآن',
 'footer.tagline': 'استشارات تعليمية للجامعات المحلية والدولية — استشارة، تقديم، تأشيرة وسكن.', 'footer.explore': 'استكشف', 'footer.mytools': 'أدواتي', 'footer.follow': 'تابع يوني بريدج', 'footer.team': 'دخول فريق يوني بريدج',
-'common.back': 'رجوع', 'common.details': 'التفاصيل', 'common.askAssistant': 'اسأل المساعد', 'common.free': 'مجانًا', 'common.from': 'يبدأ من', 'common.perQuote': 'حسب عرض السعر', 'common.today': 'النهاردة', 'common.tomorrow': 'بكرة', 'common.apiError': 'حدث خطأ.', 'common.loadError': 'تعذر تحميل الصفحة.', 'common.days': 'يوم',
+'common.back': 'رجوع', 'common.details': 'التفاصيل', 'common.askAssistant': 'اسأل المساعد', 'common.free': 'مجانًا', 'common.from': 'يبدأ من', 'common.perQuote': 'حسب عرض السعر', 'common.today': 'النهاردة', 'common.tomorrow': 'بكرة', 'common.apiError': 'حدث خطأ.', 'common.loadError': 'تعذر تحميل الصفحة.', 'common.loading': 'جارٍ التحميل…', 'common.days': 'يوم',
 'home.heroTitle1': 'ادرس في', 'home.heroTitle2': 'الخارج',
 'home.heroSub': 'نرشدك لأفضل الجامعات حول العالم — استشارة، تقديم، تأشيرة وسكن. كتالوج {c} دولة و{u} جامعة ببيانات موثقة.',
 'home.searchPh': 'ابحث عن جامعة، دولة، أو تخصص...', 'home.searchBtn': 'بحث',
@@ -107,7 +176,7 @@ ar: {
 'sch.heroBadge': 'منح حكومية موثقة · من مصادر رسمية', 'sch.heroTitle': 'المنح <span class="gold-text">الدراسية</span>', 'sch.fundingFull': 'تمويل كامل', 'sch.fundingPartial': 'دعم جزئي',
 'sch.heroSub': 'منح بتمويل كامل وجزئي للبكالوريوس والماجستير والدكتوراه — قارن التغطية والمواعيد، واحفظ اللي يعجبك وتابع العد التنازلي.',
 'sch.statSch': 'منحة موثقة', 'sch.statFull': 'ممولة بالكامل', 'sch.statCountries': 'دولة',
-'sch.mySpaceCta': 'مساحتي — المنح المحفوظة', 'sch.tilesTitle': 'تصفح حسب الفئة',
+'sch.mySpaceCta': 'مساحتي — المنح المحفوظة',
 'sch.searchPh': 'مثال: تركيا، ماجستير، إيراسموس…', 'sch.f.search': 'ابحث في المنح', 'sch.f.country': 'الدولة', 'sch.f.allCountries': 'كل الدول', 'sch.f.level': 'الدرجة', 'sch.f.allLevels': 'كل الدرجات', 'sch.f.funding': 'التمويل', 'sch.f.allFunding': 'الكل', 'sch.f.full': 'ممولة بالكامل', 'sch.f.partial': 'دعم جزئي', 'sch.f.deadline': 'الموعد', 'sch.f.allDeadlines': 'كل المواعيد', 'sch.f.d7': 'بتقفل خلال 7 أيام', 'sch.f.d30': 'بتقفل خلال 30 يوم', 'sch.f.open': 'تفتح قريبًا', 'sch.f.sort': 'الترتيب', 'sch.f.sortDeadline': 'الأقرب موعدًا', 'sch.f.sortLatest': 'الأحدث (حسب فتح التقديم)', 'sch.f.sortName': 'الاسم',
 'sch.q.all': 'الكل', 'sch.q.full': 'ممولة بالكامل', 'sch.q.d7': 'بتقفل خلال 7 أيام', 'sch.q.d30': 'بتقفل خلال 30 يوم', 'sch.q.noielts': 'بدون IELTS / بسنة تحضيرية',
 'sch.count': 'ظهر {n} منحة من أصل {t}.', 'sch.noResults': 'لا توجد منح مطابقة — جرّب تخفيف الفلاتر.',
@@ -122,7 +191,7 @@ ar: {
 'sch.alertTg': 'قناة تيليجرام', 'sch.alertTgB': 'أهم مواعيد المنح والأخبار أول بأول على قناة يوني بريدج.', 'sch.alertTgC': 'تابع القناة',
 'sch.alertWa': 'واتساب يوني بريدج', 'sch.alertWaB': 'اسأل عن أي منحة أو موعد — الفريق بيرد عليك على واتساب.', 'sch.alertWaC': 'كلمنا واتساب · 01067389849',
 'sch.alertNews': 'النشرة الأسبوعية', 'sch.alertNewsB': 'بنجهز نشرة أسبوعية بأهم مواعيد المنح — تابع قناة تيليجرام عشان توصلك أول ما تبدأ.', 'sch.alertNewsC': 'شوف المواعيد القريبة',
-'sch.closingTitle': 'تقترب مواعيدها', 'sch.closingSub': 'كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.',
+'sch.closingTitle': 'تقترب مواعيدها', 'sch.rowDeadline': 'آخر موعد للتقديم', 'sch.rowKindSch': 'منحة', 'sch.rowKindNews': 'خبر', 'sch.closingSub': 'كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.',
 'sch.closingEmpty': 'لا توجد مواعيد موثقة قريبة حاليًا.', 'sch.seasonalTitle': 'مواعيد موسمية (عادة — بدون تاريخ محدد)', 'sch.seasonalSub': 'المنح دي مواعيدها موسمية تقريبية من المصادر الرسمية — الموعد الدقيق بيتأكد من الصفحة الرسمية قبل التقديم.',
 'sch.myTitle': 'مساحتي', 'sch.mySub': 'المنح اللي حفظتها، وحالة كل طلب، ومواعيدك النهائية — محفوظة على جهازك بس، من غير حساب أو تسجيل دخول.',
 'sch.myDeadlines': 'مواعيدي', 'sch.myDeadlinesSub': 'مواعيد المنح المحفوظة — مع تذكير قبل 7 أيام، وزر لإضافة الموعد لتقويمك.',
@@ -189,7 +258,7 @@ en: {
 'header.themeDark': 'Dark mode', 'header.themeLight': 'Light mode',
 'nav.home': 'Home', 'nav.universities': 'Universities', 'nav.scholarships': 'Scholarships', 'nav.news': 'News Digest', 'nav.services': 'Services & Prices', 'nav.assistant': 'Assistant', 'nav.myspace': 'My Space', 'nav.closing': 'Closing Soon', 'nav.track': 'Track Request', 'nav.cta': 'Apply Now',
 'footer.tagline': 'Education consultancy for local and international universities — consultation, application, visa and housing.', 'footer.explore': 'Explore', 'footer.mytools': 'My Tools', 'footer.follow': 'Follow UniBridge', 'footer.team': 'UniBridge team login',
-'common.back': 'Back', 'common.details': 'Details', 'common.askAssistant': 'Ask the assistant', 'common.free': 'Free', 'common.from': 'From', 'common.perQuote': 'Per quote', 'common.today': 'Today', 'common.tomorrow': 'Tomorrow', 'common.apiError': 'An error occurred.', 'common.loadError': 'Could not load the page.', 'common.days': 'days',
+'common.back': 'Back', 'common.details': 'Details', 'common.askAssistant': 'Ask the assistant', 'common.free': 'Free', 'common.from': 'From', 'common.perQuote': 'Per quote', 'common.today': 'Today', 'common.tomorrow': 'Tomorrow', 'common.apiError': 'An error occurred.', 'common.loadError': 'Could not load the page.', 'common.loading': 'Loading…', 'common.days': 'days',
 'home.heroTitle1': 'Study', 'home.heroTitle2': 'Abroad',
 'home.heroSub': 'We guide you to the best universities worldwide — consultation, application, visa and housing. A catalog of {c} countries and {u} universities with verified data.',
 'home.searchPh': 'Search for a university, country or major...', 'home.searchBtn': 'Search',
@@ -227,7 +296,7 @@ en: {
 'sch.heroBadge': 'Verified government scholarships · from official sources', 'sch.heroTitle': 'Scholar<span class="gold-text">ships</span>', 'sch.fundingFull': 'Fully funded', 'sch.fundingPartial': 'Partial support',
 'sch.heroSub': 'Fully and partially funded scholarships for Bachelor’s, Master’s and PhD — compare coverage and deadlines, save your favorites and follow the countdown.',
 'sch.statSch': 'verified scholarships', 'sch.statFull': 'fully funded', 'sch.statCountries': 'countries',
-'sch.mySpaceCta': 'My Space — Saved scholarships', 'sch.tilesTitle': 'Browse by category',
+'sch.mySpaceCta': 'My Space — Saved scholarships',
 'sch.searchPh': 'e.g. Turkey, Master’s, Erasmus…', 'sch.f.search': 'Search scholarships', 'sch.f.country': 'Country', 'sch.f.allCountries': 'All countries', 'sch.f.level': 'Degree level', 'sch.f.allLevels': 'All levels', 'sch.f.funding': 'Funding', 'sch.f.allFunding': 'All', 'sch.f.full': 'Fully funded', 'sch.f.partial': 'Partial support', 'sch.f.deadline': 'Deadline', 'sch.f.allDeadlines': 'All deadlines', 'sch.f.d7': 'Closing within 7 days', 'sch.f.d30': 'Closing within 30 days', 'sch.f.open': 'Opening soon', 'sch.f.sort': 'Sort', 'sch.f.sortDeadline': 'Nearest deadline', 'sch.f.sortLatest': 'Latest (by opening date)', 'sch.f.sortName': 'Name',
 'sch.q.all': 'All', 'sch.q.full': 'Fully funded', 'sch.q.d7': 'Closing within 7 days', 'sch.q.d30': 'Closing within 30 days', 'sch.q.noielts': 'No IELTS / with a preparatory year',
 'sch.count': 'Showing {n} of {t} scholarships.', 'sch.noResults': 'No matching scholarships — try loosening the filters.',
@@ -242,7 +311,7 @@ en: {
 'sch.alertTg': 'Telegram channel', 'sch.alertTgB': 'The most important scholarship dates and news first on the UniBridge channel.', 'sch.alertTgC': 'Follow the channel',
 'sch.alertWa': 'UniBridge WhatsApp', 'sch.alertWaB': 'Ask about any scholarship or deadline — the team replies on WhatsApp.', 'sch.alertWaC': 'Chat on WhatsApp · 01067389849',
 'sch.alertNews': 'Weekly digest', 'sch.alertNewsB': 'We’re preparing a weekly digest of key scholarship dates — follow the Telegram channel to get it first.', 'sch.alertNewsC': 'See upcoming deadlines',
-'sch.closingTitle': 'Closing soon', 'sch.closingSub': 'All verified deadlines, nearest first — from the news digest and the scholarship catalog. The countdown is live and updates every minute.',
+'sch.closingTitle': 'Closing soon', 'sch.rowDeadline': 'Application deadline', 'sch.rowKindSch': 'Scholarship', 'sch.rowKindNews': 'News', 'sch.closingSub': 'All verified deadlines, nearest first — from the news digest and the scholarship catalog. The countdown is live and updates every minute.',
 'sch.closingEmpty': 'No verified deadlines coming up right now.', 'sch.seasonalTitle': 'Seasonal dates (usual — no fixed date)', 'sch.seasonalSub': 'These scholarships have approximate seasonal dates from official sources — the exact date is confirmed on the official page before applying.',
 'sch.myTitle': 'My Space', 'sch.mySub': 'Your saved scholarships, each request’s status, and your final deadlines — stored on your device only, no account or login needed.',
 'sch.myDeadlines': 'My deadlines', 'sch.myDeadlinesSub': 'Deadlines of your saved scholarships — with a 7-day reminder and a button to add the date to your calendar.',
@@ -406,7 +475,7 @@ function loadServices() {
   return servicesPromise;
 }
 function loadCatalog() {
-  if (!catalogPromise) catalogPromise = api('/api/catalog').then(data => { catalogData = data; return data; });
+  if (!catalogPromise) catalogPromise = api('/api/catalog').then(data => { catalogData = data; buildMajorMap(data); return data; });
   return catalogPromise;
 }
 let newsData = null;
@@ -468,7 +537,7 @@ function pageHeader({ title, sub, photo }) {
 }
 /* صف خدمة مرقّم موحد (الرئيسية وصفحة الخدمات — نفس القالب) */
 function serviceRow(s, num) {
-  return `<div class="service-row"><span class="service-num">${String(num).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? t('svc.quoteCta') : t('svc.reqCta')}</a></div></div>`;
+  return `<div class="service-row"><span class="service-num">${String(num).padStart(2, '0')}</span><div><h3>${esc(serviceName(s))}</h3><p class="muted">${esc(serviceDuration(s))}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? t('svc.quoteCta') : t('svc.reqCta')}</a></div></div>`;
 }
 function serviceRows(services, count) {
   const list = count ? services.slice(0, count) : services;
@@ -488,9 +557,9 @@ function newsPhoto(item) {
 }
 function newsCard(item, featured) {
   const external = item.link && item.link.startsWith('http');
-  const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(item.linkLabel || t('news.readMore'))}</a>`;
-  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
-  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(newsLinkLabel(item) || t('news.readMore'))}</a>`;
+  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="small muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
 }
 const NEWS_COUNTRY_ORDER = [['italy', 'إيطاليا'], ['germany', 'ألمانيا'], ['romania', 'رومانيا']];
 function newsGroups(items, perGroup) {
@@ -503,31 +572,51 @@ function newsGroups(items, perGroup) {
 
 /* ================= 3 — الرئيسية ================= */
 /* ---------------- home ---------------- */
-async function home(version) {
-  const catalog = await loadCatalog();
-  if (version !== routeVersion) return;
-  const countries = catalog.countries || [];
-  const totalUnis = countries.reduce((n, c) => n + (c.universities || []).length, 0);
-  const featuredUnis = countries.flatMap(c => (c.universities || []).slice(0, 1).map(u => ({ country: c, uni: u }))).slice(0, 6);
+function home(version) {
   main.innerHTML = `<div class="view">
   <section class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/hero-home.jpg')"></div>
   <div class="page-hero-copy"><h1>${t('home.heroTitle1')} <span class="gold-text">${t('home.heroTitle2')}</span></h1>
-  <p>${t('home.heroSub', { c: countries.length, u: totalUnis })}</p>
+  <p id="hero-sub">${t('home.heroSub', { c: '…', u: '…' })}</p>
   <div class="hero-search"><input id="hero-q" placeholder="${esc(t('home.searchPh'))}" aria-label="${esc(t('home.searchPh'))}"><button class="button gold" id="hero-search-btn" type="button">${t('home.searchBtn')}</button></div>
-  <div class="hero-stats"><span>${t('home.statCountriesLine', { n: countries.length })}</span><span>${t('home.statUnisLine', { n: totalUnis })}</span><span>${t('home.statConsultLine', { price: money(50) })}</span></div>
+  <div class="hero-stats"><span id="hero-stat-c">${t('home.statCountriesLine', { n: '…' })}</span><span id="hero-stat-u">${t('home.statUnisLine', { n: '…' })}</span><span>${t('home.statConsultLine', { price: money(50) })}</span></div>
   <div id="hero-urgency"></div>
   <div class="actions start"><a class="button gold" href="/assistant">${t('home.ctaAssistant')}</a><a class="button ghost light" href="/universities">${t('home.ctaExplore')}</a></div></div></section>
-  <section class="home-section"><div class="section-title"><h2>${t('home.newsTitle')}</h2><p class="muted">${t('home.newsSub')}</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">${t('home.allNews')}</a></div></section>
-  <section class="home-section"><div class="section-title"><h2>${t('home.featuredTitle')}</h2><p class="muted">${t('home.featuredSub')}</p></div><div class="grid three">${featuredUnis.map(({ country, uni }) => uniCard(country, uni)).join('')}</div><div class="center"><a class="button gold" href="/universities">${t('home.allUnis')}</a></div></section>
-  <section class="home-section"><div class="section-title"><h2>${t('home.schTitle')}</h2><p class="muted">${t('home.schSub')}</p></div><div id="home-scholarships-list" class="grid three"></div><div class="center"><a class="button gold" href="/scholarships">${t('home.allSch')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a> <a class="button ghost" href="/my-space">${t('nav.myspace')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.newsTitle')}</h2><p class="muted">${t('home.newsSub')}</p></div><div id="home-news-list"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/news">${t('home.allNews')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.featuredTitle')}</h2><p class="muted">${t('home.featuredSub')}</p></div><div id="home-featured-list" class="grid three"></div><div class="center"><a class="button gold" href="/universities">${t('home.allUnis')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.schTitle')}</h2><p class="muted">${t('home.schSub')}</p></div><div id="home-scholarships-list" class="grid three"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/scholarships">${t('home.allSch')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a> <a class="button ghost" href="/my-space">${t('nav.myspace')}</a></div></section>
   <section class="home-section"><div class="section-title"><h2>${t('home.offersTitle')}</h2><p class="muted">${t('home.offersSub')}</p></div><div class="grid two">
   <article class="card offer-card offer-gold"><span class="badge gold-badge">${t('home.offerContestBadge')}</span><h3>${t('home.offerContestTitle')}</h3><p class="muted">${t('home.offerContestBody')}</p><a class="button gold" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">${t('home.offerContestCta')}</a></article>
   <article class="card offer-card"><span class="badge">${t('home.offerConsultBadge')}</span><h3>${t('home.offerConsultTitle')}</h3><p class="muted">${t('home.offerConsultBody')}</p><a class="button" href="/request?service=consult">${t('home.offerConsultCta')}</a></article>
   </div></section>
-  <section class="home-section"><div class="section-title"><h2>${t('home.svcTitle')}</h2><p class="muted">${t('home.svcSub')}</p></div><div id="home-services-list" class="service-rows"></div><div class="center"><a class="button gold" href="/services">${t('home.allSvc')}</a> <a class="button ghost" href="/assistant">${t('home.askFree')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.svcTitle')}</h2><p class="muted">${t('home.svcSub')}</p></div><div id="home-services-list" class="service-rows"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/services">${t('home.allSvc')}</a> <a class="button ghost" href="/assistant">${t('home.askFree')}</a></div></section>
   <section class="home-section" id="home-how"></section>
   <section class="home-section" id="home-faq"></section></div>`;
-  watchImgs(main);
+  const how = document.querySelector('#home-how');
+  if (how) how.innerHTML = howItWorksSection();
+  const faq = document.querySelector('#home-faq');
+  if (faq) faq.innerHTML = faqSection();
+  document.querySelector('#hero-search-btn').addEventListener('click', () => {
+    const q = document.querySelector('#hero-q').value.trim();
+    navigate('/universities' + (q ? '?q=' + encodeURIComponent(q) : ''));
+  });
+  document.querySelector('#hero-q').addEventListener('keydown', event => { if (event.key === 'Enter') document.querySelector('#hero-search-btn').click(); });
+  loadCatalog().then(catalog => {
+    if (version !== routeVersion) return;
+    const countries = catalog.countries || [];
+    const totalUnis = countries.reduce((n, c) => n + (c.universities || []).length, 0);
+    const sub = document.querySelector('#hero-sub');
+    if (sub) sub.textContent = t('home.heroSub', { c: countries.length, u: totalUnis });
+    const sc = document.querySelector('#hero-stat-c');
+    if (sc) sc.textContent = t('home.statCountriesLine', { n: countries.length });
+    const su = document.querySelector('#hero-stat-u');
+    if (su) su.textContent = t('home.statUnisLine', { n: totalUnis });
+    const featured = document.querySelector('#home-featured-list');
+    if (featured) {
+      const featuredUnis = countries.flatMap(c => (c.universities || []).slice(0, 1).map(u => ({ country: c, uni: u }))).slice(0, 6);
+      featured.innerHTML = featuredUnis.map(({ country, uni }) => uniCard(country, uni)).join('');
+      watchImgs(main);
+    }
+  }).catch(() => {});
   loadNews().then(data => {
     if (version !== routeVersion) return;
     const list = document.querySelector('#home-news-list');
@@ -557,21 +646,12 @@ async function home(version) {
     if (!list) return;
     list.innerHTML = serviceRows(data.services || [], 4);
   }).catch(() => {});
-  const how = document.querySelector('#home-how');
-  if (how) how.innerHTML = howItWorksSection();
-  const faq = document.querySelector('#home-faq');
-  if (faq) faq.innerHTML = faqSection();
-  document.querySelector('#hero-search-btn').addEventListener('click', () => {
-    const q = document.querySelector('#hero-q').value.trim();
-    navigate('/universities' + (q ? '?q=' + encodeURIComponent(q) : ''));
-  });
-  document.querySelector('#hero-q').addEventListener('keydown', event => { if (event.key === 'Enter') document.querySelector('#hero-search-btn').click(); });
 }
 
 function countryCard(c) {
   const first = (c.universities || [])[0];
   return photoCard({
-    img: uniPhoto(first),
+    img: uniThumb(first),
     badges: `<span class="flag-badge">${esc(c.flag || '')}</span>`,
     extraClass: 'destination',
     body: `<h3>${esc(c.flag || '')} ${esc(countryName(c))}</h3>
@@ -586,25 +666,26 @@ function countryCard(c) {
 /* ---------------- universities ---------------- */
 function uniCard(country, uni) {
   return photoCard({
-    img: uniPhoto(uni),
+    img: uniThumb(uni),
     extraClass: 'destination',
-    body: `<h3>${esc(uni.name)}</h3>
-  <p class="small muted">${esc(country.flag || '')} ${esc(countryName(country))} · ${esc(uni.city || '')} · ${esc(kindName(uni.kind || ''))}</p>
-  <p class="small"><strong>${t('uni.tuition')}</strong> ${esc(uni.tuition || '')}</p>
+    body: `<h3>${esc(uniName(uni))}</h3>
+  <p class="small muted">${esc(country.flag || '')} ${esc(countryName(country))} · ${esc(uniCity(uni))} · ${esc(kindName(uni.kind || ''))}</p>
+  <p class="small"><strong>${t('uni.tuition')}</strong> ${esc(uniTuition(uni))}</p>
   <p class="small muted">${t('uni.studyLang')} ${esc((uni.studyLanguages || []).map(studyLangName).join('، '))}</p>
-  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uni.name)}">${t('uni.details')}</a>
-  <a class="button" href="/request?country=${encodeURIComponent(country.name)}&university=${encodeURIComponent(uni.name)}">${t('uni.apply')}</a></div>`
+  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uniName(uni))}">${t('uni.details')}</a>
+  <a class="button" href="/request?country=${encodeURIComponent(countryName(country))}&university=${encodeURIComponent(uniName(uni))}">${t('uni.apply')}</a></div>`
   });
 }
-async function universities(version) {
-  const catalog = await loadCatalog();
+function universities(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  loadCatalog().then(catalog => {
   if (version !== routeVersion) return;
   const params = parameters();
   const countries = catalog.countries || [];
   const country = countries.find(c => c.id === params.get('country'));
   const uniName = params.get('university');
   if (country && uniName) {
-    const uni = (country.universities || []).find(u => u.name === uniName);
+    const uni = (country.universities || []).find(u => u.name === uniName || (u.en && u.en.name === uniName));
     if (uni) return universityDetail(country, uni);
   }
   if (country && !params.get('major') && !params.get('scope') && !params.get('q')) return countryDetail(country, catalog);
@@ -614,8 +695,8 @@ async function universities(version) {
   main.innerHTML = `<section class="view">${pageHeader({ title: t('uni.title'), sub: t('uni.sub'), photo: '/assets/campus.jpg' })}
   <div class="card filter-bar"><div class="form-grid">
     <label class="field">${t('uni.f.q')}<input id="f-q" value="${esc(params.get('q') || '')}" placeholder="${esc(t('uni.f.qPh'))}"></label>
-    <label class="field">${t('uni.f.country')}<select id="f-country"><option value="">${t('uni.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${params.get('country') === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
-    <label class="field">${t('uni.f.major')}<select id="f-major"><option value="">${t('uni.f.allMajors')}</option>${majors.map(m => `<option ${params.get('major') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.country')}<select id="f-country"><option value="">${t('uni.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${params.get('country') === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(countryName(c))}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.major')}<select id="f-major"><option value="">${t('uni.f.allMajors')}</option>${majors.map(m => `<option value="${esc(m)}" ${params.get('major') === m ? 'selected' : ''}>${esc(majorName(m))}</option>`).join('')}</select></label>
     <label class="field">${t('uni.f.scope')}<select id="f-scope"><option value="">${t('uni.f.allScopes')}</option><option value="local" ${params.get('scope') === 'local' ? 'selected' : ''}>${t('uni.f.local')}</option><option value="international" ${params.get('scope') === 'international' ? 'selected' : ''}>${t('uni.f.intl')}</option></select></label>
     <label class="field">${t('uni.f.lang')}<select id="f-language"><option value="">${t('uni.f.allLang')}</option>${languages.map(l => `<option value="${esc(l)}">${esc(studyLangName(l))}</option>`).join('')}</select></label>
     <label class="field">${t('uni.f.kind')}<select id="f-kind"><option value="">${t('uni.f.allStages')}</option><option value="حكومية">${t('uni.f.public')}</option><option value="خاصة">${t('uni.f.private')}</option></select></label>
@@ -627,7 +708,7 @@ async function universities(version) {
   <div id="uni-results" class="grid three"></div>
   <div class="center"><button id="more-unis" class="button ghost">${t('uni.more')}</button></div>
   <div class="section-title world-title"><h2>${t('uni.worldTitle')}</h2><p class="muted">${t('uni.worldSub')}</p></div>
-  <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(w.name)}</h3><p class="small muted">${t('uni.worldTags')}</p><a class="button ghost" href="/assistant?q=${encodeURIComponent(t('uni.askStudy', { name: w.name }))}">${t('uni.askAbout', { name: w.name })}</a></article>`).join('')}</div>
+  <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(worldName(w))}</h3><p class="small muted">${t('uni.worldTags')}</p><a class="button ghost" href="/assistant?q=${encodeURIComponent(t('uni.askStudy', { name: worldName(w) }))}">${t('uni.askAbout', { name: worldName(w) })}</a></article>`).join('')}</div>
   </section>`;
   const flat = countries.flatMap(c => (c.universities || []).map(u => ({ country: c, uni: u })));
   const els = id => document.querySelector(id);
@@ -644,7 +725,7 @@ async function universities(version) {
       if (els('#f-nolang').checked && !c.noLangCert && !u.moiAccepted) return false;
       if (els('#f-prep').checked && !c.prepYear) return false;
       if (major && !(u.programs || []).some(p => matchMajor(p, major))) return false;
-      if (q && !norm(u.name + ' ' + (u.city || '') + ' ' + c.name + ' ' + (u.programs || []).join(' ')).includes(q)) return false;
+      if (q && !norm(uniSearchText(c, u)).includes(q)) return false;
       return true;
     });
     els('#f-count').textContent = t('uni.count', { n: results.length, t: flat.length });
@@ -653,52 +734,60 @@ async function universities(version) {
     const more = els('#more-unis');
     if (more) more.style.display = results.length > shown ? '' : 'none';
     watchImgs(main);
-    preloadImgs(results.slice(shown, shown + 24).map(({ uni }) => uniPhoto(uni)));
+    preloadImgs(results.slice(shown, shown + 24).map(({ uni }) => uniThumb(uni)));
   }
   ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-nolang', '#f-prep']
     .forEach(id => els(id).addEventListener('input', () => { shown = 24; update(); }));
   els('#more-unis').addEventListener('click', () => { shown += 24; update(); });
   update();
+  }).catch(() => {});
+}
+function prepYearSection(c) {
+  const p = L(c, 'prepYear');
+  if (!p) return '';
+  if (typeof p === 'string') return textSection(t('cd.prep'), p);
+  const lines = [L(p, 'name'), L(p, 'duration'), L(p, 'mandatory'), L(p, 'purpose')].filter(Boolean);
+  return lines.length ? `<div class="detail-block"><h3>${esc(t('cd.prep'))}</h3><ul class="clean-list">${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
 }
 function countryDetail(c, catalog) {
   main.innerHTML = `<section class="view">${crumb([{ label: t('cd.back'), href: '/universities' }, { label: t('cd.title', { name: countryName(c) }) }])}${pageHeader({ title: (c.flag ? c.flag + ' ' : '') + t('cd.title', { name: countryName(c) }), sub: t('cd.meta', { dest: c.local ? t('uni.localDest') : t('uni.intlDest'), n: (c.universities || []).length, date: catalog.dataUpdatedAt || '' }), photo: uniPhoto((c.universities || [])[0]) })}
   <div class="grid two">
-    ${listSection(t('cd.advantages'), c.advantages)}
-    ${textSection(t('cd.langRule'), c.languageRule)}
-    ${c.noLangCert ? textSection(t('cd.noLang'), c.noLangCertNote) : ''}
-    ${c.prepYear ? textSection(t('cd.prep'), c.prepYear) : ''}
-    ${listSection(t('cd.periods'), (c.applicationPeriods || []).map(p => `${levelName(p.stage)}: ${p.window}${p.note ? ' — ' + p.note : ''}`))}
-    ${listSection(t('cd.prepDocs'), c.prepDocs)}
-    ${(c.stageDocs || []).map(s => listSection(t('cd.stageDocs', { stage: levelName(s.stage) }), s.docs)).join('')}
-    ${listSection(t('cd.visaDocs'), c.visaDocs)}
-    ${textSection(t('cd.auth'), c.authInfo)}
-    ${textSection(t('cd.equiv', { body: c.equivalenceBody || '' }), c.equivalenceInfo)}
-    ${textSection(t('cd.translation'), c.translationInfo)}
-    ${c.foreignStudents ? `<div class="detail-block"><h3>${t('cd.foreign')}</h3><p>${esc(c.foreignStudents.intro || '')}</p>${listSection(t('cd.foreignReq'), c.foreignStudents.requirements)}${listSection(t('cd.foreignDocs'), c.foreignStudents.documents)}</div>` : ''}
-    ${textSection(t('cd.notes'), c.notes)}
-    ${c.sources && c.sources.length ? `<div class="detail-block"><h3>${t('cd.sources')}</h3><ul class="clean-list">${c.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ul></div>` : ''}
+    ${listSection(t('cd.advantages'), LArr(c, 'advantages'))}
+    ${textSection(t('cd.langRule'), L(c, 'languageRule'))}
+    ${c.noLangCert ? textSection(t('cd.noLang'), L(c, 'noLangCertNote')) : ''}
+    ${prepYearSection(c)}
+    ${listSection(t('cd.periods'), LArr(c, 'applicationPeriods').map(p => `${levelName(L(p, 'stage'))}: ${L(p, 'window')}${L(p, 'note') ? ' — ' + L(p, 'note') : ''}`))}
+    ${listSection(t('cd.prepDocs'), LArr(c, 'prepDocs'))}
+    ${LArr(c, 'stageDocs').map(s => listSection(t('cd.stageDocs', { stage: levelName(L(s, 'stage')) }), LArr(s, 'docs'))).join('')}
+    ${listSection(t('cd.visaDocs'), LArr(c, 'visaDocs'))}
+    ${textSection(t('cd.auth'), L(c, 'authInfo'))}
+    ${textSection(t('cd.equiv', { body: L(c, 'equivalenceBody') || '' }), L(c, 'equivalenceInfo'))}
+    ${textSection(t('cd.translation'), L(c, 'translationInfo'))}
+    ${c.foreignStudents ? `<div class="detail-block"><h3>${t('cd.foreign')}</h3><p>${esc(L(c.foreignStudents, 'intro') || '')}</p>${listSection(t('cd.foreignReq'), LArr(c.foreignStudents, 'requirements'))}${listSection(t('cd.foreignDocs'), LArr(c.foreignStudents, 'documents'))}</div>` : ''}
+    ${textSection(t('cd.notes'), L(c, 'notes'))}
+    ${c.sources && c.sources.length ? `<div class="detail-block"><h3>${t('cd.sources')}</h3><ul class="clean-list">${c.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(L(s, 'label'))}</a></li>`).join('')}</ul></div>` : ''}
   </div>
   <div class="section-title world-title"><h2>${t('cd.unisOf', { name: countryName(c) })}</h2></div>
   <div class="grid three">${(c.universities || []).map(u => uniCard(c, u)).join('')}</div></section>`;
   watchImgs(main);
 }
 function universityDetail(c, uni) {
-  main.innerHTML = `<section class="view">${crumb([{ label: t('ud.back', { name: countryName(c) }), href: '/universities?country=' + encodeURIComponent(c.id) }, { label: uni.name }])}
+  main.innerHTML = `<section class="view">${crumb([{ label: t('ud.back', { name: countryName(c) }), href: '/universities?country=' + encodeURIComponent(c.id) }, { label: uniName(uni) }])}
   <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg"></div>
-  <div><h1>${esc(uni.name)}</h1><p class="muted">${esc(c.flag || '')} ${esc(countryName(c))} · ${esc(uni.city || '')} · ${esc(kindName(uni.kind || ''))}</p>
-  <p><strong>${t('ud.tuition')}</strong> ${esc(uni.tuition || '')}</p>
-  <p><strong>${t('ud.appFee')}</strong> ${esc(uni.applicationFee || '')}</p>
-  <p><strong>${t('ud.studyLang')}</strong> ${esc((uni.studyLanguages || []).map(studyLangName).join('، '))} — ${esc(uni.language || '')}</p>
+  <div><h1>${esc(uniName(uni))}</h1><p class="muted">${esc(c.flag || '')} ${esc(countryName(c))} · ${esc(uniCity(uni))} · ${esc(kindName(uni.kind || ''))}</p>
+  <p><strong>${t('ud.tuition')}</strong> ${esc(uniTuition(uni))}</p>
+  <p><strong>${t('ud.appFee')}</strong> ${esc(uniFee(uni))}</p>
+  <p><strong>${t('ud.studyLang')}</strong> ${esc((uni.studyLanguages || []).map(studyLangName).join('، '))} — ${esc(uniLangText(uni))}</p>
   <p><strong>${t('ud.moi')}</strong> ${uni.moiAccepted ? t('ud.moiYes') : t('ud.moiNo')}</p>
-  <div class="actions start"><a class="button" href="/request?country=${encodeURIComponent(c.name)}&university=${encodeURIComponent(uni.name)}">${t('ud.apply')}</a>
-  <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uni.name }))}">${t('ud.ask')}</a></div></div></div>
+  <div class="actions start"><a class="button" href="/request?country=${encodeURIComponent(countryName(c))}&university=${encodeURIComponent(uniName(uni))}">${t('ud.apply')}</a>
+  <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uniName(uni) }))}">${t('ud.ask')}</a></div></div></div>
   <div class="grid two">
-    <div class="detail-block"><h3>${t('ud.majors')}</h3>${chips(uni.programs)}</div>
+    <div class="detail-block"><h3>${t('ud.majors')}</h3>${chips(uniPrograms(uni))}</div>
     <div class="detail-block"><h3>${t('ud.stages')}</h3>${chips((uni.stages || []).map(levelName))}</div>
-    ${listSection(t('ud.requirements'), uni.requirements)}
-    ${(uni.programWindows || []).length ? listSection(t('ud.progWindows'), uni.programWindows.map(w => `${w.program} (${levelName(w.stage)}): ${w.window}`)) : ''}
-    ${listSection(t('ud.countryWindows'), (c.applicationPeriods || []).map(p => `${levelName(p.stage)}: ${p.window}`))}
-    ${textSection(t('ud.langRule'), c.languageRule)}
+    ${listSection(t('ud.requirements'), uniReqs(uni))}
+    ${LArr(uni, 'programWindows').length ? listSection(t('ud.progWindows'), LArr(uni, 'programWindows').map(w => `${L(w, 'program')} (${levelName(L(w, 'stage'))}): ${L(w, 'window')}`)) : ''}
+    ${listSection(t('ud.countryWindows'), LArr(c, 'applicationPeriods').map(p => `${levelName(L(p, 'stage'))}: ${L(p, 'window')}`))}
+    ${textSection(t('ud.langRule'), L(c, 'languageRule'))}
   </div></section>`;
 }
 
@@ -735,7 +824,7 @@ function deadlineStatus(item) {
 }
 function countdownText(item) {
   const st = deadlineStatus(item);
-  if (st.kind === 'seasonal') return esc(item.window || t('sch.status.seasonalWord'));
+  if (st.kind === 'seasonal') return esc(schWindow(item) || t('sch.status.seasonalWord'));
   if (st.kind === 'passed') return t('sch.status.passed');
   return t('sch.countdown', { label: st.label, date: formatDateAr(item.deadline) });
 }
@@ -751,15 +840,15 @@ function startCountdowns() {
   window.__ubCountdown = setInterval(tickCountdowns, 60000);
 }
 function schUrl(item) { return `${location.origin}/scholarships?id=${encodeURIComponent(item.id)}`; }
-function shareText(item) { return t('sch.shareText', { title: item.title, country: currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''), funding: fundingLabel(item), window: item.window || '', url: schUrl(item) }); }
+function shareText(item) { return t('sch.shareText', { title: schTitle(item), country: schCountryLabel(item), funding: fundingLabel(item), window: schWindow(item), url: schUrl(item) }); }
 function shareLinks(item) {
   const url = schUrl(item);
   const text = shareText(item);
   return {
     wa: `https://wa.me/?text=${encodeURIComponent(text)}`,
     fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
-    tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(item.title)}`,
-    tag: `https://wa.me/?text=${encodeURIComponent(t('sch.tagText', { title: item.title, url }))}`
+    tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(schTitle(item))}`,
+    tag: `https://wa.me/?text=${encodeURIComponent(t('sch.tagText', { title: schTitle(item), url }))}`
   };
 }
 function isSaved(id) { return !!mySpace()[id]; }
@@ -782,16 +871,16 @@ function scholarshipCard(item, opts = {}) {
     : st.kind === 'passed' ? `<span class="badge sch-status passed">${esc(st.label)}</span>`
     : st.kind === 'open' ? `<span class="badge sch-status open">${esc(st.label)}</span>`
     : `<span class="badge sch-status seasonal">${esc(st.label)}</span>`;
-  const countryLabel = currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || '');
+  const countryLabel = schCountryLabel(item);
   return photoCard({
-    img: schPhoto(item),
+    img: schThumb(item),
     badges: `<span class="flag-badge">${schFlag(item)}</span>${statusBadge}`,
     extraClass: 'sch-card',
     body: `<span class="badge ${fundingClass(item)}">${esc(fundingLabel(item))} · ${esc(countryLabel)}</span>
-  <h3>${esc(item.title)}</h3>
-  <p class="small muted">${esc(item.summary)}</p>
-  <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(item.coverage || '')}</p>
-  <p class="small sch-deadline" data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</p>
+  <h3>${esc(schTitle(item))}</h3>
+  <p class="small muted">${esc(schSummary(item))}</p>
+  <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(schCoverage(item))}</p>
+  <p class="small sch-deadline" data-countdown="${esc(item.deadline || '')}" data-window="${esc(schWindow(item))}">${countdownText(item)}</p>
   ${chips((item.levels || []).map(levelName))}
   <div class="actions start sch-actions"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(item.id)}">${t('sch.details')}</a>
   <button class="button ghost save-btn${saved ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${saved ? t('sch.saved') : t('sch.save')}</button>
@@ -825,38 +914,42 @@ function renderCompareBar() {
 function compareTable(items) {
   if (items.length !== 2) return '';
   const [a, b] = items;
-  const countryOf = x => currentLang() === 'en' ? countryName(x.country) : (x.countryLabel || '');
+  const countryOf = x => schCountryLabel(x);
   const rows = [
     [t('sch.compareCols.funding'), fundingLabel(a), fundingLabel(b)],
     [t('sch.compareCols.country'), `${schFlag(a)} ${countryOf(a)}`, `${schFlag(b)} ${countryOf(b)}`],
     [t('sch.compareCols.level'), (a.levels || []).map(levelName).join('، '), (b.levels || []).map(levelName).join('، ')],
-    [t('sch.compareCols.coverage'), a.coverage || '', b.coverage || ''],
+    [t('sch.compareCols.coverage'), schCoverage(a), schCoverage(b)],
     [t('sch.compareCols.deadline'), countdownText(a), countdownText(b)],
     [t('sch.compareCols.status'), deadlineStatus(a).label, deadlineStatus(b).label]
   ];
-  return `<div class="card"><h3>${t('sch.compareTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(a.title)}</th><th>${esc(b.title)}</th></tr></thead>
+  return `<div class="card"><h3>${t('sch.compareTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(schTitle(a))}</th><th>${esc(schTitle(b))}</th></tr></thead>
   <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
-  <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">${t('sch.detailsOf', { title: a.title })}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">${t('sch.detailsOf', { title: b.title })}</a></div></div>`;
+  <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">${t('sch.detailsOf', { title: schTitle(a) })}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">${t('sch.detailsOf', { title: schTitle(b) })}</a></div></div>`;
 }
 function nearestDeadline(newsItems, schItems) {
   const pool = [
-    ...(newsItems || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, link: '/closing-soon', kind: 'خبر' })),
-    ...(schItems || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, link: '/scholarships?id=' + encodeURIComponent(i.id), kind: 'منحة' }))
+    ...(newsItems || []).filter(i => i.deadline).map(i => ({ title: newsTitle(i), deadline: i.deadline, link: '/closing-soon', kind: 'خبر' })),
+    ...(schItems || []).filter(i => i.deadline).map(i => ({ title: schTitle(i), deadline: i.deadline, link: '/scholarships?id=' + encodeURIComponent(i.id), kind: 'منحة' }))
   ].map(i => ({ ...i, days: daysUntil(i.deadline) })).filter(i => i.days !== null && i.days >= 0)
     .sort((a, b) => a.days - b.days);
   return pool[0] || null;
 }
 const GUIDES = [
-  { stage: 'ابحث', title: 'خطاب الدافع (Motivation Letter)', body: `<p>خطاب الدافع هو أهم ورقة بعد شهاداتك. اكتبه في صفحة واحدة، وخلّيه محدد وصادق:</p><ul class="clean-list"><li><b>الفقرة الأولى:</b> من أنت، وإيه التخصص اللي عايز تدرسه وليه.</li><li><b>الفقرة الثانية:</b> ليه اخترت الدولة والجامعة دي بالذات — اذكر برنامج أو دكتور أو ميزة محددة.</li><li><b>الفقرة الثالثة:</b> خبراتك وإنجازاتك بالأرقام — مش كلام عام.</li><li><b>الفقرة الأخيرة:</b> خطتك بعد التخرج، وإزاي هتفيد بلدك.</li></ul><p class="small muted">نصيحة: راجع الأخطاء الإملائية، ومتكتبش جمل منسوخة من النت — لجان القبول بتعرفها.</p>` },
-  { stage: 'جهّز', title: 'خطابات التوصية', body: `<p>اطلب خطاب التوصية من مدرس أو دكتور يعرفك كويس — مش من أشهر واحد:</p><ul class="clean-list"><li>اطلبه قبل الموعد بـ 3–4 أسابيع على الأقل.</li><li>ادّيله سيرتك الذاتية وأهدافك والمنحة اللي بتقدم عليها.</li><li>الخطاب القوي بيذكر أمثلة محددة عن شغلك، مش مدح عام.</li><li>لو المنحة طالبة خطابين، خلّي كل واحد يركز على جانب مختلف.</li></ul>` },
-  { stage: 'قدّم', title: 'كيف تتحقق من مصداقية المنحة', body: `<p>قبل ما تدفع أي حاجة أو تبعت أوراقك، تأكد من 4 حاجات:</p><ul class="clean-list"><li>الرابط من موقع رسمي (موقع حكومة أو جامعة أو سفارة) — مش صفحة فيسبوك مجهولة.</li><li>المنحة الحقيقية مش بتطلب فلوس قبل القبول، ومش بتوعد بـ"قبول مضمون".</li><li>قارن التفاصيل مع موقع السفارة أو الجامعة نفسها.</li><li>لو حد طلب منك تحويل فلوس "لحجز مقعد" قبل ما تشوف قبول رسمي — دي علامة خطر.</li></ul>` },
-  { stage: 'سافر', title: 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)', body: `<ul class="clean-list"><li><b>يناير:</b> المنحة التركية بتفتح 10 يناير · منحة رومانيا وInvest Your Talent في إيطاليا بيفتحوا عادة في يناير.</li><li><b>فبراير:</b> المنحة التركية بتقفل 20 فبراير · منحة NL في هولندا بتفتح عادة في فبراير.</li><li><b>مارس:</b> منحة رومانيا وInvest Your Talent بيقفلوا عادة في مارس · منح MAEC-AECID الإسبانية بتفتح عادة في مارس.</li><li><b>أبريل:</b> منح الحكومة الإيطالية MAECI بتفتح عادة في أبريل.</li><li><b>مايو:</b> منحة NL بتقفل عادة في مايو حسب الجامعة.</li><li><b>يوليو:</b> منح DSU الإقليمية في إيطاليا بتفتح عادة في يوليو.</li><li><b>أغسطس:</b> منح DAAD الألمانية بتفتح عادة في أغسطس.</li><li><b>أكتوبر:</b> إيراسموس موندوس ومنحة إيفل بيفتحوا عادة في أكتوبر.</li><li><b>نوفمبر:</b> Stipendium Hungaricum والمنحة الروسية بيفتحوا عادة في نوفمبر.</li></ul><p class="small muted">كل المواعيد دي "عادة" — الموعد الدقيق بيتأكد من الصفحة الرسمية لكل منحة قبل التقديم.</p>` }
+  { stage: 'ابحث', title: 'خطاب الدافع (Motivation Letter)', body: `<p>خطاب الدافع هو أهم ورقة بعد شهاداتك. اكتبه في صفحة واحدة، وخلّيه محدد وصادق:</p><ul class="clean-list"><li><b>الفقرة الأولى:</b> من أنت، وإيه التخصص اللي عايز تدرسه وليه.</li><li><b>الفقرة الثانية:</b> ليه اخترت الدولة والجامعة دي بالذات — اذكر برنامج أو دكتور أو ميزة محددة.</li><li><b>الفقرة الثالثة:</b> خبراتك وإنجازاتك بالأرقام — مش كلام عام.</li><li><b>الفقرة الأخيرة:</b> خطتك بعد التخرج، وإزاي هتفيد بلدك.</li></ul><p class="small muted">نصيحة: راجع الأخطاء الإملائية، ومتكتبش جمل منسوخة من النت — لجان القبول بتعرفها.</p>`,
+    bodyEn: `<p>The motivation letter is the most important document after your certificates. Write it on one page, and keep it specific and honest:</p><ul class="clean-list"><li><b>First paragraph:</b> who you are, and which major you want to study and why.</li><li><b>Second paragraph:</b> why you chose this country and university in particular — mention a specific programme, professor or advantage.</li><li><b>Third paragraph:</b> your experience and achievements with numbers — not general talk.</li><li><b>Last paragraph:</b> your plan after graduation, and how you will benefit your country.</li></ul><p class="small muted">Tip: check spelling mistakes, and don't write sentences copied from the internet — admissions committees recognize them.</p>` },
+  { stage: 'جهّز', title: 'خطابات التوصية', body: `<p>اطلب خطاب التوصية من مدرس أو دكتور يعرفك كويس — مش من أشهر واحد:</p><ul class="clean-list"><li>اطلبه قبل الموعد بـ 3–4 أسابيع على الأقل.</li><li>ادّيله سيرتك الذاتية وأهدافك والمنحة اللي بتقدم عليها.</li><li>الخطاب القوي بيذكر أمثلة محددة عن شغلك، مش مدح عام.</li><li>لو المنحة طالبة خطابين، خلّي كل واحد يركز على جانب مختلف.</li></ul>`,
+    bodyEn: `<p>Ask for a recommendation letter from a teacher or professor who knows you well — not the most famous one:</p><ul class="clean-list"><li>Ask at least 3–4 weeks before the deadline.</li><li>Give them your CV, your goals, and the scholarship you are applying for.</li><li>A strong letter mentions specific examples of your work, not general praise.</li><li>If the scholarship asks for two letters, let each one focus on a different side.</li></ul>` },
+  { stage: 'قدّم', title: 'كيف تتحقق من مصداقية المنحة', body: `<p>قبل ما تدفع أي حاجة أو تبعت أوراقك، تأكد من 4 حاجات:</p><ul class="clean-list"><li>الرابط من موقع رسمي (موقع حكومة أو جامعة أو سفارة) — مش صفحة فيسبوك مجهولة.</li><li>المنحة الحقيقية مش بتطلب فلوس قبل القبول، ومش بتوعد بـ"قبول مضمون".</li><li>قارن التفاصيل مع موقع السفارة أو الجامعة نفسها.</li><li>لو حد طلب منك تحويل فلوس "لحجز مقعد" قبل ما تشوف قبول رسمي — دي علامة خطر.</li></ul>`,
+    bodyEn: `<p>Before you pay anything or send documents, check 4 things:</p><ul class="clean-list"><li>The link is from an official website (a government, university or embassy site) — not an unknown Facebook page.</li><li>A real scholarship never asks for money before admission, and never promises "guaranteed admission".</li><li>Compare the details with the embassy's or the university's own website.</li><li>If someone asks you to transfer money to "reserve a seat" before you see an official admission — that is a red flag.</li></ul>` },
+  { stage: 'سافر', title: 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)', body: `<ul class="clean-list"><li><b>يناير:</b> المنحة التركية بتفتح 10 يناير · منحة رومانيا وInvest Your Talent في إيطاليا بيفتحوا عادة في يناير.</li><li><b>فبراير:</b> المنحة التركية بتقفل 20 فبراير · منحة NL في هولندا بتفتح عادة في فبراير.</li><li><b>مارس:</b> منحة رومانيا وInvest Your Talent بيقفلوا عادة في مارس · منح MAEC-AECID الإسبانية بتفتح عادة في مارس.</li><li><b>أبريل:</b> منح الحكومة الإيطالية MAECI بتفتح عادة في أبريل.</li><li><b>مايو:</b> منحة NL بتقفل عادة في مايو حسب الجامعة.</li><li><b>يوليو:</b> منح DSU الإقليمية في إيطاليا بتفتح عادة في يوليو.</li><li><b>أغسطس:</b> منح DAAD الألمانية بتفتح عادة في أغسطس.</li><li><b>أكتوبر:</b> إيراسموس موندوس ومنحة إيفل بيفتحوا عادة في أكتوبر.</li><li><b>نوفمبر:</b> Stipendium Hungaricum والمنحة الروسية بيفتحوا عادة في نوفمبر.</li></ul><p class="small muted">كل المواعيد دي "عادة" — الموعد الدقيق بيتأكد من الصفحة الرسمية لكل منحة قبل التقديم.</p>`,
+    bodyEn: `<ul class="clean-list"><li><b>January:</b> Türkiye Scholarships open on 10 January · the Romanian scholarship and Invest Your Talent in Italy usually open in January.</li><li><b>February:</b> Türkiye Scholarships close on 20 February · the NL Scholarship in the Netherlands usually opens in February.</li><li><b>March:</b> the Romanian scholarship and Invest Your Talent usually close in March · MAEC-AECID scholarships in Spain usually open in March.</li><li><b>April:</b> Italian government MAECI scholarships usually open in April.</li><li><b>May:</b> the NL Scholarship closes in May, depending on the university.</li><li><b>July:</b> DSU regional scholarships in Italy usually open in July.</li><li><b>August:</b> DAAD scholarships in Germany usually open in August.</li><li><b>October:</b> Erasmus Mundus and the Eiffel Scholarship usually open in October.</li><li><b>November:</b> Stipendium Hungaricum and the Russian scholarship usually open in November.</li></ul><p class="small muted">All these dates are "usual" — the exact date is confirmed on each scholarship's official page before applying.</p>` }
 ];
 function guidesSection() {
   const STAGE_EN = { 'ابحث': 'Search', 'جهّز': 'Prepare', 'قدّم': 'Apply', 'سافر': 'Travel' };
   const titles = [t('sch.guide1t'), t('sch.guide2t'), t('sch.guide3t'), t('sch.guide4t')];
   return `<section><div class="section-title"><h2>${t('sch.guidesTitle')}</h2><p class="muted">${t('sch.guidesSub')}</p></div>
-  <div class="grid two">${GUIDES.map((g, i) => `<details class="card guide-card"><summary><span class="badge gold-badge">${esc(currentLang() === 'en' ? (STAGE_EN[g.stage] || g.stage) : g.stage)}</span><h3>${esc(titles[i] || g.title)}</h3></summary><div class="guide-body">${g.body}</div></details>`).join('')}</div></section>`;
+  <div class="grid two">${GUIDES.map((g, i) => `<details class="card guide-card"><summary><span class="badge gold-badge">${esc(currentLang() === 'en' ? (STAGE_EN[g.stage] || g.stage) : g.stage)}</span><h3>${esc(titles[i] || g.title)}</h3></summary><div class="guide-body">${isEn() ? (g.bodyEn || g.body) : g.body}</div></details>`).join('')}</div></section>`;
 }
 function howItWorksSection() {
   return `<section><div class="section-title"><h2>${t('home.howTitle')}</h2></div>
@@ -888,8 +981,8 @@ function downloadICS(item) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UniBridge//Scholarship Deadline//AR', 'BEGIN:VEVENT',
     'UID:' + item.id + '@unibridgee', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + dt,
-    'SUMMARY:' + t('sch.deadlineICS', { title: item.title }),
-    'DESCRIPTION:' + t('sch.deadlineICSDesc', { title: item.title, url: schUrl(item) }), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    'SUMMARY:' + t('sch.deadlineICS', { title: schTitle(item) }),
+    'DESCRIPTION:' + t('sch.deadlineICSDesc', { title: schTitle(item), url: schUrl(item) }), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -898,44 +991,23 @@ function downloadICS(item) {
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 
-async function scholarshipsPage(version) {
+function scholarshipsPage(version) {
   const params = parameters();
-  const data = await loadScholarships();
-  if (version !== routeVersion) return;
-  const items = data.items || [];
   const id = params.get('id');
-  if (id) {
-    const item = items.find(i => i.id === id);
-    if (item) return scholarshipDetail(item, items, data.updatedAt, version);
-  }
-  const fullCount = items.filter(i => i.funding === 'full').length;
-  const countries = [...new Set(items.map(i => i.country))];
   const levels = ['بكالوريوس', 'ماجستير', 'دكتوراه'];
-  const tileCounts = [
-    { label: t('sch.f.full'), count: fullCount, filter: { funding: 'full' } },
-    { label: levelName('ماجستير'), count: items.filter(i => (i.levels || []).includes('ماجستير')).length, filter: { level: 'ماجستير' } },
-    { label: levelName('دكتوراه'), count: items.filter(i => (i.levels || []).includes('دكتوراه')).length, filter: { level: 'دكتوراه' } },
-    { label: levelName('بكالوريوس'), count: items.filter(i => (i.levels || []).includes('بكالوريوس')).length, filter: { level: 'بكالوريوس' } },
-    { label: countryName('italy'), count: items.filter(i => i.country === 'italy').length, filter: { country: 'italy' } },
-    { label: countryName('germany'), count: items.filter(i => i.country === 'germany').length, filter: { country: 'germany' } },
-    { label: countryName('turkey'), count: items.filter(i => i.country === 'turkey').length, filter: { country: 'turkey' } },
-    { label: countryName('russia'), count: items.filter(i => i.country === 'russia').length, filter: { country: 'russia' } }
-  ].filter(t => t.count > 0);
-  const news = await loadNews().catch(() => ({ items: [] }));
-  if (version !== routeVersion) return;
-  const near = nearestDeadline(news.items || [], items);
+  let items = [];
+  let quick = '';
+  const els = id2 => document.querySelector(id2);
   main.innerHTML = `<section class="view"><div class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/campus.jpg')"></div>
   <div class="page-hero-copy"><span class="badge gold-badge">${t('sch.heroBadge')}</span>
   <h1>${t('sch.heroTitle')}</h1>
   <p>${t('sch.heroSub')}</p>
-  ${near ? `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? t('home.urgencyToday') : t('home.urgencyDays', { n: near.days })} · ${t('home.allDeadlines')}</a>` : ''}
-  <div class="hero-stats"><span><b>${items.length}</b> ${t('sch.statSch')}</span><span><b>${fullCount}</b> ${t('sch.statFull')}</span><span><b>${countries.length}</b> ${t('sch.statCountries')}</span></div>
+  <div id="sch-urgency"></div>
+  <div class="hero-stats"><span><b id="sch-stat-n">…</b> ${t('sch.statSch')}</span><span><b id="sch-stat-f">…</b> ${t('sch.statFull')}</span><span><b id="sch-stat-c">…</b> ${t('sch.statCountries')}</span></div>
   <div class="actions start"><a class="button gold" href="/my-space">${t('sch.mySpaceCta')}</a><a class="button ghost light" href="/closing-soon">${t('nav.closing')}</a></div></div></div>
-  <div class="section-title"><h2>${t('sch.tilesTitle')}</h2></div>
-  <div class="grid three tile-grid">${tileCounts.map((t, i) => `<button class="card tile" type="button" data-tile="${i}"><b>${t.count}</b><span>${esc(t.label)}</span></button>`).join('')}</div>
   <div class="card filter-bar sch-filters"><div class="form-grid">
     <label class="field">${t('sch.f.search')}<input id="s-q" placeholder="${esc(t('sch.searchPh'))}"></label>
-    <label class="field">${t('sch.f.country')}<select id="s-country"><option value="">${t('sch.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c)}">${esc(countryName(c))}</option>`).join('')}</select></label>
+    <label class="field">${t('sch.f.country')}<select id="s-country"><option value="">${t('sch.f.allCountries')}</option></select></label>
     <label class="field">${t('sch.f.level')}<select id="s-level"><option value="">${t('sch.f.allLevels')}</option>${levels.map(l => `<option value="${esc(l)}">${esc(levelName(l))}</option>`).join('')}</select></label>
     <label class="field">${t('sch.f.funding')}<select id="s-funding"><option value="">${t('sch.f.allFunding')}</option><option value="full">${t('sch.f.full')}</option><option value="partial">${t('sch.f.partial')}</option></select></label>
     <label class="field">${t('sch.f.deadline')}<select id="s-deadline"><option value="">${t('sch.f.allDeadlines')}</option><option value="7">${t('sch.f.d7')}</option><option value="30">${t('sch.f.d30')}</option><option value="open">${t('sch.f.open')}</option></select></label>
@@ -946,27 +1018,27 @@ async function scholarshipsPage(version) {
     <button class="chip-btn" type="button" data-quick="d7">${t('sch.q.d7')}</button>
     <button class="chip-btn" type="button" data-quick="d30">${t('sch.q.d30')}</button>
     <button class="chip-btn" type="button" data-quick="noielts">${t('sch.q.noielts')}</button>
-  </div><p id="s-count" class="small muted"></p></div>
+  </div><p id="s-count" class="small muted">${t('common.loading')}</p></div>
   <div id="sch-results" class="grid three"></div>
-  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><span class="compare-count"></span><span class="actions"><button id="compare-go" class="button" type="button" disabled>${t('sch.compareGo')}</button><button id="compare-clear" class="button ghost" type="button">${t('sch.compareClear')}</button></span></div></div>
+  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><strong>${t('sch.compareTitle')}</strong><span id="compare-count" class="small muted"></span></div><div id="compare-picks" class="chips"></div><div class="actions start"><button class="button" id="compare-go" type="button">${t('sch.compareGo')}</button><button class="button ghost" id="compare-clear" type="button">${t('sch.compareClear')}</button></div></div>
   <div id="compare-table" class="compare-wrap"></div>
   <div class="center"><a class="button gold" href="/my-space">${t('nav.myspace')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a></div>
   ${howItWorksSection()}${faqSection()}
   ${guidesSection()}
   ${alertsSection()}
   </section>`;
-  const els = id2 => document.querySelector(id2);
-  let quick = '';
   function filtered() {
-    const q = norm(els('#s-q').value);
-    const country = els('#s-country').value;
-    const level = els('#s-level').value;
-    const funding = els('#s-funding').value;
+    const q = norm(els('#s-q').value.trim());
+    const c = els('#s-country').value;
+    const lvl = els('#s-level').value;
+    const fund = els('#s-funding').value;
     const dl = els('#s-deadline').value;
+    const sort = els('#s-sort').value;
     let list = items.filter(i => {
-      if (country && i.country !== country) return false;
-      if (level && !(i.levels || []).includes(level)) return false;
-      if (funding && i.funding !== funding) return false;
+      if (q && !norm(schSearchText(i)).includes(q)) return false;
+      if (c && i.country !== c) return false;
+      if (lvl && !(i.levels || []).includes(lvl)) return false;
+      if (fund && i.funding !== fund) return false;
       if (dl === '7' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 7)) return false;
       if (dl === '30' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 30)) return false;
       if (dl === 'open' && !(daysUntil(i.opens) !== null && daysUntil(i.opens) >= 0 && daysUntil(i.opens) <= 60)) return false;
@@ -974,86 +1046,95 @@ async function scholarshipsPage(version) {
       if (quick === 'd7' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 7)) return false;
       if (quick === 'd30' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 30)) return false;
       if (quick === 'noielts' && !i.noIelts) return false;
-      if (q && !norm(i.title + ' ' + i.summary + ' ' + (i.countryLabel || '') + ' ' + (i.tag || '') + ' ' + (i.levels || []).join(' ')).includes(q)) return false;
       return true;
     });
-    const sort = els('#s-sort').value;
     if (sort === 'deadline') list.sort((a, b) => (daysUntil(a.deadline) ?? 9999) - (daysUntil(b.deadline) ?? 9999));
     else if (sort === 'latest') list.sort((a, b) => (daysUntil(b.opens) ?? -9999) - (daysUntil(a.opens) ?? -9999));
-    else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title, currentLang() === 'en' ? 'en' : 'ar'));
+    else if (sort === 'name') list.sort((a, b) => schTitle(a).localeCompare(schTitle(b), isEn() ? 'en' : 'ar'));
     return list;
   }
   function update() {
     const list = filtered();
-    els('#s-count').textContent = t('sch.count', { n: list.length, t: items.length });
-    els('#sch-results').innerHTML = list.map(i => scholarshipCard(i)).join('') ||
-      `<p class="muted">${t('sch.noResults')}</p>`;
+    const countEl = els('#s-count');
+    if (countEl) countEl.textContent = t('sch.count', { n: list.length, t: items.length });
+    const box = els('#sch-results');
+    if (!box) return;
+    box.innerHTML = list.length ? list.map(i => scholarshipCard(i)).join('') : `<p class="muted">${t('sch.noResults')}</p>`;
     watchImgs(main);
-    tickCountdowns();
     renderCompareBar();
+    startCountdowns();
   }
-  ['#s-q', '#s-country', '#s-level', '#s-funding', '#s-deadline', '#s-sort'].forEach(sel =>
-    els(sel).addEventListener('input', update));
+  ['#s-q', '#s-country', '#s-level', '#s-funding', '#s-deadline', '#s-sort'].forEach(sel => els(sel).addEventListener('input', update));
   main.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => {
     quick = btn.dataset.quick;
     main.querySelectorAll('[data-quick]').forEach(b => b.classList.toggle('active', b === btn));
     update();
   }));
-  main.querySelectorAll('[data-tile]').forEach(btn => btn.addEventListener('click', () => {
-    const t = tileCounts[Number(btn.dataset.tile)];
-    if (t.filter.funding) els('#s-funding').value = t.filter.funding;
-    if (t.filter.level) els('#s-level').value = t.filter.level;
-    if (t.filter.country) els('#s-country').value = t.filter.country;
-    update();
-    els('#sch-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
   els('#compare-go').addEventListener('click', () => {
     const table = els('#compare-table');
-    table.innerHTML = compareTable(compareItems(items));
+    if (!table) return;
+    table.innerHTML = compareTable(comparePicks);
     table.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  els('#compare-clear').addEventListener('click', () => {
-    compareSet.clear();
-    main.querySelectorAll('[data-compare]').forEach(box => { box.checked = false; });
-    els('#compare-table').innerHTML = '';
-    renderCompareBar();
-  });
-  update();
-  startCountdowns();
-  watchImgs(main);
+  els('#compare-clear').addEventListener('click', () => { comparePicks = []; update(); });
+  loadScholarships().then(data => {
+    if (version !== routeVersion) return;
+    items = data.items || [];
+    if (id) {
+      const item = items.find(i => i.id === id);
+      if (item) return scholarshipDetail(item, items, data.updatedAt, version);
+    }
+    const fullCount = items.filter(i => i.funding === 'full').length;
+    const countries = [...new Set(items.map(i => i.country))];
+    const sn = els('#sch-stat-n'); if (sn) sn.textContent = items.length;
+    const sf = els('#sch-stat-f'); if (sf) sf.textContent = fullCount;
+    const sc = els('#sch-stat-c'); if (sc) sc.textContent = countries.length;
+    const csel = els('#s-country');
+    if (csel) csel.innerHTML = `<option value="">${t('sch.f.allCountries')}</option>` + countries.map(c => `<option value="${esc(c)}">${esc(countryName(c))}</option>`).join('');
+    update();
+    startCountdowns();
+    watchImgs(main);
+  }).catch(() => {});
+  loadNews().then(news => {
+    if (version !== routeVersion) return;
+    const near = nearestDeadline(news.items || [], items);
+    const box = document.querySelector('#sch-urgency');
+    if (box && near) box.innerHTML = `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? t('home.urgencyToday') : t('home.urgencyDays', { n: near.days })} · ${t('home.allDeadlines')}</a>`;
+  }).catch(() => {});
 }
+
 function scholarshipDetail(item, all, updatedAt, version) {
   const st = deadlineStatus(item);
   const links = shareLinks(item);
   const similar = all.filter(i => i.id !== item.id && (i.country === item.country || i.funding === item.funding)).slice(0, 3);
-  const benefits = (item.coverage || '').split('+').map(s => s.trim()).filter(Boolean);
+  const benefits = schCoverage(item).split('+').map(s => s.trim()).filter(Boolean);
   const qa = [
-    { q: t('sch.detail.qaFunding'), a: item.coverage || t('sch.detail.qaFundingA') },
-    { q: t('sch.detail.qaWhen'), a: item.window ? t('sch.detail.qaWhenA1', { window: item.window }) + (item.deadline ? t('sch.detail.qaWhenA2', { date: formatDateAr(item.deadline), countdown: countdownText(item) }) : t('sch.detail.qaWhenA3')) : t('sch.detail.qaWhenB') },
+    { q: t('sch.detail.qaFunding'), a: schCoverage(item) || t('sch.detail.qaFundingA') },
+    { q: t('sch.detail.qaWhen'), a: schWindow(item) ? t('sch.detail.qaWhenA1', { window: schWindow(item) }) + (item.deadline ? t('sch.detail.qaWhenA2', { date: formatDateAr(item.deadline), countdown: countdownText(item) }) : t('sch.detail.qaWhenA3')) : t('sch.detail.qaWhenB') },
     { q: t('sch.detail.qaLevels'), a: t('sch.detail.qaLevelsA', { levels: (item.levels || []).map(levelName).join('، ') }) },
     { q: t('sch.detail.qaHow'), a: t('sch.detail.qaHowA') }
   ];
-  main.innerHTML = `<section class="view">${crumb([{ label: t('sch.detail.back'), href: '/scholarships' }, { label: item.title }])}
+  main.innerHTML = `<section class="view">${crumb([{ label: t('sch.detail.back'), href: '/scholarships' }, { label: schTitle(item) }])}
   <div class="page-hero"><div class="page-hero-bg" style="background-image:url('${schPhoto(item)}')"></div>
-  <div class="page-hero-copy"><span class="badge gold-badge">${esc(fundingLabel(item))} · ${esc(currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''))}</span>
-  <h1>${esc(item.title)}</h1>
-  <p>${esc(item.summary)}</p>
+  <div class="page-hero-copy"><span class="badge gold-badge">${esc(fundingLabel(item))} · ${esc(schCountryLabel(item))}</span>
+  <h1>${esc(schTitle(item))}</h1>
+  <p>${esc(schSummary(item))}</p>
   <div class="actions start"><a class="button gold" href="${esc(item.link)}" target="_blank" rel="noopener">${t('sch.detail.applyOfficial')}</a>
   <button class="button ghost light save-btn${isSaved(item.id) ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${isSaved(item.id) ? t('sch.saved') : t('sch.save')}</button></div></div></div>
   <div class="grid two">
   <div class="detail-block"><h3>${t('sch.detail.infoCard')}</h3><dl class="request-review">
-    <div><dt>${t('sch.detail.funding')}</dt><dd>${esc(item.coverage || '')}</dd></div>
-    <div><dt>${t('sch.detail.country')}</dt><dd>${schFlag(item)} ${esc(currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''))}</dd></div>
+    <div><dt>${t('sch.detail.funding')}</dt><dd>${esc(schCoverage(item))}</dd></div>
+    <div><dt>${t('sch.detail.country')}</dt><dd>${schFlag(item)} ${esc(schCountryLabel(item))}</dd></div>
     <div><dt>${t('sch.detail.level')}</dt><dd>${esc((item.levels || []).map(levelName).join('، '))}</dd></div>
-    <div><dt>${t('sch.detail.deadline')}</dt><dd data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</dd></div>
+    <div><dt>${t('sch.detail.deadline')}</dt><dd data-countdown="${esc(item.deadline || '')}" data-window="${esc(schWindow(item))}">${countdownText(item)}</dd></div>
     <div><dt>${t('sch.detail.status')}</dt><dd>${esc(st.label)}</dd></div>
     <div><dt>${t('sch.detail.verifiedAt')}</dt><dd>${esc(updatedAt || '')}</dd></div>
-    <div><dt>${t('sch.detail.source')}</dt><dd><a href="${esc(item.link)}" target="_blank" rel="noopener">${esc(item.linkLabel || t('sch.detail.officialSite'))}</a></dd></div>
+    <div><dt>${t('sch.detail.source')}</dt><dd><a href="${esc(item.link)}" target="_blank" rel="noopener">${esc(schLinkLabel(item) || t('sch.detail.officialSite'))}</a></dd></div>
   </dl></div>
   <div class="detail-block"><h3>${t('sch.detail.share')}</h3><p class="muted">${t('sch.detail.shareSub')}</p>
-  <div class="actions start"><a class="button" href="${links.wa}" target="_blank" rel="noopener">واتساب</a>
-  <a class="button ghost" href="${links.fb}" target="_blank" rel="noopener">فيسبوك</a>
-  <a class="button ghost" href="${links.tg}" target="_blank" rel="noopener">تيليجرام</a>
+  <div class="actions start"><a class="button" href="${links.wa}" target="_blank" rel="noopener">${isEn() ? 'WhatsApp' : 'واتساب'}</a>
+  <a class="button ghost" href="${links.fb}" target="_blank" rel="noopener">${isEn() ? 'Facebook' : 'فيسبوك'}</a>
+  <a class="button ghost" href="${links.tg}" target="_blank" rel="noopener">${isEn() ? 'Telegram' : 'تيليجرام'}</a>
   <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">${t('sch.detail.tag')}</a></div>
   <p class="small muted">${t('sch.detail.tagNote')}</p>
   <h3>${t('sch.detail.saveCompare')}</h3><p class="muted">${t('sch.detail.saveCompareSub')}</p>
@@ -1061,7 +1142,7 @@ function scholarshipDetail(item, all, updatedAt, version) {
   <a class="button ghost" href="/scholarships">${t('sch.detail.compareFromPage')}</a></div></div>
   </div>
   <div class="grid two">
-    <div class="detail-block"><h3>${t('sch.detail.about')}</h3><p>${esc(item.summary)}</p>
+    <div class="detail-block"><h3>${t('sch.detail.about')}</h3><p>${esc(schSummary(item))}</p>
     ${listSection(t('sch.detail.benefits'), benefits)}
     </div>
     <div class="detail-block"><h3>${t('sch.detail.eligibility')}</h3>
@@ -1073,17 +1154,18 @@ function scholarshipDetail(item, all, updatedAt, version) {
   <div class="section-title world-title"><h2>${t('sch.detail.qaTitle')}</h2><p class="muted">${t('sch.detail.qaSub')}</p></div>
   <div class="faq">${qa.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}
   <div class="card"><h3>${t('sch.detail.moreQ')}</h3><p class="muted">${t('sch.detail.moreQB')}</p>
-  <a class="button" href="/assistant?q=${encodeURIComponent(t('sch.detail.askQ', { title: item.title }))}">${t('sch.detail.askAbout')}</a></div></div>
+  <a class="button" href="/assistant?q=${encodeURIComponent(t('sch.detail.askQ', { title: schTitle(item) }))}">${t('sch.detail.askAbout')}</a></div></div>
   ${similar.length ? `<div class="section-title world-title"><h2>${t('sch.detail.similar')}</h2></div><div class="grid three">${similar.map(i => scholarshipCard(i, { compare: false })).join('')}</div>` : ''}
   </section>`;
   watchImgs(main);
   startCountdowns();
 }
-async function closingSoonPage(version) {
-  const [news, sch] = await Promise.all([loadNews(), loadScholarships()]);
+function closingSoonPage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  Promise.all([loadNews(), loadScholarships()]).then(([news, sch]) => {
   if (version !== routeVersion) return;
-  const schRows = (sch.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: 'آخر موعد للتقديم', kind: 'منحة · ' + (i.countryLabel || ''), link: '/scholarships?id=' + encodeURIComponent(i.id), external: false, photo: i.photo }));
-  const newsRows = (news.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: i.deadlineLabel || 'آخر موعد', kind: i.tag || 'خبر', link: i.link || '/news', external: (i.link || '').startsWith('http'), photo: i.photo }))
+  const schRows = (sch.items || []).filter(i => i.deadline).map(i => ({ title: schTitle(i), deadline: i.deadline, label: t('sch.rowDeadline'), kind: t('sch.rowKindSch') + ' · ' + schCountryLabel(i), link: '/scholarships?id=' + encodeURIComponent(i.id), external: false, photo: i.photo }));
+  const newsRows = (news.items || []).filter(i => i.deadline).map(i => ({ title: newsTitle(i), deadline: i.deadline, label: newsDeadlineLabel(i) || t('sch.rowDeadline'), kind: newsTag(i) || t('sch.rowKindNews'), link: i.link || '/news', external: (i.link || '').startsWith('http'), photo: i.photo }))
     .filter(n => !schRows.some(s => s.deadline === n.deadline && n.title.includes(s.title)));
   const rows = [...newsRows, ...schRows].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
     .sort((a, b) => a.days - b.days || a.deadline.localeCompare(b.deadline));
@@ -1099,9 +1181,11 @@ async function closingSoonPage(version) {
   </section>`;
   watchImgs(main);
   startCountdowns();
+  }).catch(() => {});
 }
-async function mySpacePage(version) {
-  const data = await loadScholarships();
+function mySpacePage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  loadScholarships().then(data => {
   if (version !== routeVersion) return;
   const items = data.items || [];
   const state = mySpace();
@@ -1110,12 +1194,12 @@ async function mySpacePage(version) {
     .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
   const urgent = withDeadlines.filter(x => daysUntil(x.item.deadline) <= 7);
   main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.myTitle'), sub: t('sch.mySub'), photo: saved[0] ? schPhoto(saved[0].item) : '/assets/campus.jpg' })}
-  ${urgent.length ? `<div class="notice">${t('sch.urgent', { items: urgent.map(x => { const d = daysUntil(x.item.deadline); return t('sch.urgentItem', { title: esc(x.item.title), days: d, word: d === 1 ? (currentLang() === 'en' ? 'day' : 'يوم') : (currentLang() === 'en' ? 'days' : 'أيام') }); }).join('، ') })}</div>` : ''}
+  ${urgent.length ? `<div class="notice">${t('sch.urgent', { items: urgent.map(x => { const d = daysUntil(x.item.deadline); return t('sch.urgentItem', { title: esc(schTitle(x.item)), days: d, word: d === 1 ? (currentLang() === 'en' ? 'day' : 'يوم') : (currentLang() === 'en' ? 'days' : 'أيام') }); }).join('، ') })}</div>` : ''}
   <div class="section-title"><h2>${t('sch.myDeadlines')}</h2><p class="muted">${t('sch.myDeadlinesSub')}</p></div>
   ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => closingRow({
     days: daysUntil(x.item.deadline),
-    badge: `${currentLang() === 'en' ? countryName(x.item.country) : (x.item.countryLabel || '')} · ${fundingLabel(x.item)}`,
-    title: x.item.title, deadline: x.item.deadline, window: '',
+    badge: `${schCountryLabel(x.item)} · ${fundingLabel(x.item)}`,
+    title: schTitle(x.item), deadline: x.item.deadline, window: '',
     sub: t('sch.myLastDate', { date: formatDateAr(x.item.deadline) }),
     extra: `<p class="small">${t('sch.myReqStatus')} <strong>${esc({ saved: t('sch.myStatus.saved'), applying: t('sch.myStatus.applying'), submitted: t('sch.myStatus.submitted') }[x.meta.status] || t('sch.myStatus.saved'))}</strong></p>`,
     action: `<button class="button ghost" type="button" data-ics="${esc(x.item.id)}">${t('sch.myAddICS')}</button>`
@@ -1123,13 +1207,13 @@ async function mySpacePage(version) {
     : `<p class="muted">${t('sch.myNoDeadlines')}</p>`}
   <div class="section-title world-title"><h2>${t('sch.mySaved', { n: saved.length })}</h2></div>
   ${saved.length ? `<div class="grid three">${saved.map(x => photoCard({
-    img: schPhoto(x.item),
+    img: schThumb(x.item),
     badges: `<span class="flag-badge">${schFlag(x.item)}</span>`,
     extraClass: 'sch-card',
-    body: `<span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(currentLang() === 'en' ? countryName(x.item.country) : (x.item.countryLabel || ''))}</span>
-    <h3>${esc(x.item.title)}</h3>
-    <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(x.item.coverage || '')}</p>
-    <p class="small sch-deadline" data-countdown="${esc(x.item.deadline || '')}" data-window="${esc(x.item.window || '')}">${countdownText(x.item)}</p>
+    body: `<span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(schCountryLabel(x.item))}</span>
+    <h3>${esc(schTitle(x.item))}</h3>
+    <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(schCoverage(x.item))}</p>
+    <p class="small sch-deadline" data-countdown="${esc(x.item.deadline || '')}" data-window="${esc(schWindow(x.item))}">${countdownText(x.item)}</p>
     <label class="field">${t('sch.myReqStatus')}<select data-status="${esc(x.item.id)}">
       <option value="saved" ${x.meta.status === 'saved' ? 'selected' : ''}>${t('sch.myStatus.saved')}</option>
       <option value="applying" ${x.meta.status === 'applying' ? 'selected' : ''}>${t('sch.myStatus.applying')}</option>
@@ -1161,12 +1245,14 @@ async function mySpacePage(version) {
   }));
   watchImgs(main);
   startCountdowns();
+  }).catch(() => {});
 }
 
 
 /* ================= 6 — الموجز ================= */
-async function newsPage(version) {
-  const data = await loadNews();
+function newsPage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  loadNews().then(data => {
   if (version !== routeVersion) return;
   const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const [first, ...rest] = items;
@@ -1175,24 +1261,27 @@ async function newsPage(version) {
   ${first ? newsCard(first, true) : `<p class="muted">${t('news.empty')}</p>`}
   ${groups.map(g => `<h2 class="news-group-title">${esc(g.label)}</h2><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('')}</section>`;
   watchImgs(main);
+  }).catch(() => {});
 }
 
 /* ================= 7 — الخدمات والأسعار ================= */
 /* ---------------- services ---------------- */
-async function services(version) {
-  const [data, catalog] = await Promise.all([loadServices(), loadCatalog()]);
+function services(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  Promise.all([loadServices(), loadCatalog()]).then(([data, catalog]) => {
   if (version !== routeVersion) return;
   main.innerHTML = `<section class="view">${pageHeader({ title: t('svc.title'), sub: t('svc.sub'), photo: '/assets/campus.jpg' })}
   <div class="service-rows">${serviceRows(data.services)}</div>
   <div class="section-title world-title"><h2>${t('svc.trTitle')}</h2></div>
   <div class="card"><table class="price-table"><thead><tr><th>${t('svc.trLang')}</th><th>${t('svc.trPrice')}</th></tr></thead>
-  <tbody>${data.translationPrices.map(l => `<tr><td>${esc(l.name)}</td><td>${money(l.price_per_page)}</td></tr>`).join('')}</tbody></table>
+  <tbody>${data.translationPrices.map(l => `<tr><td>${esc(transLangName(l))}</td><td>${money(l.price_per_page)}</td></tr>`).join('')}</tbody></table>
   <p class="small muted">${t('svc.shipNote', { price: money(150) })}</p></div>
   <div class="section-title world-title"><h2>${t('svc.authTitle')}</h2></div>
-  <div class="grid three">${(catalog.authCountries || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.note)}</p></article>`).join('')}</div>
+  <div class="grid three">${(catalog.authCountries || []).map(a => `<article class="card"><h3>${esc(L(a, 'name'))}</h3><p class="small muted">${esc(L(a, 'note'))}</p></article>`).join('')}</div>
   <div class="section-title world-title"><h2>${t('svc.consTitle')}</h2></div>
-  <div class="grid three">${(catalog.consulateServices || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.provider || '')}</p><p class="small">${esc(a.note)}</p><a class="button ghost" href="/request?service=consulate-booking">${t('svc.consCta')}</a></article>`).join('')}</div>
+  <div class="grid three">${(catalog.consulateServices || []).map(a => `<article class="card"><h3>${esc(L(a, 'name'))}</h3><p class="small muted">${esc(L(a, 'provider') || '')}</p><p class="small">${esc(L(a, 'note'))}</p><a class="button ghost" href="/request?service=consulate-booking">${t('svc.consCta')}</a></article>`).join('')}</div>
   </section>`;
+  }).catch(() => {});
 }
 
 
@@ -1245,7 +1334,7 @@ async function ask(question) {
   paintChat();
   const timer = setTimeout(() => { chatMood = 'comparing'; paintChat(); }, 540);
   try {
-    const [result] = await Promise.all([api('/api/assistant', { question, history: recent }), new Promise(r => setTimeout(r, 850))]);
+    const [result] = await Promise.all([api('/api/assistant', { question, history: recent, lang: currentLang() }), new Promise(r => setTimeout(r, 850))]);
     chatHistory.push({ role: 'assistant', content: result.reply });
     currentOffer = result.offer;
     chatMode = result.mode;
@@ -1293,8 +1382,9 @@ function chat() {
 
 /* ================= 9 — طلب الخدمة ================= */
 /* ---------------- request ---------------- */
-async function requestPage(version) {
-  const data = await loadServices();
+function requestPage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  loadServices().then(data => {
   if (version !== routeVersion) return;
   const params = parameters();
   const items = data.services;
@@ -1330,9 +1420,9 @@ async function requestPage(version) {
     <section data-step="0"><h2 tabindex="-1">${t('req.h1')}</h2>
       <div class="service-picker">
       ${items.map(s => `<div class="service-option multi"><label class="service-check"><input type="checkbox" data-service="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}>
-        <span><strong>${esc(s.name)}</strong><small>${esc(s.duration)}</small></span><b data-price-for="${esc(s.id)}"></b></label>
+        <span><strong>${esc(serviceName(s))}</strong><small>${esc(serviceDuration(s))}</small></span><b data-price-for="${esc(s.id)}"></b></label>
         <div class="service-extra" data-extra="${esc(s.id)}" hidden>
-          <label class="field">${t('req.f.trLang')}<select data-lang="${esc(s.id)}">${languages.map(l => `<option value="${esc(l.id)}">${esc(l.name)} — ${money(l.price_per_page)} ${t('req.f.perPage')}</option>`).join('')}</select></label>
+          <label class="field">${t('req.f.trLang')}<select data-lang="${esc(s.id)}">${languages.map(l => `<option value="${esc(l.id)}">${esc(transLangName(l))} — ${money(l.price_per_page)} ${t('req.f.perPage')}</option>`).join('')}</select></label>
           <label class="field">${t('req.f.trPages')}<input type="number" data-pages="${esc(s.id)}" min="1" max="200" value="1"></label>
         </div></div>`).join('')}
       </div>
@@ -1390,7 +1480,7 @@ async function requestPage(version) {
     page.querySelector('#appointment-fields').hidden = !selected.has('consult');
     if (!chosen.length) { list.innerHTML = `<p class="muted">${t('req.pickHint')}</p>`; return; }
     const tot = totals();
-    list.innerHTML = chosen.map(s => `<div class="summary-line"><span>${esc(s.name)}</span><b>${esc(compute(s).label)}</b></div>`).join('') +
+    list.innerHTML = chosen.map(s => `<div class="summary-line"><span>${esc(serviceName(s))}</span><b>${esc(compute(s).label)}</b></div>`).join('') +
       `<div class="summary-line total"><span>${t('req.total')}</span><b>${money(tot.total)}${tot.hasQuote ? t('req.plusQuote') : ''}</b></div>`;
   }
   page.querySelectorAll('[data-service]').forEach(box => box.addEventListener('change', () => {
@@ -1452,10 +1542,10 @@ async function requestPage(version) {
     };
     const tot = totals();
     const lines = [
-      [t('req.rv.services'), items.filter(s => selected.has(s.id)).map(s => s.name).join(' + ')],
+      [t('req.rv.services'), items.filter(s => selected.has(s.id)).map(s => serviceName(s)).join(' + ')],
       [t('req.rv.total'), money(tot.total) + (tot.hasQuote ? t('req.quoteNote') : '')],
       [t('req.rv.name'), draft.name], [t('req.rv.phone'), draft.phone], [t('req.rv.email'), draft.email],
-      [t('req.rv.age'), draft.age ?? ''], [t('req.rv.stage'), draft.stage], [t('req.rv.targetStage'), draft.targetStage],
+      [t('req.rv.age'), draft.age ?? ''], [t('req.rv.stage'), stageValName(draft.stage)], [t('req.rv.targetStage'), stageValName(draft.targetStage)],
       [t('req.rv.major'), draft.major], [t('req.rv.university'), draft.university], [t('req.rv.country'), draft.country],
       [t('req.rv.date'), [draft.date, draft.time].filter(Boolean).join(' · ')], [t('req.rv.details'), draft.details]
     ];
@@ -1472,7 +1562,7 @@ async function requestPage(version) {
     try {
       const result = await api('/api/requests', draft);
       page.querySelector('#issued-code').textContent = result.code;
-      const names = draft.services.map(s => items.find(i => i.id === s.id)?.name).filter(Boolean).join(' + ');
+      const names = draft.services.map(s => { const it = items.find(i => i.id === s.id); return it ? serviceName(it) : ''; }).filter(Boolean).join(' + ');
       page.querySelector('#issued-total').textContent = t('req.calcTotal', { total: money(result.total ?? 0) }) + (result.hasQuote ? t('req.quoteNote') : '.');
       const extra = [
         [t('req.rv.phone'), draft.phone],
@@ -1494,6 +1584,7 @@ async function requestPage(version) {
   });
   paintSummary();
   showStep(0, false);
+  }).catch(() => {});
 }
 
 
@@ -1513,8 +1604,9 @@ function track() {
     message(feedback, '');
     try {
       const data = await api('/api/track/' + encodeURIComponent(code));
-      const itemLines = (data.items || []).map(item => `<li>${esc(item.name)}${item.language ? t('tr.pages', { lang: esc(item.language), pages: esc(item.pages) }) : ''} · <b>${item.price === null || item.price === undefined ? t('tr.quote') : priceLabel(item.price, item.mode)}</b></li>`).join('');
-      result.innerHTML = `<article class="form-card follow"><div class="row"><h2>${esc(data.service_name)}</h2><span class="badge">${esc(data.status)}</span></div>
+      const itemLines = (data.items || []).map(item => `<li>${esc(isEn() ? ((SERVICE_EN[item.id] && SERVICE_EN[item.id].name) || item.name) : item.name)}${item.language ? t('tr.pages', { lang: esc(isEn() ? (TRANS_LANG_EN[item.languageId] || item.language) : item.language), pages: esc(item.pages) }) : ''} · <b>${item.price === null || item.price === undefined ? t('tr.quote') : priceLabel(item.price, item.mode)}</b></li>`).join('');
+      const serviceNameShown = isEn() ? (data.items || []).map(item => (SERVICE_EN[item.id] && SERVICE_EN[item.id].name) || item.name).join(' + ') : data.service_name;
+      result.innerHTML = `<article class="form-card follow"><div class="row"><h2>${esc(serviceNameShown)}</h2><span class="badge">${esc(statusName(data.status))}</span></div>
       <ul class="clean-list">${itemLines}</ul>
       <p><strong>${t('tr.total')}</strong> ${money(data.total ?? 0)}${data.has_quote ? t('req.plusQuote') : ''}</p>
       ${data.preferred_date || data.preferred_time ? `<p class="muted">${t('tr.prefDate')} ${esc(data.preferred_date || '')} ${esc(data.preferred_time || '')}</p>` : ''}

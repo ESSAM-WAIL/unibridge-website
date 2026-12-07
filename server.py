@@ -6,6 +6,8 @@ data_static/*.json (synced from the UniBridge trial Space).
 """
 import base64
 import binascii
+import email.utils
+import gzip
 import hashlib
 import hmac
 import json
@@ -78,8 +80,25 @@ SEED_SERVICES = [
 ]
 SEED_TRANSLATION = [
     ("en", "الإنجليزية", 150), ("it", "الإيطالية", 250), ("zh", "الصينية", 350),
-    ("sq", "الألبانية", 280), ("tr", "التركية", 280), ("es", "الإسبانية", 280), ("ro", "الرومانية", 280),
+    ("sq", "الألبانية", 280), ("tr", "التركية", 280), ("es", "الإسبانية", 280),
+    ("ro", "الرومانية", 280),
 ]
+# English display names for services and translation languages, keyed by the
+# stable ids (the DB stores Arabic names; the assistant and the frontend use
+# these maps in English mode so no DB migration is needed).
+SERVICE_EN = {
+    "consult": ("Individual consultation and written plan", "30 minutes · Summary within one working day"),
+    "review": ("Application file review and document checklist", "2 working days"),
+    "local": ("Application to one local university", "2–4 working days"),
+    "international": ("Application to one foreign university", "3–7 working days"),
+    "translation": ("Certified embassy-approved document translation", "Depends on language and page count"),
+    "shipping": ("Express document shipping", "Anywhere"),
+    "auth-booking": ("Authentication appointment booking", "Depends on country and available appointments"),
+    "consulate-booking": ("Consulate and visa-centre appointment booking", "Depends on country and available appointments"),
+    "value-declaration": ("Declaration of Value (Dichiarazione di Valore) and CIMEA alternative", "Depends on embassy and CIMEA schedules"),
+}
+TRANS_LANG_EN = {"en": "English", "it": "Italian", "zh": "Chinese", "sq": "Albanian",
+                 "tr": "Turkish", "es": "Spanish", "ro": "Romanian"}
 
 def load_static(name):
     path = STATIC_DATA / name
@@ -311,12 +330,30 @@ COUNTRY_ALIASES = {"امريكا": "usa", "الولايات المتحده": "us
 COUNTRY_INDEX = []
 for country in COUNTRIES:
     keys = {normalize(country["name"]), country["id"]}
+    en_name = (country.get("en") or {}).get("name")
+    if en_name:
+        keys.add(en_name.lower())
     COUNTRY_INDEX.append((keys, country))
 for alias, cid in COUNTRY_ALIASES.items():
     match = next((c for c in COUNTRIES if c["id"] == cid), None)
     if match:
         COUNTRY_INDEX.append(({normalize(alias)}, match))
-WORLD_INDEX = [(normalize(entry["name"]), entry) for entry in WORLD]
+WORLD_INDEX = []
+for entry in WORLD:
+    keys = {normalize(entry["name"])}
+    en_name = (entry.get("en") or {}).get("name")
+    if en_name:
+        keys.add(en_name.lower())
+    WORLD_INDEX.append((keys, entry))
+
+def L(entity, key, lang):
+    """Localized stored field: the English mirror (entity['en'][key]) when
+    lang is 'en' and a translation exists, otherwise the Arabic value."""
+    if lang == "en" and isinstance(entity, dict):
+        mirror = entity.get("en")
+        if isinstance(mirror, dict) and mirror.get(key) is not None:
+            return mirror[key]
+    return entity.get(key) if isinstance(entity, dict) else None
 
 def find_catalog_country(q):
     for keys, country in COUNTRY_INDEX:
@@ -325,22 +362,25 @@ def find_catalog_country(q):
     return None
 
 def find_world_country(q):
-    for key, entry in WORLD_INDEX:
-        if key and key in q:
+    for keys, entry in WORLD_INDEX:
+        if any(key and key in q for key in keys):
             return entry
     return None
 
 def find_university(q):
     stop = {"جامعه", "في", "ال", "كليه", "معهد", "اكاديميه", "جامعات"}
+    en_stop = {"university", "of", "the", "for", "and", "in", "at"}
     best = None
     for country in COUNTRIES:
         for university in country.get("universities", []):
             name = normalize(university["name"])
             latin = normalize(re.search(r"\(([^)]+)\)", university["name"]).group(1)) if "(" in university["name"] else ""
-            if (name and name in q) or (latin and latin in q):
+            en_name = ((university.get("en") or {}).get("name") or "").lower()
+            if (name and name in q) or (latin and latin in q) or (en_name and en_name in q):
                 return country, university
             arabic = re.sub(r"\([^)]*\)", "", name)
             tokens = [t for t in re.split(r"[\s\-]+", arabic) if len(t) >= 4 and t not in stop]
+            tokens += [t for t in re.split(r"[\s\-]+", en_name) if len(t) >= 4 and t not in en_stop]
             if best is None and any(t in q for t in tokens):
                 best = (country, university)
     return best if best else (None, None)
@@ -354,70 +394,129 @@ def bullets(lines, limit=None):
         lines = lines[:limit]
     return "\n".join("• " + line for line in lines)
 
-def catalog_country_reply(country, q):
-    name = country["name"]
-    follow = [f"إيه أوراق التقديم على {name}؟", f"إمتى فترات التقديم في {name}؟", f"إيه متطلبات اللغة في {name}؟"]
-    if has(q, "توثيق", "تصديق", "ابوستيل"):
-        return f"توثيق أوراق الدراسة في {name}:\n{country.get('authInfo', '')}", follow
-    if has(q, "معادل", "قيمه", "dov", "cimea", "شيميا", "اعتراف"):
-        body = country.get("equivalenceInfo", "")
-        return f"معادلة الشهادات في {name} ({country.get('equivalenceBody', '')}):\n{body}", follow
-    if has(q, "ترجم"):
-        return f"الترجمة المعتمدة لـ{name}:\n{country.get('translationInfo', '')}", follow
-    if has(q, "تاشيره", "فيزا", "اقامه"):
-        return f"أوراق التأشيرة والإقامة في {name}:\n{bullets(country.get('visaDocs', []))}", follow
-    if has(q, "اوراق", "مستندات", "متطلبات", "شروط التقديم"):
-        parts = [f"أوراق تجهيز ملف {name}:", bullets(country.get("prepDocs", []))]
-        for stage in country.get("stageDocs", []):
-            parts.append(f"أوراق {stage.get('stage', '')}:\n{bullets(stage.get('docs', []))}")
+def catalog_country_reply(country, q, lang="ar"):
+    en = lang == "en"
+    name = L(country, "name", lang) or country["name"]
+    follow = ([f"What documents do I need for {name}?", f"When are the application periods in {name}?",
+               f"What are the language requirements in {name}?"] if en else
+              [f"إيه أوراق التقديم على {name}؟", f"إمتى فترات التقديم في {name}؟", f"إيه متطلبات اللغة في {name}؟"])
+    if has(q, "توثيق", "تصديق", "ابوستيل") or (en and has(q, "auth", "apostille", "legaliz", "attest", "notariz")):
+        return ((f"Authentication of study documents for {name}:\n{L(country, 'authInfo', lang)}") if en else
+                f"توثيق أوراق الدراسة في {name}:\n{country.get('authInfo', '')}"), follow
+    if has(q, "معادل", "قيمه", "dov", "cimea", "شيميا", "اعتراف") or (en and has(q, "equivalen", "recogni", "comparability", "verification", "declaration of value")):
+        body = L(country, "equivalenceInfo", lang) or ""
+        return ((f"Degree recognition in {name} ({L(country, 'equivalenceBody', lang) or ''}):\n{body}") if en else
+                f"معادلة الشهادات في {name} ({country.get('equivalenceBody', '')}):\n{body}"), follow
+    if has(q, "ترجم") or (en and has(q, "translat")):
+        return ((f"Certified translation for {name}:\n{L(country, 'translationInfo', lang)}") if en else
+                f"الترجمة المعتمدة لـ{name}:\n{country.get('translationInfo', '')}"), follow
+    if has(q, "تاشيره", "فيزا", "اقامه") or (en and has(q, "visa", "residence", "permit")):
+        return ((f"Visa and residence documents for {name}:\n{bullets(L(country, 'visaDocs', lang) or [])}") if en else
+                f"أوراق التأشيرة والإقامة في {name}:\n{bullets(country.get('visaDocs', []))}"), follow
+    if has(q, "اوراق", "مستندات", "متطلبات", "شروط التقديم") or (en and has(q, "document", "requirement", "paperwork", "what do i need", "needed")):
+        parts = [(f"Documents to prepare for {name}:") if en else f"أوراق تجهيز ملف {name}:",
+                 bullets(L(country, "prepDocs", lang) or [])]
+        for stage in L(country, "stageDocs", lang) or []:
+            parts.append(((f"Documents for {L(stage, 'stage', lang)}:\n{bullets(L(stage, 'docs', lang) or [])}") if en else
+                          f"أوراق {stage.get('stage', '')}:\n{bullets(stage.get('docs', []))}"))
         return "\n".join(parts), follow
-    if has(q, "مواعيد", "فترات", "امتى", "يقفل", "اخر معاد", "تقديم امتى"):
-        parts = [f"فترات التقديم في {name}:"]
-        for period in country.get("applicationPeriods", []):
-            parts.append(f"• {period.get('stage', '')}: {period.get('window', '')}")
+    if has(q, "مواعيد", "فترات", "امتى", "يقفل", "اخر معاد", "تقديم امتى") or (en and has(q, "deadline", "when", "period", "call", "apply", "open", "close", "date")):
+        parts = [(f"Application periods in {name}:") if en else f"فترات التقديم في {name}:"]
+        for period in L(country, "applicationPeriods", lang) or []:
+            parts.append(f"• {L(period, 'stage', lang)}: {L(period, 'window', lang)}" +
+                         (f" — {L(period, 'note', lang)}" if L(period, 'note', lang) else ""))
         return "\n".join(parts), follow
-    if has(q, "لغه", "moi", "ايلتس", "ielts", "toefl", "توفل"):
-        return f"متطلبات اللغة في {name}:\n{country.get('languageRule', '')}", follow
-    if has(q, "تحضيري"):
-        prep = country.get("prepYear")
-        text = prep if prep else f"لا توجد سنة تحضيرية إلزامية معروفة في {name} ضمن بيانات المنصة — الفريق بيأكد لك الوضع لبرنامجك."
-        return f"السنة التحضيرية في {name}:\n{text}", follow
-    if has(q, "وافد", "اجانب", "اجنبي") and country.get("foreignStudents"):
-        foreign = country["foreignStudents"]
-        parts = [foreign.get("intro", ""), "الشروط:", bullets(foreign.get("requirements", [])),
-                 "الأوراق:", bullets(foreign.get("documents", []))]
+    if has(q, "لغه", "moi", "ايلتس", "ielts", "toefl", "توفل") or (en and has(q, "language", "ielts", "toefl", "moi", "english test")):
+        return ((f"Language requirements in {name}:\n{L(country, 'languageRule', lang)}") if en else
+                f"متطلبات اللغة في {name}:\n{country.get('languageRule', '')}"), follow
+    if has(q, "تحضيري") or (en and has(q, "foundation", "preparatory", "prep year")):
+        prep = L(country, "prepYear", lang)
+        if isinstance(prep, dict):
+            lines = []
+            if L(prep, "name", lang):
+                lines.append(L(prep, "name", lang))
+            if L(prep, "duration", lang):
+                lines.append(("Duration: " if en else "المدة: ") + L(prep, "duration", lang))
+            if L(prep, "mandatory", lang):
+                lines.append(("Mandatory: " if en else "إلزامية: ") + L(prep, "mandatory", lang))
+            if L(prep, "purpose", lang):
+                lines.append(L(prep, "purpose", lang))
+            text = "\n".join(lines)
+            return ((f"Foundation year in {name}:\n{text}") if en else
+                    f"السنة التحضيرية في {name}:\n{text}"), follow
+        if prep:
+            return ((f"Foundation year in {name}:\n{prep}") if en else
+                    f"السنة التحضيرية في {name}:\n{prep}"), follow
+        return ((f"There is no known mandatory foundation year in {name} in the platform data — the team will confirm the situation for your programme.") if en else
+                f"لا توجد سنة تحضيرية إلزامية معروفة في {name} ضمن بيانات المنصة — الفريق بيأكد لك الوضع لبرنامجك."), follow
+    if (has(q, "وافد", "اجانب", "اجنبي") or (en and has(q, "international student", "foreign student"))) and country.get("foreignStudents"):
+        foreign = L(country, "foreignStudents", lang) or country["foreignStudents"]
+        if en:
+            parts = [foreign.get("intro", ""), "Requirements:", bullets(foreign.get("requirements", [])),
+                     "Documents:", bullets(foreign.get("documents", []))]
+        else:
+            foreign_ar = country["foreignStudents"]
+            parts = [foreign_ar.get("intro", ""), "الشروط:", bullets(foreign_ar.get("requirements", [])),
+                     "الأوراق:", bullets(foreign_ar.get("documents", []))]
         return "\n".join(part for part in parts if part), follow
     universities = country.get("universities", [])
-    sample = [f"{u['name']} — {u.get('city', '')} ({u.get('kind', '')}) — رسوم دراسية: {u.get('tuition', '')}" for u in universities[:6]]
-    parts = [f"الدراسة في {name} {country.get('flag', '')}",
-             "أهم المزايا:", bullets(country.get("advantages", []), 3),
-             f"لغة الدراسة: {country.get('language', '')}",
-             "أمثلة جامعات:", bullets(sample),
-             f"والتخصصات المتاحة تشمل: {'، '.join(country.get('majors', [])[:10])}"]
+    if en:
+        sample = [f"{L(u, 'name', lang) or u['name']} — {L(u, 'city', lang) or u.get('city', '')} ({L(u, 'kind', lang) or u.get('kind', '')}) — Tuition: {L(u, 'tuition', lang) or u.get('tuition', '')}" for u in universities[:6]]
+        parts = [f"Studying in {name} {country.get('flag', '')}",
+                 "Key advantages:", bullets(L(country, "advantages", lang) or [], 3),
+                 f"Language of study: {L(country, 'language', lang) or ''}",
+                 "Example universities:", bullets(sample),
+                 f"Available majors include: {', '.join(L(country, 'majors', lang) or [])[:10]}"]
+    else:
+        sample = [f"{u['name']} — {u.get('city', '')} ({u.get('kind', '')}) — رسوم دراسية: {u.get('tuition', '')}" for u in universities[:6]]
+        parts = [f"الدراسة في {name} {country.get('flag', '')}",
+                 "أهم المزايا:", bullets(country.get("advantages", []), 3),
+                 f"لغة الدراسة: {country.get('language', '')}",
+                 "أمثلة جامعات:", bullets(sample),
+                 f"والتخصصات المتاحة تشمل: {'، '.join(country.get('majors', [])[:10])}"]
     return "\n".join(part for part in parts if part), follow
 
-def world_country_reply(entry, q):
-    name = entry["name"]
-    follow = [f"إزاي بيتعمل توثيق أوراقي للدراسة في {name}؟", f"إيه معادلة الشهادات في {name}؟",
-              f"إيه متطلبات الترجمة المعتمدة للدراسة في {name}؟"]
-    intro = f"{name} مش مضافة لسه في كتالوج دول وجامعات المنصة، فالمعلومات دي عامة وموثقة من الأنظمة الرسمية المعروفة للدولة، وفريق يوني بريدج بيأكدها من المصادر الرسمية قبل أي خطوة:"
-    if has(q, "توثيق", "تصديق", "ابوستيل") and entry.get("auth"):
-        return f"{intro}\n• التوثيقات: {entry['auth']}", follow
-    if has(q, "معادل", "قيمه", "اعتراف") and entry.get("equivalence"):
-        return f"{intro}\n• المعادلات: {entry['equivalence']}", follow
-    if has(q, "ترجم") and entry.get("translation"):
-        return f"{intro}\n• الترجمة المعتمدة: {entry['translation']}", follow
+def world_country_reply(entry, q, lang="ar"):
+    en = lang == "en"
+    name = L(entry, "name", lang) or entry["name"]
+    follow = ([f"How is document authentication done for studying in {name}?", f"What is degree recognition in {name}?",
+               f"What are the certified translation requirements for studying in {name}?"] if en else
+              [f"إزاي بيتعمل توثيق أوراقي للدراسة في {name}؟", f"إيه معادلة الشهادات في {name}؟",
+               f"إيه متطلبات الترجمة المعتمدة للدراسة في {name}؟"])
+    intro = ((f"{name} is not yet in the platform's country and university catalog, so this information is general and based on the country's known official systems, and the UniBridge team confirms it against official sources before any step:") if en else
+             f"{name} مش مضافة لسه في كتالوج دول وجامعات المنصة، فالمعلومات دي عامة وموثقة من الأنظمة الرسمية المعروفة للدولة، وفريق يوني بريدج بيأكدها من المصادر الرسمية قبل أي خطوة:")
+    if (has(q, "توثيق", "تصديق", "ابوستيل") or (en and has(q, "auth", "apostille", "legaliz", "attest"))) and entry.get("auth"):
+        return f"{intro}\n• {('Authentication' if en else 'التوثيقات')}: {L(entry, 'auth', lang)}", follow
+    if (has(q, "معادل", "قيمه", "اعتراف") or (en and has(q, "equivalen", "recogni"))) and entry.get("equivalence"):
+        return f"{intro}\n• {('Recognition' if en else 'المعادلات')}: {L(entry, 'equivalence', lang)}", follow
+    if (has(q, "ترجم") or (en and has(q, "translat"))) and entry.get("translation"):
+        return f"{intro}\n• {('Certified translation' if en else 'الترجمة المعتمدة')}: {L(entry, 'translation', lang)}", follow
     parts = [intro]
     if entry.get("study"):
-        parts.append("• الدراسة: " + entry["study"])
-    for key, label in (("auth", "التوثيقات"), ("equivalence", "المعادلات"), ("translation", "الترجمة المعتمدة")):
+        parts.append("• " + (("Study: " if en else "الدراسة: ") + (L(entry, "study", lang) or "")))
+    for key, label in ((("auth", "Authentication"), ("equivalence", "Recognition"), ("translation", "Certified translation")) if en else
+                       (("auth", "التوثيقات"), ("equivalence", "المعادلات"), ("translation", "الترجمة المعتمدة"))):
         if entry.get(key):
-            parts.append(f"• {label}: {entry[key]}")
+            parts.append(f"• {label}: {L(entry, key, lang)}")
     return "\n".join(parts), follow
 
-def prices_reply():
+def prices_reply(lang="ar"):
     services = db_all("SELECT * FROM services ORDER BY sort, name")
     languages = db_all("SELECT * FROM translation_prices ORDER BY sort, name")
+    if lang == "en":
+        lines = ["UniBridge service prices (in Egyptian pounds):"]
+        for service in services:
+            name = SERVICE_EN.get(service["id"], (service["name"], ""))[0]
+            if service["mode"] == "quote":
+                label = "Per quote"
+            else:
+                label = ("From " if service["mode"] == "from" else "") + f"{service['price']} EGP"
+            lines.append(f"• {name}: {label}")
+        lines.append("Certified translation prices per page:")
+        for language in languages:
+            lines.append(f"• {TRANS_LANG_EN.get(language['id'], language['name'])}: {language['price_per_page']} EGP")
+        lines.append("Shipping is a flat 150 EGP anywhere. Request the service from the request page and the total is calculated automatically.")
+        return "\n".join(lines)
     lines = ["أسعار خدمات يوني بريدج (بالجنيه المصري):"]
     for service in services:
         if service["mode"] == "quote":
@@ -431,59 +530,87 @@ def prices_reply():
     lines.append("الشحن ثابت 150 جنيه لأي مكان. اطلب الخدمة من صفحة طلب الخدمة وهيتحسب الإجمالي تلقائيًا.")
     return "\n".join(lines)
 
-def guided_fallback(question):
+def guided_fallback(question, lang="ar"):
     q = normalize(question)
+    if lang == "en":
+        if has(q, "continue", "free"):
+            return "Let's continue here for free. Send the name of the country, university or major you have in mind, and we'll arrange the steps and documents together.", False
+        return ("Let's start with your goal. Are you thinking Bachelor's, Master's or PhD? Write the major or country you have in mind, "
+                "and if you have a rough budget, write it so we can start comparing. You can ask me about any country in the world: studying, authentication, recognition and certified translation."), False
     if has(q, "نكمل", "مجان"):
         return "نكمّل هنا مجانًا. ابعت اسم الدولة أو الجامعة أو التخصص اللي في بالك، ونرتّب الخطوات والأوراق مع بعض.", False
     return ("خلّينا نحدد هدفك الأول. بتفكر في بكالوريوس ولا ماجستير ولا دكتوراه؟ واكتب التخصص أو البلد اللي في بالك، "
             "ولو عندك ميزانية تقريبية اكتبها عشان نبدأ المقارنة. وتقدر تسألني عن أي دولة في العالم: الدراسة والتوثيقات والمعادلات والترجمة المعتمدة."), False
 
-def knowledge_reply(question):
+def knowledge_reply(question, lang="ar"):
+    en = lang == "en"
     q = normalize(question)
-    if has(q, "اسعار", "سعر", "تكلف", "بكام") and not find_catalog_country(q) and not find_world_country(q):
-        return prices_reply(), "knowledge", True, ["إيه أوراق التقديم على إيطاليا؟", "إيه الدول اللي بتقبل من غير شهادة لغة؟"]
-    if has(q, "من غير شهاده لغه", "بدون شهاده لغه", "من غير لغه", "بدون لغه"):
-        names = [c["name"] for c in COUNTRIES if c.get("noLangCert")]
-        return ("الدول اللي في كتالوج المنصة وبتقبل من غير شهادة لغة رسمية (أو بإفادة MOI): " + "، ".join(names) +
-                ". اكتب اسم أي دولة وأعرض لك تفاصيل قاعدة اللغة عندها بالظبط."), "knowledge", False, []
+    if (has(q, "اسعار", "سعر", "تكلف", "بكام") or (en and has(q, "price", "cost", "how much", "fee"))) and not find_catalog_country(q) and not find_world_country(q):
+        return prices_reply(lang), "knowledge", True, (["What documents do I need for Italy?", "Which countries accept students without a language certificate?"] if en else
+                                                        ["إيه أوراق التقديم على إيطاليا؟", "إيه الدول اللي بتقبل من غير شهادة لغة؟"])
+    if has(q, "من غير شهاده لغه", "بدون شهاده لغه", "من غير لغه", "بدون لغه") or (en and has(q, "without language", "no language certificate", "without ielts", "no ielts")):
+        names = [L(c, "name", lang) or c["name"] for c in COUNTRIES if c.get("noLangCert")]
+        return (((f"Countries in the platform catalog that accept students without an official language certificate (or with an MOI letter): " + ", ".join(names) +
+                ". Write the name of any country and I'll show you its exact language rule.")) if en else
+                ("الدول اللي في كتالوج المنصة وبتقبل من غير شهادة لغة رسمية (أو بإفادة MOI): " + "، ".join(names) +
+                ". اكتب اسم أي دولة وأعرض لك تفاصيل قاعدة اللغة عندها بالظبط.")), "knowledge", False, []
     country, university = find_university(q)
     if university:
-        parts = [f"{university['name']} — {university.get('city', '')}، {country['name']} ({university.get('kind', '')})",
-                 f"الرسوم الدراسية: {university.get('tuition', '')}",
-                 f"رسوم التقديم: {university.get('applicationFee', '')}",
-                 f"لغة الدراسة: {', '.join(university.get('studyLanguages', []))} — {university.get('language', '')}",
-                 f"إفادة MOI: {'مقبولة غالبًا' if university.get('moiAccepted') else 'غير كافية غالبًا — شهادة لغة رسمية مطلوبة'}",
-                 "التخصصات: " + "، ".join(university.get("programs", [])[:14]),
-                 "المطلوب للتقديم:", bullets(university.get("requirements", []))]
-        for window in university.get("programWindows", []):
-            parts.append(f"• فترة تقديم {window.get('program', '')} ({window.get('stage', '')}): {window.get('window', '')}")
+        u = university
+        parts = [f"{L(u, 'name', lang) or u['name']} — {L(u, 'city', lang) or u.get('city', '')}، {L(country, 'name', lang) or country['name']} ({L(u, 'kind', lang) or u.get('kind', '')})",
+                 (f"Tuition: {L(u, 'tuition', lang) or u.get('tuition', '')}" if en else f"الرسوم الدراسية: {u.get('tuition', '')}"),
+                 (f"Application fee: {L(u, 'applicationFee', lang) or u.get('applicationFee', '')}" if en else f"رسوم التقديم: {u.get('applicationFee', '')}"),
+                 (f"Language of study: {', '.join(L(u, 'studyLanguages', lang) or u.get('studyLanguages', []))} — {L(u, 'language', lang) or u.get('language', '')}" if en else
+                  f"لغة الدراسة: {', '.join(u.get('studyLanguages', []))} — {u.get('language', '')}"),
+                 (f"MOI letter: {'usually accepted' if u.get('moiAccepted') else 'usually not enough — an official language certificate is required'}" if en else
+                  f"إفادة MOI: {'مقبولة غالبًا' if u.get('moiAccepted') else 'غير كافية غالبًا — شهادة لغة رسمية مطلوبة'}"),
+                 (("Programs: " if en else "التخصصات: ") + (", " if en else "، ").join((L(u, "programs", lang) or u.get("programs", []))[:14])),
+                 ("Requirements:" if en else "المطلوب للتقديم:"),
+                 bullets(L(u, "requirements", lang) or u.get("requirements", []))]
+        for window in L(u, "programWindows", lang) or u.get("programWindows", []):
+            parts.append((f"• Application period for {L(window, 'program', lang)} ({L(window, 'stage', lang)}): {L(window, 'window', lang)}" if en else
+                          f"• فترة تقديم {window.get('program', '')} ({window.get('stage', '')}): {window.get('window', '')}"))
         return "\n".join(part for part in parts if part), "knowledge", False, \
-            [f"إمتى فترات التقديم في {country['name']}؟", f"إيه أوراق التقديم على {country['name']}؟"]
+            ([f"When are the application periods in {L(country, 'name', lang) or country['name']}?", f"What documents do I need for {L(country, 'name', lang) or country['name']}?"] if en else
+             [f"إمتى فترات التقديم في {country['name']}؟", f"إيه أوراق التقديم على {country['name']}؟"])
     country = find_catalog_country(q)
     if country:
         # Major within a country: list matching universities.
         major_hits = [u for u in country.get("universities", [])
                       if any(normalize(p) in q or q.find(normalize(p)[:12]) >= 0 for p in u.get("programs", []) if len(normalize(p)) >= 4)]
-        if major_hits and has(q, "جامع", "متاح", "ابحث", "عايز ادرس", "دراسه"):
-            lines = [f"جامعات في {country['name']} بتقدم التخصص المطلوب:"]
-            lines += [f"• {u['name']} ({u.get('kind', '')}) — {u.get('tuition', '')}" for u in major_hits[:10]]
+        if not major_hits and en:
+            major_hits = [u for u in country.get("universities", [])
+                          if any((L(u, "programs", lang) or []) and any((p or "").lower() in q or q.find((p or "").lower()[:12]) >= 0 for p in L(u, "programs", lang) if len((p or "")) >= 4))]
+        if major_hits and (has(q, "جامع", "متاح", "ابحث", "عايز ادرس", "دراسه") or (en and has(q, "universit", "available", "search", "study", "want"))):
+            if en:
+                lines = [f"Universities in {L(country, 'name', lang) or country['name']} offering the requested major:"]
+                lines += [f"• {L(u, 'name', lang) or u['name']} ({L(u, 'kind', lang) or u.get('kind', '')}) — {L(u, 'tuition', lang) or u.get('tuition', '')}" for u in major_hits[:10]]
+            else:
+                lines = [f"جامعات في {country['name']} بتقدم التخصص المطلوب:"]
+                lines += [f"• {u['name']} ({u.get('kind', '')}) — {u.get('tuition', '')}" for u in major_hits[:10]]
             return "\n".join(lines), "knowledge", False, []
-        reply, follow = catalog_country_reply(country, q)
+        reply, follow = catalog_country_reply(country, q, lang)
         return reply, "knowledge", False, follow
     entry = find_world_country(q)
     if entry:
-        reply, follow = world_country_reply(entry, q)
+        reply, follow = world_country_reply(entry, q, lang)
         return reply, "knowledge", True, follow
     return None
 
-def assistant(question, history):
-    found = knowledge_reply(question)
+def assistant(question, history, lang="ar"):
+    found = knowledge_reply(question, lang)
     if found:
         reply, mode, offer, follow = found
         return {"reply": reply, "offer": offer, "mode": mode, "followUps": follow}
     key = os.getenv("OPENAI_API_KEY")
     if key:
         instructions = (
+            "You are UniBridge's university admissions assistant. Help the student for free in clear English. "
+            "Ask for missing information one step at a time. Help compare local and international universities and arrange documents. "
+            "Do not invent university fees, requirements, links or deadlines and do not include HTML. "
+            "Do not ask for identity documents or contact details. Suggest a human consultation only when there is a real difficulty and after giving a free step. "
+            "Output JSON only with the key reply as clear text and the key offer as a boolean."
+            if lang == "en" else
             "أنت مساعد القبول الجامعي ليوني بريدج. ساعد الطالب مجانًا باللهجة المصرية الواضحة. "
             "اسأل عن البيانات الناقصة خطوة واحدة في كل رد. ساعد في مقارنة الجامعات المحلية والدولية وترتيب المستندات. "
             "لا تخترع رسوم الجامعات أو شروطها أو روابطها أو المواعيد ولا تضمّن HTML. "
@@ -506,7 +633,7 @@ def assistant(question, history):
                 return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "ai", "followUps": []}
         except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
             pass
-    reply, offer = guided_fallback(question)
+    reply, offer = guided_fallback(question, lang)
     return {"reply": reply, "offer": offer, "mode": "guided", "followUps": []}
 
 # ---------------------------------------------------------------- HTTP
@@ -524,11 +651,24 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+    def _gzip(self, payload):
+        """Gzip-compress a response body when the client accepts it and the
+        payload is big enough to be worth it (catalog JSON, site.js/css)."""
+        accept = self.headers.get("Accept-Encoding", "") or ""
+        if "gzip" in accept and len(payload) > 1024:
+            return gzip.compress(payload, 6)
+        return None
+
     def json(self, data, code=200):
         payload = json.dumps(data, ensure_ascii=False).encode()
+        gz = self._gzip(payload)
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        if gz is not None:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+            payload = gz
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
@@ -590,14 +730,41 @@ class Handler(BaseHTTPRequestHandler):
                 filename = PUBLIC / "index.html"
             if not filename.is_relative_to(PUBLIC) or not filename.is_file():
                 return self.json({"error": "الصفحة غير موجودة."}, 404)
+            mtime = filename.stat().st_mtime
+            last_mod = email.utils.formatdate(mtime, usegmt=True)
+            ims = self.headers.get("If-Modified-Since")
+            if ims:
+                try:
+                    if int(email.utils.parsedate_to_datetime(ims).timestamp()) >= int(mtime):
+                        self.send_response(304)
+                        self.send_header("Cache-Control", "public, max-age=300, must-revalidate")
+                        self.send_header("Last-Modified", last_mod)
+                        self.end_headers()
+                        return
+                except (TypeError, ValueError, OverflowError):
+                    pass
             data = filename.read_bytes()
-            self.send_response(200)
             mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            self.send_response(200)
             self.send_header("Content-Type", mime + ("; charset=utf-8" if mime.startswith("text/") else ""))
-            # Static assets are versioned by deploy, so browsers may cache
-            # them: photos a week, the app shell an hour.
-            cache = "public, max-age=604800" if path.startswith("/assets/") else "public, max-age=3600"
+            # Cache tiers: university photos never change under the same
+            # slug (a year, immutable); other assets a week (logo/hero can
+            # be replaced on redeploy); the app shell + HTML revalidate
+            # quickly so updates reach visitors.
+            if path.startswith("/assets/unis/"):
+                cache = "public, max-age=31536000, immutable"
+            elif path.startswith("/assets/"):
+                cache = "public, max-age=604800"
+            else:
+                cache = "public, max-age=300, must-revalidate"
             self.send_header("Cache-Control", cache)
+            self.send_header("Last-Modified", last_mod)
+            if mime.startswith("text/") or mime in ("application/javascript", "application/json", "image/svg+xml"):
+                gz = self._gzip(data)
+                if gz is not None:
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Vary", "Accept-Encoding")
+                    data = gz
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -621,7 +788,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise Invalid("المحادثة طويلة أو غير صالحة.")
             history = [{"role": item["role"], "content": field(item, "content", 4000)}
                        for item in history if isinstance(item, dict) and item.get("role") in ("user", "assistant")]
-            return self.json(assistant(question, history))
+            lang = body.get("lang") if isinstance(body.get("lang"), str) else "ar"
+            if lang not in ("ar", "en"):
+                lang = "ar"
+            return self.json(assistant(question, history, lang))
         if path == "/api/requests" and method == "POST":
             return self.create_request()
         tracking = re.fullmatch(r"/api/track/([\w-]{24})(/documents)?", path, re.ASCII)

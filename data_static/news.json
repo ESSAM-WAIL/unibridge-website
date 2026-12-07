@@ -9,7 +9,11 @@
       "photo": null,
       "summary": "اعمل متابعة للصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها — والفائز هياخد مراجعة كاملة لملف التقديم بتاعه مجانًا. الإعلان عن الفائز يوم 23 ديسمبر.",
       "tag": "يوني بريدج",
-      "title": "مسابقة يوني بريدج: مراجعة ملف تقديمك كاملة مجانًا"
+      "title": "مسابقة يوني بريدج: مراجعة ملف تقديمك كاملة مجانًا",
+      "titleEn": "UniBridge Contest: A Full Review of Your Application File — Free",
+      "summaryEn": "Follow the page, mention 3 friends, and write the name of the country you dream of studying in — the winner gets a full review of their application file for free. The winner will be announced on 23 December.",
+      "tagEn": "UniBridge",
+      "linkLabelEn": "Submit your request"
     },
     {
       "country": "italy",
@@ -22,7 +26,12 @@
       "tag": "إيطاليا · مواعيد",
       "title": "بيكوكا ميلانو: الجولة الأولى للماجستير بتقفل 22 ديسمبر",
       "deadline": "2026-12-22",
-      "deadlineLabel": "آخر موعد للتقديم"
+      "deadlineLabel": "آخر موعد للتقديم",
+      "titleEn": "Bicocca Milan: First Master's Call Closes 22 December",
+      "summaryEn": "The deadline to apply for a Master's at the University of Milano-Bicocca is 22 December 2026 at 11:59 PM Rome time. The practical safe deadline is 15 December, because applicants in the last 7 days cannot add or edit documents.",
+      "tagEn": "Italy · Deadlines",
+      "linkLabelEn": "Official application portal",
+      "deadlineLabelEn": "Application deadline"
     },
     {
       "country": "italy",
@@ -35,7 +44,12 @@
       "tag": "إيطاليا · معادلات",
       "title": "CIMEA بتوقف استقبال الطلبات الجديدة من 21 ديسمبر لـ 17 يناير",
       "deadline": "2026-12-21",
-      "deadlineLabel": "آخر موعد للتقديم قبل التوقف"
+      "deadlineLabel": "آخر موعد للتقديم قبل التوقف",
+      "titleEn": "CIMEA Stops Accepting New Requests from 21 December to 17 January",
+      "summaryEn": "If you need a Statement of Comparability or Verification for Italy, submit your request on the CIMEA platform before 21 December — after that, no new requests will be accepted until 17 January 2027.",
+      "tagEn": "Italy · Recognition",
+      "linkLabelEn": "CIMEA official website",
+      "deadlineLabelEn": "Last day to apply before the pause"
     },
     {
       "country": "turkey",
@@ -49,7 +63,12 @@
       "title": "المنحة التركية بتفتح 10 يناير 2027",
       "opens": "2027-01-10",
       "deadline": "2027-02-20",
-      "deadlineLabel": "آخر موعد للتقديم"
+      "deadlineLabel": "آخر موعد للتقديم",
+      "titleEn": "Türkiye Scholarships Open 10 January 2027",
+      "summaryEn": "Applications for Türkiye Scholarships open from 10 January to 20 February every year, covering Bachelor's, Master's and PhD with full funding.",
+      "tagEn": "Türkiye · Scholarships",
+      "linkLabelEn": "Scholarship official website",
+      "deadlineLabelEn": "Application deadline"
     },
     {
       "country": "italy",
@@ -63,7 +82,12 @@
       "title": "بوليتكنيكو ميلانو: الجولة التانية للماجستير من 12 يناير لـ 25 فبراير 2027",
       "opens": "2027-01-12",
       "deadline": "2027-02-25",
-      "deadlineLabel": "آخر موعد للجولة الثانية"
+      "deadlineLabel": "آخر موعد للجولة الثانية",
+      "titleEn": "Politecnico di Milano: Second Master's Call from 12 January to 25 February 2027",
+      "summaryEn": "The second-call application fee is €150; the €50 early-bird offer closed on 1 December. The second call is the last chance for a Master's for the 2027/2028 academic year.",
+      "tagEn": "Italy · Deadlines",
+      "linkLabelEn": "Universities in Italy",
+      "deadlineLabelEn": "Second-call deadline"
     },
     {
       "country": "italy",
@@ -76,7 +100,12 @@
       "tag": "إيطاليا · مواعيد",
       "title": "بادوفا: الجولة التانية مفتوحة لحد 1 مارس 2027",
       "deadline": "2027-03-01",
-      "deadlineLabel": "آخر موعد للتقديم"
+      "deadlineLabel": "آخر موعد للتقديم",
+      "titleEn": "Padova: Second Call Open Until 1 March 2027",
+      "summaryEn": "Applications to the University of Padua are open until 1 March 2027, with a €60 fee for up to two programmes. CEnT-S programmes pay a €55 test fee instead of the application fee.",
+      "tagEn": "Italy · Deadlines",
+      "linkLabelEn": "Universities in Italy",
+      "deadlineLabelEn": "Application deadline"
     },
     {
       "country": "italy",
@@ -87,7 +116,11 @@
       "photo": "sapienza",
       "summary": "الرقم الرسمي من الخارجية الإيطالية للعام الدراسي 2026/2027. والإثبات مش مجرد رصيد في البنك — القنصلية بتطلب شهادة بنكية وإثبات دخل (للطالب أو قريب حتى الدرجة الرابعة) وكشف حساب يوضح آخر 3 مرتبات.",
       "tag": "إيطاليا · تأشيرة",
-      "title": "إثبات القدرة المالية للدراسة في إيطاليا: 10,179.85 يورو للسنة"
+      "title": "إثبات القدرة المالية للدراسة في إيطاليا: 10,179.85 يورو للسنة",
+      "titleEn": "Financial Proof for Studying in Italy: €10,179.85 per Year",
+      "summaryEn": "The official figure from the Italian Ministry of Foreign Affairs for the 2026/2027 academic year. And the proof is not just a bank balance — the consulate asks for a bank certificate and proof of income (for the student or a relative up to the fourth degree) and a statement showing the last 3 salaries.",
+      "tagEn": "Italy · Visa",
+      "linkLabelEn": "Official source — Universitaly"
     },
     {
       "country": "germany",
@@ -100,7 +133,12 @@
       "tag": "ألمانيا · مواعيد",
       "title": "ألمانيا: آخر موعد لفصل الصيف 15 يناير",
       "deadline": "2027-01-15",
-      "deadlineLabel": "آخر موعد لفصل الصيف"
+      "deadlineLabel": "آخر موعد لفصل الصيف",
+      "titleEn": "Germany: Summer Semester Deadline Is 15 January",
+      "summaryEn": "For programmes starting in April, the application deadline is 15 January. For the winter semester (starting in October) the deadline is 15 July for most programmes.",
+      "tagEn": "Germany · Deadlines",
+      "linkLabelEn": "Universities in Germany",
+      "deadlineLabelEn": "Summer semester deadline"
     },
     {
       "country": "romania",
@@ -111,7 +149,11 @@
       "photo": "targu-mures",
       "summary": "منحة وزارة الخارجية الرومانية عبر منصة Study in Romania بتفتح عادة من يناير لـ مارس كل سنة للبكالوريوس والماجستير والدكتوراه. والسنة التحضيرية للغة الرومانية قبولاتها حتى سبتمبر.",
       "tag": "رومانيا · منح",
-      "title": "منحة الحكومة الرومانية: التقديم بيفتح في يناير"
+      "title": "منحة الحكومة الرومانية: التقديم بيفتح في يناير",
+      "titleEn": "Romanian Government Scholarship: Applications Open in January",
+      "summaryEn": "The Romanian Ministry of Foreign Affairs scholarship via the Study in Romania platform usually opens from January to March every year for Bachelor's, Master's and PhD. Admissions to the Romanian-language preparatory year run until September.",
+      "tagEn": "Romania · Scholarships",
+      "linkLabelEn": "Universities in Romania"
     },
     {
       "country": "russia",
@@ -122,7 +164,11 @@
       "photo": "siberian-med",
       "summary": "التقديم على الكوتا الحكومية الروسية (المنحة) بيكون عبر منصة Education in Russia، عادة من نوفمبر ليناير/فبراير، وبيشمل سنة تحضيرية للغة الروسية.",
       "tag": "روسيا · منح",
-      "title": "منحة الحكومة الروسية: التقديم مفتوح لحد يناير/فبراير"
+      "title": "منحة الحكومة الروسية: التقديم مفتوح لحد يناير/فبراير",
+      "titleEn": "Russian Government Scholarship: Applications Open Until January/February",
+      "summaryEn": "Applications for the Russian government quota (scholarship) go through the Education in Russia platform, usually from November to January/February, and include a preparatory year for the Russian language.",
+      "tagEn": "Russia · Scholarships",
+      "linkLabelEn": "Universities in Russia"
     }
   ],
   "updatedAt": "2026-12-07"
