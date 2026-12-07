@@ -569,6 +569,12 @@ class Handler(BaseHTTPRequestHandler):
         if not path.startswith("/api/"):
             if method != "GET":
                 return self.json({"error": "طلب غير مدعوم."}, 405)
+            if path.startswith("/s/"):
+                # /s/site.js and /s/site.css are the same files as /site.js
+                # and /site.css; the /s/ prefix exists so PythonAnywhere can
+                # serve them as static files, and the app answers them too
+                # as a fallback if that mapping is ever missing.
+                path = "/" + path[3:]
             filename = (PUBLIC / path.lstrip("/")).resolve()
             if path in ("/", "/assistant", "/services", "/track", "/admin", "/request", "/universities"):
                 filename = PUBLIC / "index.html"

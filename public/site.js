@@ -174,11 +174,13 @@ async function universities(version) {
     <label><input type="checkbox" id="f-prep"> فيها سنة تحضيرية</label>
   </div><p id="f-count" class="small muted"></p></div>
   <div id="uni-results" class="grid three"></div>
+  <div class="center"><button id="more-unis" class="button ghost">عرض المزيد</button></div>
   <div class="section-title world-title"><h2>دول العالم خارج الكتالوج</h2><p class="muted">المساعد عنده معلومات موثقة عن الدراسة والتوثيقات والمعادلات والترجمة المعتمدة لدول تانية كتير — اسأله عن أي دولة.</p></div>
   <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(w.name)}</h3><p class="small muted">دراسة · توثيقات · معادلات · ترجمة معتمدة</p><a class="button ghost" href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل الدراسة في ' + w.name)}">اسأل المساعد عن ${esc(w.name)}</a></article>`).join('')}</div>
   </section>`;
   const flat = countries.flatMap(c => (c.universities || []).map(u => ({ country: c, uni: u })));
   const els = id => document.querySelector(id);
+  let shown = 24; // first page only: 60 photos at once is what made the page crawl
   function update() {
     const q = norm(els('#f-q').value);
     const major = els('#f-major').value;
@@ -195,11 +197,14 @@ async function universities(version) {
       return true;
     });
     els('#f-count').textContent = `ظهر ${results.length} جامعة من أصل ${flat.length}.`;
-    els('#uni-results').innerHTML = results.slice(0, 60).map(({ country: c, uni: u }) => uniCard(c, u)).join('') ||
+    els('#uni-results').innerHTML = results.slice(0, shown).map(({ country: c, uni: u }) => uniCard(c, u)).join('') ||
       '<p class="muted">لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.</p>';
+    const more = els('#more-unis');
+    if (more) more.style.display = results.length > shown ? '' : 'none';
   }
   ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-nolang', '#f-prep']
-    .forEach(id => els(id).addEventListener('input', update));
+    .forEach(id => els(id).addEventListener('input', () => { shown = 24; update(); }));
+  els('#more-unis').addEventListener('click', () => { shown += 24; update(); });
   update();
 }
 function countryDetail(c, catalog) {

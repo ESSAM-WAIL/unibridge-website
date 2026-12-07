@@ -139,3 +139,5 @@ input,textarea,select{min-width:0;width:100%;padding:9px 10px;border:1px solid #
 .button.danger{color:#8c1d18;border-color:#d8a49e}
 .button.danger:hover{background:#f7e4db}
 @media(max-width:700px){.uni-hero{grid-template-columns:1fr}.service-extra{grid-template-columns:1fr}.inline-edit input{width:84px}}
+
+.center{text-align:center;margin:18px 0 8px}
