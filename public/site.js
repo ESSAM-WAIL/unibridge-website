@@ -1,10 +1,328 @@
+/* ============================================================================
+   UniBridge — الواجهة الأمامية (SPA)
+   ----------------------------------------------------------------------------
+   الأقسام بالترتيب:
+     0 — اللغة والسمة (الترجمة عربي/إنجليزي والوضع المظلم/الفاتح)
+     1 — الأساسيات: الحالة والأدوات وتحميل البيانات
+     2 — مكوّنات مشتركة: أدوات نص وصور وبطاقات وأقسام
+     3 — الرئيسية
+     4 — الجامعات: القائمة والتفاصيل
+     5 — المنح: الكتالوج والتفاصيل والمواعيد ومساحتي
+     6 — الموجز
+     7 — الخدمات والأسعار
+     8 — المساعد الشخصي
+     9 — طلب الخدمة
+    10 — متابعة الطلب
+    11 — لوحة الفريق
+    12 — الموجّه
+   المسارات (نفسها في server.py): / و/universities و/scholarships و/closing-soon
+   و/my-space و/news و/services و/assistant و/request و/track و/admin.
+   ============================================================================ */
+
+/* ================= 0 — اللغة والسمة ================= */
+const LANG_KEY = 'ub-lang';
+const THEME_KEY = 'ub-theme';
+function currentLang() { try { return localStorage.getItem(LANG_KEY) || 'ar'; } catch { return 'ar'; } }
+function currentTheme() { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } }
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage unavailable */ }
+  const btn = document.querySelector('#theme-toggle');
+  if (btn) {
+    btn.setAttribute('aria-label', theme === 'dark' ? t('header.themeLight') : t('header.themeDark'));
+    const label = btn.querySelector('.theme-label');
+    if (label) label.textContent = theme === 'dark' ? t('header.themeLight') : t('header.themeDark');
+    const moon = btn.querySelector('.icon-moon'), sun = btn.querySelector('.icon-sun');
+    if (moon) moon.hidden = theme === 'dark';
+    if (sun) sun.hidden = theme !== 'dark';
+  }
+}
+function setLang(lang) {
+  try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage unavailable */ }
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  location.reload();
+}
+/* English names for countries, keyed by the stored country id.
+   Proper names (universities, scholarships, news, majors) have no stored
+   English version, so they are shown in Arabic as-is. */
+const COUNTRY_EN = { egypt: 'Egypt', italy: 'Italy', germany: 'Germany', turkey: 'Turkey', russia: 'Russia', belarus: 'Belarus', spain: 'Spain', france: 'France', china: 'China', malaysia: 'Malaysia', canada: 'Canada', uk: 'United Kingdom', usa: 'United States', hungary: 'Hungary', poland: 'Poland', romania: 'Romania', albania: 'Albania', eu: 'Europe (Schengen)', unibridge: 'UniBridge' };
+const LEVEL_EN = { 'بكالوريوس': "Bachelor's", 'ماجستير': "Master's", 'دكتوراه': 'PhD' };
+const KIND_EN = { 'حكومية': 'Public', 'خاصة': 'Private' };
+const STUDY_LANG_EN = { 'الإنجليزية': 'English', 'الإيطالية': 'Italian', 'الألمانية': 'German', 'الروسية': 'Russian', 'التركية': 'Turkish', 'الفرنسية': 'French', 'الرومانية': 'Romanian', 'العربية': 'Arabic', 'الصينية': 'Chinese', 'الإسبانية': 'Spanish', 'البولندية': 'Polish', 'المجرية': 'Hungarian', 'الألبانية': 'Albanian' };
+const COUNTRY_AR = { egypt: 'مصر', italy: 'إيطاليا', germany: 'ألمانيا', turkey: 'تركيا', russia: 'روسيا', belarus: 'بيلاروسيا', spain: 'إسبانيا', france: 'فرنسا', china: 'الصين', malaysia: 'ماليزيا', canada: 'كندا', uk: 'المملكة المتحدة', usa: 'الولايات المتحدة', hungary: 'المجر', poland: 'بولندا', romania: 'رومانيا', albania: 'ألبانيا', eu: 'أوروبا (شنغن)', unibridge: 'يوني بريدج' };
+function countryName(c) {
+  const id = typeof c === 'string' ? c : (c && c.id);
+  const name = typeof c === 'string' ? (COUNTRY_AR[c] || c) : (c && c.name);
+  return currentLang() === 'en' ? (COUNTRY_EN[id] || name || '') : (name || '');
+}
+function levelName(l) { return currentLang() === 'en' ? (LEVEL_EN[l] || l) : l; }
+function kindName(k) { return currentLang() === 'en' ? (KIND_EN[k] || k) : k; }
+function studyLangName(l) { return currentLang() === 'en' ? (STUDY_LANG_EN[l] || l) : l; }
+function daysLabel(n) {
+  if (n === 0) return t('common.today');
+  if (n === 1) return t('common.tomorrow');
+  return n + ' ' + t('common.days');
+}
+const I18N = {
+ar: {
+'header.themeDark': 'الوضع المظلم', 'header.themeLight': 'الوضع الفاتح',
+'nav.home': 'الرئيسية', 'nav.universities': 'الجامعات', 'nav.scholarships': 'المنح', 'nav.news': 'الموجز', 'nav.services': 'الخدمات والأسعار', 'nav.assistant': 'المساعد', 'nav.myspace': 'مساحتي', 'nav.closing': 'تقترب مواعيدها', 'nav.track': 'تتبع طلبك', 'nav.cta': 'قدّم الآن',
+'footer.tagline': 'استشارات تعليمية للجامعات المحلية والدولية — استشارة، تقديم، تأشيرة وسكن.', 'footer.explore': 'استكشف', 'footer.mytools': 'أدواتي', 'footer.follow': 'تابع يوني بريدج', 'footer.team': 'دخول فريق يوني بريدج',
+'common.back': 'رجوع', 'common.details': 'التفاصيل', 'common.askAssistant': 'اسأل المساعد', 'common.free': 'مجانًا', 'common.from': 'يبدأ من', 'common.perQuote': 'حسب عرض السعر', 'common.today': 'النهاردة', 'common.tomorrow': 'بكرة', 'common.apiError': 'حدث خطأ.', 'common.loadError': 'تعذر تحميل الصفحة.', 'common.days': 'يوم',
+'home.heroTitle1': 'ادرس في', 'home.heroTitle2': 'الخارج',
+'home.heroSub': 'نرشدك لأفضل الجامعات حول العالم — استشارة، تقديم، تأشيرة وسكن. كتالوج {c} دولة و{u} جامعة ببيانات موثقة.',
+'home.searchPh': 'ابحث عن جامعة، دولة، أو تخصص...', 'home.searchBtn': 'بحث',
+
+'home.ctaAssistant': 'ابدأ مع المساعد الذكي ✦', 'home.ctaExplore': 'استكشف الجامعات',
+'home.newsTitle': 'الموجز — آخر أخبار الدراسة', 'home.newsSub': 'مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.', 'home.allNews': 'كل الأخبار',
+'home.featuredTitle': 'جامعات مميزة', 'home.featuredSub': 'جامعة من كل دولة — اضغط على أي بطاقة لعرض التفاصيل.', 'home.allUnis': 'كل الجامعات والدول',
+'home.schTitle': 'المنح الدراسية', 'home.schSub': 'منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.', 'home.allSch': 'كل المنح والبحث المتقدم',
+'home.offersTitle': 'عروض يوني بريدج', 'home.offersSub': 'عروض لفترة محدودة — لحقها قبل ما تخلص.',
+'home.offerContestBadge': 'مسابقة · الفائز 23 ديسمبر', 'home.offerContestTitle': 'مراجعة ملف تقديمك كاملة مجانًا', 'home.offerContestBody': 'تابع الصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها.', 'home.offerContestCta': 'شارك في المسابقة',
+'home.offerConsultBadge': 'استشارة · 50 جنيه بس', 'home.offerConsultTitle': 'استشارة دراسة بالخارج', 'home.offerConsultBody': 'اسأل عن أي دولة أو جامعة، واعرف شروطها وتكاليفها ومواعيدها.', 'home.offerConsultCta': 'احجز استشارتك',
+'home.svcTitle': 'خدماتنا وأسعارنا', 'home.svcSub': 'أسعار واضحة من أول يوم — بدون مفاجآت.', 'home.allSvc': 'كل الخدمات والأسعار', 'home.askFree': 'اسأل المساعد مجانًا',
+'home.statCountriesLine': '<b>{n}</b> دولة', 'home.statUnisLine': '<b>{n}</b> جامعة', 'home.statConsultLine': '<b>{price}</b> تبدأ الاستشارة',
+'home.urgencyToday': 'آخر يوم النهاردة', 'home.urgencyDays': 'باقي {n} يوم', 'home.allDeadlines': 'شوف كل المواعيد القريبة',
+'home.howTitle': 'كيف تعمل المنح مع يوني بريدج',
+'home.how1t': 'تصفح وقارن', 'home.how1b': 'شوف المنح حسب الدولة والدرجة والتمويل، وقارن بين منحتين جنبًا إلى جنب.',
+'home.how2t': 'تحقق من الأهلية والموعد', 'home.how2b': 'اقرأ التغطية والموعد من الصفحة الرسمية، واحفظ المنحة في "مساحتي" وتابع العد التنازلي.',
+'home.how3t': 'قدّم بمساعدة الفريق', 'home.how3b': 'جهّز أوراقك وخطاب الدافع، وقدّم عبر البوابة الرسمية — أو اطلب مراجعة ملفك من الفريق.',
+'home.faqTitle': 'أسئلة شائعة عن المنح',
+'faq.q1': 'يعني إيه "تمويل كامل"؟', 'faq.a1': 'يعني المنحة بتغطي المصاريف الدراسية والمعيشة والسفر — حسب ما هو مكتوب في "التغطية" لكل منحة. التغطية بتختلف من منحة للتانية، فاقرأها كويس قبل ما تقدم.',
+'faq.q2': 'التقديم على المنح دي بيكلف حاجة؟', 'faq.a2': 'التقديم على المنح الحكومية نفسها مجاني عادة، لكن ممكن الجامعة نفسها تطلب رسوم تقديم خاصة بيها. التفاصيل والرسوم بتتأكد من الصفحة الرسمية لكل منحة قبل التقديم.',
+'faq.q3': 'لازم IELTS عشان أقدم؟', 'faq.a3': 'حسب البرنامج والجامعة. بعض المنح بتقبل شهادة إثبات دراسة بالإنجليزية (MOI) أو سنة تحضيرية للغة — زي المنحة الروسية اللي بتشمل سنة تحضيرية للغة الروسية — وبعضها بيطلب IELTS أو TOEFL. التفاصيل على الصفحة الرسمية لكل منحة، والفريق يقدر يراجع معاك البدائل.',
+'faq.q4': 'أقدر أقدم على أكتر من منحة في نفس الوقت؟', 'faq.a4': 'أيوه، ومستحسن — بس كل منحة ليها موعدها وشروطها، فاحفظ المنح اللي عجباك في "مساحتي" وتابع "مواعيدي" عشان ميفوتكش موعد.',
+'faq.q5': 'يوني بريدج بيساعد في إيه؟', 'faq.a5': 'مراجعة الملف كامل (500 جنيه)، الترجمة المعتمدة، تجهيز خطاب الدافع، والمتابعة معاك لحد التقديم. والاستشارة الأولى بـ 50 جنيه بس.',
+'uni.title': 'الجامعات والوجهات', 'uni.sub': 'ابحث بالدولة أو التخصص أو لغة الدراسة، وافتح صفحة أي جامعة لعرض شروطها وفترات تقديمها.',
+'uni.f.q': 'بحث بالاسم أو المدينة', 'uni.f.qPh': 'مثال: سابينزا، ميلانو…', 'uni.f.country': 'الدولة', 'uni.f.allCountries': 'كل الدول', 'uni.f.major': 'التخصص', 'uni.f.allMajors': 'كل التخصصات', 'uni.f.scope': 'نوع الوجهة', 'uni.f.allScopes': 'الكل', 'uni.f.local': 'محلية', 'uni.f.intl': 'دولية', 'uni.f.lang': 'لغة الدراسة', 'uni.f.allLang': 'الكل', 'uni.f.kind': 'نوع الجامعة', 'uni.f.public': 'حكومية', 'uni.f.private': 'خاصة', 'uni.f.stage': 'المرحلة', 'uni.f.allStages': 'الكل', 'uni.f.nolang': 'قبول من غير شهادة لغة / بـ MOI', 'uni.f.prep': 'فيها سنة تحضيرية',
+'uni.count': 'ظهر {n} جامعة من أصل {t}.', 'uni.more': 'عرض المزيد', 'uni.noResults': 'لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.',
+'uni.worldTitle': 'دول العالم خارج الكتالوج', 'uni.worldSub': 'المساعد عنده معلومات موثقة عن الدراسة والتوثيقات والمعادلات والترجمة المعتمدة لدول تانية كتير — اسأله عن أي دولة.',
+'uni.askAbout': 'اسأل المساعد عن {name}', 'uni.tuition': 'الرسوم الدراسية:', 'uni.studyLang': 'لغة الدراسة:', 'uni.details': 'تفاصيل الجامعة', 'uni.apply': 'قدّم من خلالنا',
+'uni.unisCount': '{n} جامعة', 'uni.localDest': 'وجهة محلية', 'uni.intlDest': 'وجهة دولية', 'uni.majorsCount': '{n} تخصصًا', 'uni.detailsAndUnis': 'التفاصيل والجامعات',
+'uni.askStudy': 'عايز أعرف تفاصيل الدراسة في {name}', 'uni.worldTags': 'دراسة · توثيقات · معادلات · ترجمة معتمدة',
+'cd.back': 'كل الجامعات والدول', 'cd.title': 'الدراسة في {name}', 'cd.meta': '{dest} · {n} جامعة في الكتالوج · آخر تحديث للبيانات: {date}',
+'cd.advantages': 'أهم المزايا', 'cd.langRule': 'لغة الدراسة وقواعد اللغة', 'cd.noLang': 'القبول من غير شهادة لغة', 'cd.prep': 'السنة التحضيرية', 'cd.periods': 'فترات التقديم', 'cd.prepDocs': 'أوراق تجهيز الملف', 'cd.stageDocs': 'أوراق {stage}', 'cd.visaDocs': 'أوراق التأشيرة والإقامة', 'cd.auth': 'التوثيقات', 'cd.equiv': 'المعادلات ({body})', 'cd.translation': 'الترجمة المعتمدة', 'cd.foreign': 'متطلبات الطلاب الوافدين', 'cd.foreignReq': 'الشروط', 'cd.foreignDocs': 'الأوراق', 'cd.notes': 'ملاحظات مهمة', 'cd.sources': 'المصادر الرسمية', 'cd.unisOf': 'جامعات {name}',
+'ud.back': 'الرجوع إلى {name}', 'ud.tuition': 'الرسوم الدراسية:', 'ud.appFee': 'رسوم التقديم:', 'ud.studyLang': 'لغة الدراسة:', 'ud.moi': 'إفادة MOI:', 'ud.moiYes': 'مقبولة غالبًا', 'ud.moiNo': 'غير كافية غالبًا — شهادة لغة رسمية مطلوبة', 'ud.apply': 'قدّم من خلالنا', 'ud.ask': 'اسأل المساعد عنها', 'ud.askQ': 'عايز أعرف تفاصيل {name}', 'ud.majors': 'التخصصات المتاحة', 'ud.stages': 'المراحل', 'ud.requirements': 'المطلوب للتقديم', 'ud.progWindows': 'فترات تقديم البرامج', 'ud.countryWindows': 'فترات تقديم الدولة', 'ud.langRule': 'قاعدة اللغة في الدولة',
+'sch.heroBadge': 'منح حكومية موثقة · من مصادر رسمية', 'sch.heroTitle': 'المنح <span class="gold-text">الدراسية</span>', 'sch.fundingFull': 'تمويل كامل', 'sch.fundingPartial': 'دعم جزئي',
+'sch.heroSub': 'منح بتمويل كامل وجزئي للبكالوريوس والماجستير والدكتوراه — قارن التغطية والمواعيد، واحفظ اللي يعجبك وتابع العد التنازلي.',
+'sch.statSch': 'منحة موثقة', 'sch.statFull': 'ممولة بالكامل', 'sch.statCountries': 'دولة',
+'sch.mySpaceCta': 'مساحتي — المنح المحفوظة', 'sch.tilesTitle': 'تصفح حسب الفئة',
+'sch.searchPh': 'مثال: تركيا، ماجستير، إيراسموس…', 'sch.f.search': 'ابحث في المنح', 'sch.f.country': 'الدولة', 'sch.f.allCountries': 'كل الدول', 'sch.f.level': 'الدرجة', 'sch.f.allLevels': 'كل الدرجات', 'sch.f.funding': 'التمويل', 'sch.f.allFunding': 'الكل', 'sch.f.full': 'ممولة بالكامل', 'sch.f.partial': 'دعم جزئي', 'sch.f.deadline': 'الموعد', 'sch.f.allDeadlines': 'كل المواعيد', 'sch.f.d7': 'بتقفل خلال 7 أيام', 'sch.f.d30': 'بتقفل خلال 30 يوم', 'sch.f.open': 'تفتح قريبًا', 'sch.f.sort': 'الترتيب', 'sch.f.sortDeadline': 'الأقرب موعدًا', 'sch.f.sortLatest': 'الأحدث (حسب فتح التقديم)', 'sch.f.sortName': 'الاسم',
+'sch.q.all': 'الكل', 'sch.q.full': 'ممولة بالكامل', 'sch.q.d7': 'بتقفل خلال 7 أيام', 'sch.q.d30': 'بتقفل خلال 30 يوم', 'sch.q.noielts': 'بدون IELTS / بسنة تحضيرية',
+'sch.count': 'ظهر {n} منحة من أصل {t}.', 'sch.noResults': 'لا توجد منح مطابقة — جرّب تخفيف الفلاتر.',
+'sch.compareGo': 'قارن المنحتين', 'sch.compareClear': 'مسح الاختيار', 'sch.comparePickOne': 'اختار منحة كمان للمقارنة', 'sch.compareReady': 'منحتين جاهزين للمقارنة', 'sch.compareTitle': 'مقارنة بين المنحتين', 'sch.compareOnly2': 'اختار منحتين بس للمقارنة.', 'sch.compareCols.funding': 'التمويل', 'sch.compareCols.country': 'الدولة', 'sch.compareCols.level': 'الدرجة', 'sch.compareCols.coverage': 'التغطية', 'sch.compareCols.deadline': 'الموعد', 'sch.compareCols.status': 'الحالة', 'sch.detailsOf': 'تفاصيل {title}',
+'sch.coverage': 'التغطية:', 'sch.details': 'التفاصيل', 'sch.save': 'حفظ في مساحتي', 'sch.saved': 'محفوظة ✓', 'sch.shareWa': 'مشاركة واتساب', 'sch.compare': 'قارن',
+'sch.status.seasonal': 'موعد موسمي', 'sch.status.closed': 'انتهى الموعد', 'sch.status.today': 'آخر يوم للتقديم', 'sch.status.passed': 'انتهى موعد التقديم — تابع الجولة الجاية', 'sch.status.seasonalWord': 'الموعد موسمي',
+'sch.countdown': '{label} · آخر موعد {date}', 'sch.remaining': 'متبقية',
+'sch.detail.back': 'كل المنح', 'sch.detail.applyOfficial': 'قدّم عبر الصفحة الرسمية', 'sch.detail.infoCard': 'بطاقة المعلومات', 'sch.detail.funding': 'التمويل', 'sch.detail.country': 'الدولة', 'sch.detail.level': 'الدرجة', 'sch.detail.deadline': 'الموعد', 'sch.detail.status': 'الحالة', 'sch.detail.verifiedAt': 'تاريخ التحقق', 'sch.detail.source': 'المصدر الرسمي', 'sch.detail.officialSite': 'الموقع الرسمي', 'sch.detail.share': 'المشاركة', 'sch.detail.shareSub': 'ابعت المنحة دي لصحابك، أو أشّر لصديق ممكن تناسبه.', 'sch.detail.tag': 'أشّر لصديق', 'sch.detail.tagNote': 'زر "أشّر لصديق" بيفتح واتساب برسالة جاهزة فيها رابط المنحة.', 'sch.detail.saveCompare': 'حفظ ومقارنة', 'sch.detail.saveCompareSub': 'احفظها في "مساحتي" وتابع موعدها، أو قارنها بمنحة تانية.', 'sch.detail.compareThis': 'قارن هذه المنحة', 'sch.detail.compareFromPage': 'قارن من صفحة المنح', 'sch.detail.about': 'نبذة عن المنحة', 'sch.detail.benefits': 'المزايا', 'sch.detail.eligibility': 'شروط الأهلية', 'sch.detail.eligFor': 'متاحة لدرجة {level}', 'sch.detail.eligNote': 'الشروط التفصيلية (المعدل، اللغة، الأوراق) بتختلف حسب البرنامج — راجع الصفحة الرسمية قبل التقديم، أو اسأل الفريق.', 'sch.detail.steps': 'خطوات التقديم', 'sch.detail.step1': 'راجع الشروط والموعد على الصفحة الرسمية', 'sch.detail.step2': 'جهّز أوراقك: شهادات مترجمة ومعتمدة + خطاب دافع', 'sch.detail.step3': 'قدّم عبر البوابة الرسمية قبل الموعد', 'sch.detail.step4': 'تابع النتيجة، واطلب مساعدة الفريق في أي خطوة', 'sch.detail.helpCta': 'اطلب مساعدة الفريق · استشارة 50 جنيه', 'sch.detail.qaTitle': 'أسئلة وأجوبة عن المنحة دي', 'sch.detail.qaSub': 'إجابات من البيانات الموثقة — والفريق بيأكد أي إجابة قبل ما تعتمد عليها.', 'sch.detail.qaFunding': 'إيه التمويل اللي بتغطيه المنحة دي؟', 'sch.detail.qaFundingA': 'التغطية موضحة في بطاقة المعلومات — راجع الصفحة الرسمية للتفاصيل الكاملة.', 'sch.detail.qaWhen': 'إمتى أقدم؟', 'sch.detail.qaWhenA1': 'الموعد: {window}.', 'sch.detail.qaWhenA2': ' آخر موعد موثق: {date} ({countdown}).', 'sch.detail.qaWhenA3': ' الموعد الدقيق بيتأكد من الصفحة الرسمية.', 'sch.detail.qaWhenB': 'الموعد بيتأكد من الصفحة الرسمية للمنحة.', 'sch.detail.qaLevels': 'إيه الدرجات المتاحة؟', 'sch.detail.qaLevelsA': 'المنحة دي متاحة لدرجة: {levels}.', 'sch.detail.qaHow': 'أقدم إزاي؟', 'sch.detail.qaHowA': 'التقديم بيكون عبر البوابة الرسمية من زر "قدّم عبر الصفحة الرسمية" — ولو محتاج مساعدة في تجهيز الملف أو خطاب الدافع، اطلب مراجعة ملفك من فريق يوني بريدج.', 'sch.detail.moreQ': 'عندك سؤال تاني عن المنحة دي؟', 'sch.detail.moreQB': 'اسأل المساعد — هيجاوبك من المعرفة المخزنة، والفريق بيأكد الإجابة.', 'sch.detail.askAbout': 'اسأل المساعد عن المنحة دي', 'sch.detail.askQ': 'عايز أعرف تفاصيل منحة {title}', 'sch.detail.similar': 'فرص مشابهة',
+'sch.guidesTitle': 'أدلة حسب مرحلة الرحلة', 'sch.guidesSub': 'ابحث ← جهّز ← قدّم ← سافر — خطوة بخطوة.',
+'sch.guide1t': 'خطاب الدافع (Motivation Letter)', 'sch.guide2t': 'خطابات التوصية', 'sch.guide3t': 'كيف تتحقق من مصداقية المنحة', 'sch.guide4t': 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)',
+'sch.alertsTitle': 'التنبيهات والنشرة الأسبوعية', 'sch.alertsSub': 'ميفوتكش أي موعد تقديم.',
+'sch.alertTg': 'قناة تيليجرام', 'sch.alertTgB': 'أهم مواعيد المنح والأخبار أول بأول على قناة يوني بريدج.', 'sch.alertTgC': 'تابع القناة',
+'sch.alertWa': 'واتساب يوني بريدج', 'sch.alertWaB': 'اسأل عن أي منحة أو موعد — الفريق بيرد عليك على واتساب.', 'sch.alertWaC': 'كلمنا واتساب · 01067389849',
+'sch.alertNews': 'النشرة الأسبوعية', 'sch.alertNewsB': 'بنجهز نشرة أسبوعية بأهم مواعيد المنح — تابع قناة تيليجرام عشان توصلك أول ما تبدأ.', 'sch.alertNewsC': 'شوف المواعيد القريبة',
+'sch.closingTitle': 'تقترب مواعيدها', 'sch.closingSub': 'كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.',
+'sch.closingEmpty': 'لا توجد مواعيد موثقة قريبة حاليًا.', 'sch.seasonalTitle': 'مواعيد موسمية (عادة — بدون تاريخ محدد)', 'sch.seasonalSub': 'المنح دي مواعيدها موسمية تقريبية من المصادر الرسمية — الموعد الدقيق بيتأكد من الصفحة الرسمية قبل التقديم.',
+'sch.myTitle': 'مساحتي', 'sch.mySub': 'المنح اللي حفظتها، وحالة كل طلب، ومواعيدك النهائية — محفوظة على جهازك بس، من غير حساب أو تسجيل دخول.',
+'sch.myDeadlines': 'مواعيدي', 'sch.myDeadlinesSub': 'مواعيد المنح المحفوظة — مع تذكير قبل 7 أيام، وزر لإضافة الموعد لتقويمك.',
+'sch.myNoDeadlines': 'لسه مفيش مواعيد محفوظة — احفظ منحة ليها موعد موثق من صفحة المنح.',
+'sch.mySaved': 'المنح المحفوظة ({n})', 'sch.myEmpty': 'لسه محفظتش أي منحة. تصفح <a href="/scholarships">صفحة المنح</a> ودوس "حفظ في مساحتي" على أي منحة تعجبك.',
+'sch.myLastDate': 'آخر موعد {date}', 'sch.myReqStatus': 'الحالة:', 'sch.myStatus.saved': 'محفوظة', 'sch.myStatus.applying': 'جارٍ التقديم', 'sch.myStatus.submitted': 'مُقدَّمة',
+'sch.myAddICS': 'إضافة إلى التقويم (.ics)', 'sch.myNote': 'ملاحظات خاصة', 'sch.myNotePh': 'اكتب ملاحظاتك عن المنحة دي…', 'sch.myRemove': 'إزالة من مساحتي',
+'sch.urgent': '⏰ تذكير: {items} — قدّم دلوقتي قبل ما الموعد يفوت!', 'sch.urgentItem': '{title} (باقي {days} {word})',
+'sch.shareText': 'منحة {title} — {country} · {funding} · {window}. التفاصيل: {url}', 'sch.tagText': 'شوف المنحة دي من يوني بريدج: {title} — {url}\nإيه رأيك؟ عايز أقدم عليها.',
+'sch.deadlineICS': 'آخر موعد للتقديم — {title}', 'sch.deadlineICSDesc': 'منحة {title} — يوني بريدج — {url}',
+'news.title': 'الموجز — آخر الأخبار', 'news.sub': 'مواعيد التقديم والمنح والتأشيرات للدراسة بالخارج — من مصادر رسمية، ومحدّثة باستمرار.', 'news.empty': 'لا توجد أخبار حاليًا.', 'news.rest': 'باقي الدول', 'news.readMore': 'اقرأ المزيد',
+'svc.title': 'الخدمات والأسعار', 'svc.sub': 'رسوم يوني بريدج بالجنيه المصري. رسوم الجامعات والسفارات منفصلة وتُراجع مع الفريق قبل أي خطوة.',
+'svc.assistantT': 'المساعد الذكي واستكشاف الجامعات', 'svc.assistantB': 'اسأل عن أي دولة أو جامعة — فوري ومجاني.', 'svc.assistantC': 'ابدأ الآن',
+'svc.reqCta': 'اطلب الخدمة', 'svc.quoteCta': 'اطلب عرض سعر',
+'svc.trTitle': 'أسعار الترجمة المعتمدة (للصفحة)', 'svc.trLang': 'اللغة', 'svc.trPrice': 'سعر الصفحة',
+'svc.shipNote': 'الشحن ثابت {price} لأي مكان. تقدر تجمع أكتر من خدمة في طلب واحد من صفحة طلب الخدمة، والإجمالي بيتحسب تلقائيًا.',
+'svc.authTitle': 'التوثيقات حسب الدولة', 'svc.consTitle': 'مواعيد القنصليات ومراكز التأشيرات', 'svc.consCta': 'اطلب حجز موعد',
+'asst.freeChat': 'المحادثة مجانية', 'asst.title': 'مساعدك الشخصي', 'asst.ph': 'اكتب سؤالك هنا…', 'asst.send': 'إرسال ←', 'asst.continue': 'نكمل مجانًا', 'asst.continueQ': 'نكمل مجانًا. إيه الخطوة العملية الجاية؟', 'asst.consult': 'احجز استشارة', 'asst.guided': 'وضع الإرشاد المحلي مفعّل.', 'asst.sendError': 'تعذر إرسال الرسالة. جرب مرة تانية.',
+'asst.mood.listening': 'بيسمعك', 'asst.mood.typing': 'بيكتب على اللابتوب…', 'asst.mood.comparing': 'بيقارن الاختيارات…', 'asst.mood.ready': 'الرد جاهز',
+'asst.greeting': 'أهلًا بيك! قولّي حابب تدرس إيه، في مصر أو الخارج، أو اسألني عن أي دولة في العالم: الدراسة والتوثيقات والمعادلات والترجمة المعتمدة.',
+'asst.sug1': 'إيه أوراق التقديم على إيطاليا؟', 'asst.sug2': 'عايز أعرف تفاصيل الدراسة في الأردن', 'asst.sug3': 'إيه أسعار خدمات يوني بريدج والترجمة؟', 'asst.sug4': 'إيه الدول اللي بتقبل من غير شهادة لغة؟',
+'asst.writeMsg': 'اكتب رسالتك', 'asst.chatLog': 'المحادثة', 'asst.avatarAlt': 'مساعد يوني بريدج أمام اللابتوب', 'asst.askQ': 'عايز أعرف تفاصيل الدراسة وشروط القبول في {name}',
+'req.title': 'طلب خدمة', 'req.sub': 'اختار خدمة أو أكتر، وسجّل بياناتك كاملة. تقدر ترفع المستندات بعد إرسال الطلب بكود المتابعة.',
+'req.step1': 'اختيار الخدمات', 'req.step2': 'بيانات الطالب', 'req.step3': 'مراجعة وإرسال',
+'req.h1': 'اختار الخدمات', 'req.h2': 'بيانات الطالب', 'req.h3': 'راجع طلبك قبل الإرسال', 'req.h4': 'تم استلام طلبك',
+'req.f.name': 'الاسم بالكامل', 'req.f.phone': 'رقم واتساب للتواصل', 'req.f.email': 'البريد الإلكتروني (اختياري)', 'req.f.age': 'السن (اختياري)', 'req.f.stage': 'المرحلة الحالية', 'req.f.targetStage': 'المرحلة المستهدفة', 'req.f.major': 'التخصص المطلوب', 'req.f.university': 'الجامعة المستهدفة', 'req.f.country': 'الدولة المستهدفة', 'req.f.date': 'اليوم المفضل للاستشارة (اختياري)', 'req.f.time': 'الساعة المفضلة بتوقيت القاهرة (اختياري)', 'req.f.details': 'تفاصيل إضافية (اختياري)', 'req.f.detailsPh': 'أي حاجة تساعد الفريق يفهم طلبك',
+'req.f.trLang': 'لغة الترجمة', 'req.f.trPages': 'عدد الصفحات', 'req.f.perPage': 'للصفحة',
+'req.stage.highschool': 'ثانوية عامة', 'req.stage.other': 'أخرى', 'req.stage.none': '—',
+'req.next': 'كمّل لبيانات الطالب', 'req.review': 'راجع الطلب', 'req.edit': 'عدّل بياناتك', 'req.send': 'أرسل الطلب',
+'req.pickHint': 'اختار خدمة لعرض السعر ومدة الإنجاز.', 'req.total': 'الإجمالي', 'req.plusQuote': ' + خدمات بعرض سعر',
+'req.pickOne': 'اختار خدمة واحدة على الأقل.', 'req.nameReq': 'اكتب الاسم بالكامل.', 'req.phoneReq': 'اكتب رقم واتساب صحيح.',
+'req.rv.services': 'الخدمات', 'req.rv.total': 'الإجمالي', 'req.rv.name': 'الاسم', 'req.rv.phone': 'واتساب', 'req.rv.email': 'البريد', 'req.rv.age': 'السن', 'req.rv.stage': 'المرحلة الحالية', 'req.rv.targetStage': 'المرحلة المستهدفة', 'req.rv.major': 'التخصص', 'req.rv.university': 'الجامعة', 'req.rv.country': 'الدولة', 'req.rv.date': 'الموعد المفضل', 'req.rv.details': 'تفاصيل',
+'req.sending': 'جاري إرسال الطلب…', 'req.calcTotal': 'الإجمالي المحسوب: {total}', 'req.quoteNote': ' + خدمات بعرض سعر هيتأكد مع الفريق.',
+'req.payNote': 'الدفع الإلكتروني غير مفعّل. إرسال الطلب لا يتضمن دفعًا، والفريق هيتواصل معاك للتأكيد.',
+'req.successNote': 'احتفظ بكود المتابعة لمراجعة الحالة ورفع المستندات. تقدر كمان تأكد طلبك على واتساب.',
+'req.trackCode': 'كود المتابعة', 'req.waConfirm': 'تأكيد الطلب على واتساب', 'req.trackLink': 'تابع طلبك وارفع مستنداتك',
+'req.summary': 'ملخص الطلب', 'req.summaryNote': 'الفريق بيراجع الطلب ويتواصل معاك على واتساب لتأكيد التفاصيل.',
+'req.trPrice': '{unit} × {pages} صفحة = {total}',
+'req.waText': 'أهلًا يوني بريدج، أنا {name}، قدمت طلب على الموقع.\nكود المتابعة: {code}\nالخدمات: {services}\nالإجمالي: {total}{quote}\n{extra}',
+'req.waExtra': '{label}: {value}',
+'tr.title': 'متابعة الطلب', 'tr.sub': 'استخدم كود المتابعة اللي ظهر بعد إرسال الطلب.', 'tr.show': 'اعرض الحالة',
+'tr.total': 'الإجمالي:', 'tr.prefDate': 'الموعد المفضل:', 'tr.noteDefault': 'يراجع فريق يوني بريدج الطلب ويحدث حالته هنا.',
+'tr.docs': 'المستندات', 'tr.noDocs': 'لسه مفيش مستندات مرفوعة.', 'tr.uploadLabel': 'ملف PDF أو صورة JPG أو PNG، حتى 4 ميجابايت',
+'tr.upload': 'ارفع الملف', 'tr.fileSize': 'اختار ملف بحجم 4 ميجابايت أو أقل.', 'tr.uploadFail': 'تعذر رفع الملف.',
+'tr.pages': ' — {lang} × {pages} صفحة', 'tr.quote': 'حسب عرض السعر',
+'adm.loginTitle': 'دخول الفريق', 'adm.loginSub': 'كل عضو في الفريق ليه حسابه الخاص. المسؤول يقدر يدخل بالبريد وكلمة السر، أو بكلمة سر المسؤول فقط.',
+'adm.emailOpt': 'البريد الإلكتروني (اختياري للمسؤول)', 'adm.password': 'كلمة السر', 'adm.login': 'دخول',
+'adm.dashboard': 'لوحة الفريق', 'adm.admin': 'مسؤول', 'adm.staff': 'موظف', 'adm.logout': 'خروج',
+'adm.notif': 'الإشعارات', 'adm.notifTitle': 'أحدث الإشعارات', 'adm.markSeen': 'تعليم الكل كمقروء', 'adm.noNotif': 'لا توجد إشعارات.', 'adm.new': 'جديد',
+'adm.totalReq': 'إجمالي الطلبات', 'adm.consultCount': 'حجوزات الاستشارات', 'adm.totalAmounts': 'إجمالي مبالغ الطلبات',
+'adm.catalogLine': 'الكتالوج: {c} دولة · {u} جامعة · {w} دولة عالم في قاعدة المعرفة · آخر تحديث: {date}',
+'adm.requests': 'الطلبات', 'adm.noRequests': 'لسه مفيش طلبات.', 'adm.reqTotal': 'الإجمالي:', 'adm.reqStatus': 'حالة الطلب', 'adm.reqNote': 'ملاحظة للطالب', 'adm.saveUpdate': 'احفظ التحديث', 'adm.deleteReq': 'حذف الطلب', 'adm.updated': 'تم تحديث الحالة للطالب.', 'adm.deleteReqConfirm': 'حذف الطلب نهائيًا مع مستنداته؟',
+'adm.md.phone': 'الهاتف/واتساب', 'adm.md.email': 'البريد', 'adm.md.age': 'السن', 'adm.md.stage': 'المرحلة الحالية', 'adm.md.targetStage': 'المرحلة المستهدفة', 'adm.md.major': 'التخصص', 'adm.md.university': 'الجامعة', 'adm.md.country': 'الدولة', 'adm.md.date': 'الموعد المفضل', 'adm.md.details': 'تفاصيل الطالب', 'adm.md.created': 'تاريخ الإرسال',
+'adm.svcTitle': 'الخدمات والأسعار', 'adm.svcOnlyAdmin': 'تعديل الأسعار متاح للمسؤولين فقط.',
+'adm.ed.name': 'اسم الخدمة', 'adm.ed.duration': 'مدة الإنجاز', 'adm.ed.mode': 'نوع السعر', 'adm.ed.fixed': 'سعر ثابت', 'adm.ed.from': 'يبدأ من', 'adm.ed.quote': 'عرض سعر', 'adm.ed.price': 'السعر بالجنيه', 'adm.ed.add': 'أضف خدمة', 'adm.ed.cancel': 'إلغاء التعديل', 'adm.ed.save': 'احفظ التعديل',
+'adm.trTitle': 'أسعار الترجمة للصفحة', 'adm.trCurrent': 'الحالي:', 'adm.trSave': 'حفظ', 'adm.trPriceLabel': 'سعر {name}',
+'adm.priceLog': 'سجل تعديلات الأسعار', 'adm.noChanges': 'لا توجد تعديلات مسجلة بعد.', 'adm.changedBy': 'بواسطة {by} · {at}', 'adm.quoteWord': 'عرض سعر',
+'adm.account': 'حسابي', 'adm.pf.name': 'الاسم', 'adm.pf.email': 'البريد الإلكتروني', 'adm.pf.save': 'احفظ بياناتي', 'adm.pf.saved': 'تم حفظ بيانات حسابك.',
+'adm.pw.current': 'كلمة السر الحالية', 'adm.pw.next': 'كلمة السر الجديدة (6 أحرف على الأقل)', 'adm.pw.change': 'غيّر كلمة السر', 'adm.pw.changed': 'تم تغيير كلمة السر.',
+'adm.members': 'أعضاء الفريق', 'adm.m.name': 'اسم العضو', 'adm.m.email': 'البريد الإلكتروني', 'adm.m.role': 'الدور', 'adm.m.staff': 'موظف', 'adm.m.admin': 'مسؤول', 'adm.m.password': 'كلمة السر (إلزامية للحساب الجديد)', 'adm.m.active': 'الحساب مفعّل', 'adm.m.add': 'أضف عضوًا', 'adm.m.cancel': 'إلغاء التعديل', 'adm.m.save': 'احفظ التعديل', 'adm.m.edit': 'تعديل', 'adm.m.delete': 'حذف', 'adm.m.activeWord': 'مفعّل', 'adm.m.suspended': 'موقوف', 'adm.m.deleteConfirm': 'حذف حساب العضو نهائيًا؟',
+'adm.downloadFail': 'تعذر تنزيل الملف.'
+},
+en: {
+'header.themeDark': 'Dark mode', 'header.themeLight': 'Light mode',
+'nav.home': 'Home', 'nav.universities': 'Universities', 'nav.scholarships': 'Scholarships', 'nav.news': 'News Digest', 'nav.services': 'Services & Prices', 'nav.assistant': 'Assistant', 'nav.myspace': 'My Space', 'nav.closing': 'Closing Soon', 'nav.track': 'Track Request', 'nav.cta': 'Apply Now',
+'footer.tagline': 'Education consultancy for local and international universities — consultation, application, visa and housing.', 'footer.explore': 'Explore', 'footer.mytools': 'My Tools', 'footer.follow': 'Follow UniBridge', 'footer.team': 'UniBridge team login',
+'common.back': 'Back', 'common.details': 'Details', 'common.askAssistant': 'Ask the assistant', 'common.free': 'Free', 'common.from': 'From', 'common.perQuote': 'Per quote', 'common.today': 'Today', 'common.tomorrow': 'Tomorrow', 'common.apiError': 'An error occurred.', 'common.loadError': 'Could not load the page.', 'common.days': 'days',
+'home.heroTitle1': 'Study', 'home.heroTitle2': 'Abroad',
+'home.heroSub': 'We guide you to the best universities worldwide — consultation, application, visa and housing. A catalog of {c} countries and {u} universities with verified data.',
+'home.searchPh': 'Search for a university, country or major...', 'home.searchBtn': 'Search',
+
+'home.ctaAssistant': 'Start with the smart assistant ✦', 'home.ctaExplore': 'Explore universities',
+'home.newsTitle': 'News Digest — Latest Study News', 'home.newsSub': 'Deadlines, scholarships and visas — updated from official sources.', 'home.allNews': 'All news',
+'home.featuredTitle': 'Featured universities', 'home.featuredSub': 'One university from each country — click any card for details.', 'home.allUnis': 'All universities & countries',
+'home.schTitle': 'Scholarships', 'home.schSub': 'Government scholarships with full funding — dates from official sources.', 'home.allSch': 'All scholarships & advanced search',
+'home.offersTitle': 'UniBridge offers', 'home.offersSub': 'Limited-time offers — catch them before they end.',
+'home.offerContestBadge': 'Contest · Winner 23 December', 'home.offerContestTitle': 'A full review of your application file — free', 'home.offerContestBody': 'Follow the page, mention 3 friends, and write the country you want to study in.', 'home.offerContestCta': 'Join the contest',
+'home.offerConsultBadge': 'Consultation · only 50 EGP', 'home.offerConsultTitle': 'Study-abroad consultation', 'home.offerConsultBody': 'Ask about any country or university — requirements, costs and deadlines.', 'home.offerConsultCta': 'Book your consultation',
+'home.svcTitle': 'Our services & prices', 'home.svcSub': 'Clear prices from day one — no surprises.', 'home.allSvc': 'All services & prices', 'home.askFree': 'Ask the assistant for free',
+'home.statCountriesLine': '<b>{n}</b> countries', 'home.statUnisLine': '<b>{n}</b> universities', 'home.statConsultLine': 'Consultation from <b>{price}</b>',
+'home.urgencyToday': 'Last day today', 'home.urgencyDays': '{n} days left', 'home.allDeadlines': 'See all upcoming deadlines',
+'home.howTitle': 'How scholarships work with UniBridge',
+'home.how1t': 'Browse & compare', 'home.how1b': 'Browse scholarships by country, degree and funding, and compare two side by side.',
+'home.how2t': 'Check eligibility & deadline', 'home.how2b': 'Read the coverage and deadline from the official page, save the scholarship in "My Space" and follow the countdown.',
+'home.how3t': 'Apply with the team’s help', 'home.how3b': 'Prepare your documents and motivation letter, apply through the official portal — or ask the team to review your file.',
+'home.faqTitle': 'Frequently asked questions about scholarships',
+'faq.q1': 'What does "fully funded" mean?', 'faq.a1': 'It means the scholarship covers tuition, living costs and travel — as written under "Coverage" for each scholarship. Coverage differs from one scholarship to another, so read it carefully before applying.',
+'faq.q2': 'Does applying for these scholarships cost anything?', 'faq.a2': 'Applying for the government scholarships themselves is usually free, but the university itself may charge its own application fee. Details and fees are confirmed on each scholarship’s official page before applying.',
+'faq.q3': 'Do I need IELTS to apply?', 'faq.a3': 'It depends on the program and the university. Some scholarships accept a Medium of Instruction certificate (MOI) or a preparatory language year — like the Russian scholarship, which includes a preparatory year for Russian — while others require IELTS or TOEFL. Details are on each scholarship’s official page, and the team can review the alternatives with you.',
+'faq.q4': 'Can I apply for more than one scholarship at the same time?', 'faq.a4': 'Yes, and it’s recommended — but each scholarship has its own deadline and requirements, so save the ones you like in "My Space" and follow "My deadlines" so you don’t miss a date.',
+'faq.q5': 'How does UniBridge help?', 'faq.a5': 'A full file review (500 EGP), certified translation, motivation-letter preparation, and follow-up with you until you apply. And the first consultation is only 50 EGP.',
+'uni.title': 'Universities & destinations', 'uni.sub': 'Search by country, major or study language, and open any university to see its requirements and application windows.',
+'uni.f.q': 'Search by name or city', 'uni.f.qPh': 'e.g. Sapienza, Milan…', 'uni.f.country': 'Country', 'uni.f.allCountries': 'All countries', 'uni.f.major': 'Major', 'uni.f.allMajors': 'All majors', 'uni.f.scope': 'Destination type', 'uni.f.allScopes': 'All', 'uni.f.local': 'Local', 'uni.f.intl': 'International', 'uni.f.lang': 'Study language', 'uni.f.allLang': 'All', 'uni.f.kind': 'University type', 'uni.f.public': 'Public', 'uni.f.private': 'Private', 'uni.f.stage': 'Degree level', 'uni.f.allStages': 'All', 'uni.f.nolang': 'Admission without a language certificate / with MOI', 'uni.f.prep': 'Has a preparatory year',
+'uni.count': 'Showing {n} of {t} universities.', 'uni.more': 'Show more', 'uni.noResults': 'No matching results — try loosening the filters or ask the assistant about the country or major.',
+'uni.worldTitle': 'World countries outside the catalog', 'uni.worldSub': 'The assistant has verified information about study, authentication, equivalency and certified translation for many other countries — ask it about any country.',
+'uni.askAbout': 'Ask the assistant about {name}', 'uni.tuition': 'Tuition fees:', 'uni.studyLang': 'Study language:', 'uni.details': 'University details', 'uni.apply': 'Apply through us',
+'uni.unisCount': '{n} universities', 'uni.localDest': 'Local destination', 'uni.intlDest': 'International destination', 'uni.majorsCount': '{n} majors', 'uni.detailsAndUnis': 'Details & universities',
+'uni.askStudy': 'I want to know the details of studying in {name}', 'uni.worldTags': 'Study · Authentication · Equivalency · Certified translation',
+'cd.back': 'All universities & countries', 'cd.title': 'Study in {name}', 'cd.meta': '{dest} · {n} universities in the catalog · Data last updated: {date}',
+'cd.advantages': 'Key advantages', 'cd.langRule': 'Study language & language rules', 'cd.noLang': 'Admission without a language certificate', 'cd.prep': 'Preparatory year', 'cd.periods': 'Application windows', 'cd.prepDocs': 'File preparation documents', 'cd.stageDocs': '{stage} documents', 'cd.visaDocs': 'Visa & residence documents', 'cd.auth': 'Authentication', 'cd.equiv': 'Equivalency ({body})', 'cd.translation': 'Certified translation', 'cd.foreign': 'Requirements for international students', 'cd.foreignReq': 'Requirements', 'cd.foreignDocs': 'Documents', 'cd.notes': 'Important notes', 'cd.sources': 'Official sources', 'cd.unisOf': 'Universities in {name}',
+'ud.back': 'Back to {name}', 'ud.tuition': 'Tuition fees:', 'ud.appFee': 'Application fee:', 'ud.studyLang': 'Study language:', 'ud.moi': 'MOI certificate:', 'ud.moiYes': 'Usually accepted', 'ud.moiNo': 'Usually not enough — an official language certificate is required', 'ud.apply': 'Apply through us', 'ud.ask': 'Ask the assistant about it', 'ud.askQ': 'I want to know the details of {name}', 'ud.majors': 'Available majors', 'ud.stages': 'Degree levels', 'ud.requirements': 'Application requirements', 'ud.progWindows': 'Program application windows', 'ud.countryWindows': 'Country application windows', 'ud.langRule': 'Language rule in the country',
+'sch.heroBadge': 'Verified government scholarships · from official sources', 'sch.heroTitle': 'Scholar<span class="gold-text">ships</span>', 'sch.fundingFull': 'Fully funded', 'sch.fundingPartial': 'Partial support',
+'sch.heroSub': 'Fully and partially funded scholarships for Bachelor’s, Master’s and PhD — compare coverage and deadlines, save your favorites and follow the countdown.',
+'sch.statSch': 'verified scholarships', 'sch.statFull': 'fully funded', 'sch.statCountries': 'countries',
+'sch.mySpaceCta': 'My Space — Saved scholarships', 'sch.tilesTitle': 'Browse by category',
+'sch.searchPh': 'e.g. Turkey, Master’s, Erasmus…', 'sch.f.search': 'Search scholarships', 'sch.f.country': 'Country', 'sch.f.allCountries': 'All countries', 'sch.f.level': 'Degree level', 'sch.f.allLevels': 'All levels', 'sch.f.funding': 'Funding', 'sch.f.allFunding': 'All', 'sch.f.full': 'Fully funded', 'sch.f.partial': 'Partial support', 'sch.f.deadline': 'Deadline', 'sch.f.allDeadlines': 'All deadlines', 'sch.f.d7': 'Closing within 7 days', 'sch.f.d30': 'Closing within 30 days', 'sch.f.open': 'Opening soon', 'sch.f.sort': 'Sort', 'sch.f.sortDeadline': 'Nearest deadline', 'sch.f.sortLatest': 'Latest (by opening date)', 'sch.f.sortName': 'Name',
+'sch.q.all': 'All', 'sch.q.full': 'Fully funded', 'sch.q.d7': 'Closing within 7 days', 'sch.q.d30': 'Closing within 30 days', 'sch.q.noielts': 'No IELTS / with a preparatory year',
+'sch.count': 'Showing {n} of {t} scholarships.', 'sch.noResults': 'No matching scholarships — try loosening the filters.',
+'sch.compareGo': 'Compare the two scholarships', 'sch.compareClear': 'Clear selection', 'sch.comparePickOne': 'Pick one more scholarship to compare', 'sch.compareReady': 'Two scholarships ready to compare', 'sch.compareTitle': 'Compare the two scholarships', 'sch.compareOnly2': 'Choose only two scholarships to compare.', 'sch.compareCols.funding': 'Funding', 'sch.compareCols.country': 'Country', 'sch.compareCols.level': 'Degree', 'sch.compareCols.coverage': 'Coverage', 'sch.compareCols.deadline': 'Deadline', 'sch.compareCols.status': 'Status', 'sch.detailsOf': 'Details of {title}',
+'sch.coverage': 'Coverage:', 'sch.details': 'Details', 'sch.save': 'Save to My Space', 'sch.saved': 'Saved ✓', 'sch.shareWa': 'Share on WhatsApp', 'sch.compare': 'Compare',
+'sch.status.seasonal': 'Seasonal date', 'sch.status.closed': 'Deadline passed', 'sch.status.today': 'Last day to apply', 'sch.status.passed': 'The application deadline has passed — follow the next round', 'sch.status.seasonalWord': 'Seasonal date',
+'sch.countdown': '{label} · Last date {date}', 'sch.remaining': 'remaining',
+'sch.detail.back': 'All scholarships', 'sch.detail.applyOfficial': 'Apply on the official website', 'sch.detail.infoCard': 'Information card', 'sch.detail.funding': 'Funding', 'sch.detail.country': 'Country', 'sch.detail.level': 'Degree', 'sch.detail.deadline': 'Deadline', 'sch.detail.status': 'Status', 'sch.detail.verifiedAt': 'Verification date', 'sch.detail.source': 'Official source', 'sch.detail.officialSite': 'Official website', 'sch.detail.share': 'Sharing', 'sch.detail.shareSub': 'Send this scholarship to your friends, or tag a friend it might suit.', 'sch.detail.tag': 'Tag a friend', 'sch.detail.tagNote': 'The "Tag a friend" button opens WhatsApp with a ready message containing the scholarship link.', 'sch.detail.saveCompare': 'Save & compare', 'sch.detail.saveCompareSub': 'Save it in "My Space" and follow its deadline, or compare it with another scholarship.', 'sch.detail.compareThis': 'Compare this scholarship', 'sch.detail.compareFromPage': 'Compare from the scholarships page', 'sch.detail.about': 'About this scholarship', 'sch.detail.benefits': 'Benefits', 'sch.detail.eligibility': 'Eligibility', 'sch.detail.eligFor': 'Available for {level} degree', 'sch.detail.eligNote': 'Detailed requirements (GPA, language, documents) differ by program — check the official page before applying, or ask the team.', 'sch.detail.steps': 'Application steps', 'sch.detail.step1': 'Check the requirements and deadline on the official page', 'sch.detail.step2': 'Prepare your documents: translated and certified certificates + motivation letter', 'sch.detail.step3': 'Apply through the official portal before the deadline', 'sch.detail.step4': 'Follow the result, and ask the team for help at any step', 'sch.detail.helpCta': 'Ask the team for help · 50 EGP consultation', 'sch.detail.qaTitle': 'Questions & answers about this scholarship', 'sch.detail.qaSub': 'Answers from verified data — and the team confirms any answer before you rely on it.', 'sch.detail.qaFunding': 'What funding does this scholarship cover?', 'sch.detail.qaFundingA': 'The coverage is shown in the information card — check the official page for full details.', 'sch.detail.qaWhen': 'When do I apply?', 'sch.detail.qaWhenA1': 'Date: {window}.', 'sch.detail.qaWhenA2': ' Last verified deadline: {date} ({countdown}).', 'sch.detail.qaWhenA3': ' The exact date is confirmed on the official page.', 'sch.detail.qaWhenB': 'The date is confirmed on the scholarship’s official page.', 'sch.detail.qaLevels': 'Which degrees are available?', 'sch.detail.qaLevelsA': 'This scholarship is available for: {levels}.', 'sch.detail.qaHow': 'How do I apply?', 'sch.detail.qaHowA': 'Apply through the official portal using the "Apply on the official website" button — and if you need help preparing your file or motivation letter, ask the UniBridge team for a file review.', 'sch.detail.moreQ': 'Have another question about this scholarship?', 'sch.detail.moreQB': 'Ask the assistant — it answers from stored knowledge, and the team confirms the answer.', 'sch.detail.askAbout': 'Ask the assistant about this scholarship', 'sch.detail.askQ': 'I want to know the details of the {title} scholarship', 'sch.detail.similar': 'Similar opportunities',
+'sch.guidesTitle': 'Guides by journey stage', 'sch.guidesSub': 'Search → Prepare → Apply → Travel — step by step.',
+'sch.guide1t': 'Motivation Letter', 'sch.guide2t': 'Recommendation Letters', 'sch.guide3t': 'How to Verify a Scholarship’s Credibility', 'sch.guide4t': 'Application Calendar (usual dates — check the official page)',
+'sch.alertsTitle': 'Alerts & weekly digest', 'sch.alertsSub': 'Never miss an application deadline.',
+'sch.alertTg': 'Telegram channel', 'sch.alertTgB': 'The most important scholarship dates and news first on the UniBridge channel.', 'sch.alertTgC': 'Follow the channel',
+'sch.alertWa': 'UniBridge WhatsApp', 'sch.alertWaB': 'Ask about any scholarship or deadline — the team replies on WhatsApp.', 'sch.alertWaC': 'Chat on WhatsApp · 01067389849',
+'sch.alertNews': 'Weekly digest', 'sch.alertNewsB': 'We’re preparing a weekly digest of key scholarship dates — follow the Telegram channel to get it first.', 'sch.alertNewsC': 'See upcoming deadlines',
+'sch.closingTitle': 'Closing soon', 'sch.closingSub': 'All verified deadlines, nearest first — from the news digest and the scholarship catalog. The countdown is live and updates every minute.',
+'sch.closingEmpty': 'No verified deadlines coming up right now.', 'sch.seasonalTitle': 'Seasonal dates (usual — no fixed date)', 'sch.seasonalSub': 'These scholarships have approximate seasonal dates from official sources — the exact date is confirmed on the official page before applying.',
+'sch.myTitle': 'My Space', 'sch.mySub': 'Your saved scholarships, each request’s status, and your final deadlines — stored on your device only, no account or login needed.',
+'sch.myDeadlines': 'My deadlines', 'sch.myDeadlinesSub': 'Deadlines of your saved scholarships — with a 7-day reminder and a button to add the date to your calendar.',
+'sch.myNoDeadlines': 'No saved deadlines yet — save a scholarship with a verified deadline from the scholarships page.',
+'sch.mySaved': 'Saved scholarships ({n})', 'sch.myEmpty': 'You haven’t saved any scholarship yet. Browse the <a href="/scholarships">scholarships page</a> and tap "Save to My Space" on any scholarship you like.',
+'sch.myLastDate': 'Last date {date}', 'sch.myReqStatus': 'Status:', 'sch.myStatus.saved': 'Saved', 'sch.myStatus.applying': 'Applying', 'sch.myStatus.submitted': 'Submitted',
+'sch.myAddICS': 'Add to calendar (.ics)', 'sch.myNote': 'Private notes', 'sch.myNotePh': 'Write your notes about this scholarship…', 'sch.myRemove': 'Remove from My Space',
+'sch.urgent': '⏰ Reminder: {items} — apply now before the deadline passes!', 'sch.urgentItem': '{title} ({days} {word} left)',
+'sch.shareText': 'Scholarship: {title} — {country} · {funding} · {window}. Details: {url}', 'sch.tagText': 'Check out this scholarship from UniBridge: {title} — {url}\nWhat do you think? I want to apply.',
+'sch.deadlineICS': 'Application deadline — {title}', 'sch.deadlineICSDesc': 'Scholarship {title} — UniBridge — {url}',
+'news.title': 'News Digest — Latest News', 'news.sub': 'Application deadlines, scholarships and visas for studying abroad — from official sources, updated regularly.', 'news.empty': 'No news right now.', 'news.rest': 'Other countries', 'news.readMore': 'Read more',
+'svc.title': 'Services & Prices', 'svc.sub': 'UniBridge fees in Egyptian pounds. University and embassy fees are separate and confirmed with the team before any step.',
+'svc.assistantT': 'Smart assistant & university explorer', 'svc.assistantB': 'Ask about any country or university — instant and free.', 'svc.assistantC': 'Start now',
+'svc.reqCta': 'Request this service', 'svc.quoteCta': 'Request a quote',
+'svc.trTitle': 'Certified translation prices (per page)', 'svc.trLang': 'Language', 'svc.trPrice': 'Price per page',
+'svc.shipNote': 'Flat shipping {price} anywhere. You can combine several services in one request from the request page, and the total is calculated automatically.',
+'svc.authTitle': 'Authentication by country', 'svc.consTitle': 'Consulate & visa-center appointments', 'svc.consCta': 'Book an appointment',
+'asst.freeChat': 'The chat is free', 'asst.title': 'Your personal assistant', 'asst.ph': 'Type your question here…', 'asst.send': 'Send →', 'asst.continue': 'Continue for free', 'asst.continueQ': 'Let’s continue for free. What’s the next practical step?', 'asst.consult': 'Book a consultation', 'asst.guided': 'Local guided mode is on.', 'asst.sendError': 'Could not send the message. Try again.',
+'asst.mood.listening': 'Listening', 'asst.mood.typing': 'Typing on the laptop…', 'asst.mood.comparing': 'Comparing the options…', 'asst.mood.ready': 'Reply ready',
+'asst.greeting': 'Hello! Tell me what you’d like to study, in Egypt or abroad, or ask me about any country in the world: study, authentication, equivalency and certified translation.',
+'asst.sug1': 'What documents do I need to apply to Italy?', 'asst.sug2': 'I want to know the details of studying in Jordan', 'asst.sug3': 'What are UniBridge service and translation prices?', 'asst.sug4': 'Which countries accept students without a language certificate?',
+'asst.writeMsg': 'Write your message', 'asst.chatLog': 'Chat', 'asst.avatarAlt': 'UniBridge assistant at the laptop', 'asst.askQ': 'I want to know the details and admission requirements for studying in {name}',
+'req.title': 'Service request', 'req.sub': 'Choose one or more services, then enter your full details. You can upload documents after submitting, using your tracking code.',
+'req.step1': 'Choose services', 'req.step2': 'Student details', 'req.step3': 'Review & submit',
+'req.h1': 'Choose services', 'req.h2': 'Student details', 'req.h3': 'Review your request before submitting', 'req.h4': 'Your request was received',
+'req.f.name': 'Full name', 'req.f.phone': 'WhatsApp number', 'req.f.email': 'Email (optional)', 'req.f.age': 'Age (optional)', 'req.f.stage': 'Current stage', 'req.f.targetStage': 'Target stage', 'req.f.major': 'Desired major', 'req.f.university': 'Target university', 'req.f.country': 'Target country', 'req.f.date': 'Preferred consultation day (optional)', 'req.f.time': 'Preferred time, Cairo time (optional)', 'req.f.details': 'Extra details (optional)', 'req.f.detailsPh': 'Anything that helps the team understand your request',
+'req.f.trLang': 'Translation language', 'req.f.trPages': 'Number of pages', 'req.f.perPage': 'per page',
+'req.stage.highschool': 'High school', 'req.stage.other': 'Other', 'req.stage.none': '—',
+'req.next': 'Continue to student details', 'req.review': 'Review the request', 'req.edit': 'Edit your details', 'req.send': 'Submit the request',
+'req.pickHint': 'Choose a service to see its price and turnaround time.', 'req.total': 'Total', 'req.plusQuote': ' + services priced by quote',
+'req.pickOne': 'Choose at least one service.', 'req.nameReq': 'Write your full name.', 'req.phoneReq': 'Write a valid WhatsApp number.',
+'req.rv.services': 'Services', 'req.rv.total': 'Total', 'req.rv.name': 'Name', 'req.rv.phone': 'WhatsApp', 'req.rv.email': 'Email', 'req.rv.age': 'Age', 'req.rv.stage': 'Current stage', 'req.rv.targetStage': 'Target stage', 'req.rv.major': 'Major', 'req.rv.university': 'University', 'req.rv.country': 'Country', 'req.rv.date': 'Preferred appointment', 'req.rv.details': 'Details',
+'req.sending': 'Sending your request…', 'req.calcTotal': 'Calculated total: {total}', 'req.quoteNote': ' + services priced by quote, to be confirmed with the team.',
+'req.payNote': 'Online payment is not enabled. Submitting the request involves no payment, and the team will contact you to confirm.',
+'req.successNote': 'Keep your tracking code to check the status and upload documents. You can also confirm your request on WhatsApp.',
+'req.trackCode': 'Tracking code', 'req.waConfirm': 'Confirm the request on WhatsApp', 'req.trackLink': 'Track your request and upload documents',
+'req.summary': 'Request summary', 'req.summaryNote': 'The team reviews the request and contacts you on WhatsApp to confirm the details.',
+'req.trPrice': '{unit} × {pages} pages = {total}',
+'req.waText': 'Hello UniBridge, I’m {name}, I submitted a request on the website.\nTracking code: {code}\nServices: {services}\nTotal: {total}{quote}\n{extra}',
+'req.waExtra': '{label}: {value}',
+'tr.title': 'Track your request', 'tr.sub': 'Use the tracking code shown after submitting the request.', 'tr.show': 'Show status',
+'tr.total': 'Total:', 'tr.prefDate': 'Preferred appointment:', 'tr.noteDefault': 'The UniBridge team reviews the request and updates its status here.',
+'tr.docs': 'Documents', 'tr.noDocs': 'No documents uploaded yet.', 'tr.uploadLabel': 'A PDF file or JPG/PNG image, up to 4 MB',
+'tr.upload': 'Upload the file', 'tr.fileSize': 'Choose a file of 4 MB or less.', 'tr.uploadFail': 'Could not upload the file.',
+'tr.pages': ' — {lang} × {pages} pages', 'tr.quote': 'Per quote',
+'adm.loginTitle': 'Team login', 'adm.loginSub': 'Every team member has their own account. An admin can log in with email and password, or with the admin password only.',
+'adm.emailOpt': 'Email (optional for admin)', 'adm.password': 'Password', 'adm.login': 'Log in',
+'adm.dashboard': 'Team dashboard', 'adm.admin': 'Admin', 'adm.staff': 'Staff', 'adm.logout': 'Log out',
+'adm.notif': 'Notifications', 'adm.notifTitle': 'Latest notifications', 'adm.markSeen': 'Mark all as read', 'adm.noNotif': 'No notifications.', 'adm.new': 'New',
+'adm.totalReq': 'Total requests', 'adm.consultCount': 'Consultation bookings', 'adm.totalAmounts': 'Total request amounts',
+'adm.catalogLine': 'Catalog: {c} countries · {u} universities · {w} world countries in the knowledge base · Last updated: {date}',
+'adm.requests': 'Requests', 'adm.noRequests': 'No requests yet.', 'adm.reqTotal': 'Total:', 'adm.reqStatus': 'Request status', 'adm.reqNote': 'Note for the student', 'adm.saveUpdate': 'Save update', 'adm.deleteReq': 'Delete request', 'adm.updated': 'The status was updated for the student.', 'adm.deleteReqConfirm': 'Delete the request permanently with its documents?',
+'adm.md.phone': 'Phone/WhatsApp', 'adm.md.email': 'Email', 'adm.md.age': 'Age', 'adm.md.stage': 'Current stage', 'adm.md.targetStage': 'Target stage', 'adm.md.major': 'Major', 'adm.md.university': 'University', 'adm.md.country': 'Country', 'adm.md.date': 'Preferred appointment', 'adm.md.details': 'Student details', 'adm.md.created': 'Submission date',
+'adm.svcTitle': 'Services & Prices', 'adm.svcOnlyAdmin': 'Price editing is available to admins only.',
+'adm.ed.name': 'Service name', 'adm.ed.duration': 'Turnaround time', 'adm.ed.mode': 'Price type', 'adm.ed.fixed': 'Fixed price', 'adm.ed.from': 'From', 'adm.ed.quote': 'Quote', 'adm.ed.price': 'Price in EGP', 'adm.ed.add': 'Add service', 'adm.ed.cancel': 'Cancel editing', 'adm.ed.save': 'Save changes',
+'adm.trTitle': 'Translation prices per page', 'adm.trCurrent': 'Current:', 'adm.trSave': 'Save', 'adm.trPriceLabel': 'Price of {name}',
+'adm.priceLog': 'Price change log', 'adm.noChanges': 'No changes recorded yet.', 'adm.changedBy': 'By {by} · {at}', 'adm.quoteWord': 'Per quote',
+'adm.account': 'My account', 'adm.pf.name': 'Name', 'adm.pf.email': 'Email', 'adm.pf.save': 'Save my details', 'adm.pf.saved': 'Your account details were saved.',
+'adm.pw.current': 'Current password', 'adm.pw.next': 'New password (at least 6 characters)', 'adm.pw.change': 'Change password', 'adm.pw.changed': 'Your password was changed.',
+'adm.members': 'Team members', 'adm.m.name': 'Member name', 'adm.m.email': 'Email', 'adm.m.role': 'Role', 'adm.m.staff': 'Staff', 'adm.m.admin': 'Admin', 'adm.m.password': 'Password (required for a new account)', 'adm.m.active': 'Account active', 'adm.m.add': 'Add member', 'adm.m.cancel': 'Cancel editing', 'adm.m.save': 'Save changes', 'adm.m.edit': 'Edit', 'adm.m.delete': 'Delete', 'adm.m.activeWord': 'Active', 'adm.m.suspended': 'Suspended', 'adm.m.deleteConfirm': 'Delete the member’s account permanently?',
+'adm.downloadFail': 'Could not download the file.'
+}
+};
+function t(key, vars) {
+  const lang = currentLang();
+  let s = (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : (I18N.ar[key] !== undefined ? I18N.ar[key] : key);
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split('{' + k + '}').join(String(v ?? ''));
+  return s;
+}
+
+/* ================= 1 — الأساسيات: الحالة والأدوات وتحميل البيانات ================= */
 const main = document.querySelector('#main');
 const parameters = () => new URLSearchParams(location.search);
-const money = price => new Intl.NumberFormat('ar-EG').format(price) + ' جنيه';
+const money = price => currentLang() === 'en'
+  ? new Intl.NumberFormat('en-US').format(price) + ' EGP'
+  : new Intl.NumberFormat('ar-EG').format(price) + ' جنيه';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
-const priceLabel = (price, mode) => mode === 'quote' ? 'حسب عرض السعر' : (mode === 'from' ? 'يبدأ من ' : '') + (price === 0 ? 'مجانًا' : money(price));
+const priceLabel = (price, mode) => mode === 'quote' ? t('common.perQuote') : (mode === 'from' ? t('common.from') + ' ' : '') + (price === 0 ? t('common.free') : money(price));
 const field = (name, label, attributes = '') => `<label class="field">${label}<input name="${name}" ${attributes}></label>`;
 let token = sessionStorage.getItem('ub-beta-admin') || '';
 let currentMember = null;
@@ -63,7 +381,7 @@ async function api(path, body, authenticated = false) {
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error || 'حدث خطأ.'), { status: response.status, data });
+  if (!response.ok) throw Object.assign(new Error(data.error || t('common.apiError')), { status: response.status, data });
   return data;
 }
 function message(target, text, bad = false) {
@@ -103,35 +421,8 @@ function loadScholarships() {
   if (!scholarshipsPromise) scholarshipsPromise = api('/api/scholarships').then(data => { scholarshipsData = data; return data; }).catch(() => ({ items: [] }));
   return scholarshipsPromise;
 }
-function newsPhoto(item) {
-  return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg';
-}
-function newsCard(item, featured) {
-  const external = item.link && item.link.startsWith('http');
-  const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(item.linkLabel || 'اقرأ المزيد')}</a>`;
-  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
-  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
-}
-async function newsPage(version) {
-  const data = await loadNews();
-  if (version !== routeVersion) return;
-  const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  const [first, ...rest] = items;
-  const groups = newsGroups(rest);
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>الموجز — آخر الأخبار</h1>
-  <p class="muted">مواعيد التقديم والمنح والتأشيرات للدراسة بالخارج — من مصادر رسمية، ومحدّثة باستمرار.</p></div>
-  ${first ? newsCard(first, true) : '<p class="muted">لا توجد أخبار حاليًا.</p>'}
-  ${groups.map(g => `<h2 class="news-group-title">${esc(g.label)}</h2><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('')}</section>`;
-  watchImgs(main);
-}
-const NEWS_COUNTRY_ORDER = [['italy', 'إيطاليا'], ['germany', 'ألمانيا'], ['romania', 'رومانيا']];
-function newsGroups(items, perGroup) {
-  const sorted = [...(items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  const groups = NEWS_COUNTRY_ORDER.map(([code, label]) => ({ label, items: sorted.filter(i => i.country === code) })).filter(g => g.items.length);
-  const rest = sorted.filter(i => !NEWS_COUNTRY_ORDER.some(([code]) => i.country === code));
-  if (rest.length) groups.push({ label: 'باقي الدول', items: rest });
-  return perGroup ? groups.map(g => ({ ...g, items: g.items.slice(0, perGroup) })) : groups;
-}
+
+/* ================= 2 — مكوّنات مشتركة: أدوات نص وصور وبطاقات وأقسام ================= */
 const norm = text => String(text || '').toLowerCase()
   .replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
@@ -162,50 +453,93 @@ function listSection(title, items) {
 function textSection(title, text) {
   return text ? `<div class="detail-block"><h3>${esc(title)}</h3><p>${esc(text)}</p></div>` : '';
 }
+/* بطاقة صورة موحدة: صورة علوية + محتوى (تُستخدم لبطاقات الدول والجامعات والمنح المحفوظة) */
+function photoCard({ img, imgFb, badges, body, extraClass }) {
+  return `<article class="card ${extraClass || ''}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${img}" alt="" decoding="async" data-fb="${imgFb || '/assets/campus.jpg'}">${badges || ''}</div><div class="copy">${body}</div></article>`;
+}
+/* مسار تنقل موحد: الرئيسية ← … ← الصفحة الحالية */
+function crumb(items) {
+  return `<p class="crumbs">${items.map(item => item.href ? `<a href="${item.href}">${esc(item.label)}</a>` : esc(item.label)).join(' ← ')}</p>`;
+}
+/* رأس صفحة موحد: هيرو صورة مدمج + عنوان + وصف */
+function pageHeader({ title, sub, photo }) {
+  const bg = photo ? `<div class="page-hero-bg" style="background-image:url('${photo}')"></div>` : '';
+  return `<div class="page-hero page-hero--compact">${bg}<div class="page-hero-copy"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div>`;
+}
+/* صف خدمة مرقّم موحد (الرئيسية وصفحة الخدمات — نفس القالب) */
+function serviceRow(s, num) {
+  return `<div class="service-row"><span class="service-num">${String(num).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? t('svc.quoteCta') : t('svc.reqCta')}</a></div></div>`;
+}
+function serviceRows(services, count) {
+  const list = count ? services.slice(0, count) : services;
+  const assistant = `<div class="service-row"><span class="service-num">01</span><div><h3>${esc(t('svc.assistantT'))}</h3><p class="muted">${esc(t('svc.assistantB'))}</p></div><div class="service-side"><strong>${t('common.free')}</strong><a class="button gold" href="/assistant">${t('svc.assistantC')}</a></div></div>`;
+  return assistant + list.map((s, i) => serviceRow(s, i + 2)).join('');
+}
+/* صف موعد قادم موحد (تقترب مواعيدها ومساحتي — نفس القالب) */
+function closingRow(r) {
+  const urgent = r.days <= 7 ? 'urgent' : r.days <= 30 ? 'soon' : '';
+  return `<article class="card closing-row ${urgent}"><div class="closing-date"><b>${daysLabel(r.days)}</b><span>${t('sch.remaining')}</span></div>
+  <div class="closing-copy"><span class="badge">${esc(r.badge)}</span><h3>${esc(r.title)}</h3>
+  <p class="small muted" data-countdown="${esc(r.deadline || '')}" data-window="${esc(r.window || '')}">${esc(r.sub)}</p>${r.extra || ''}</div>${r.action || ''}</article>`;
+}
 
+function newsPhoto(item) {
+  return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg';
+}
+function newsCard(item, featured) {
+  const external = item.link && item.link.startsWith('http');
+  const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(item.linkLabel || t('news.readMore'))}</a>`;
+  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+}
+const NEWS_COUNTRY_ORDER = [['italy', 'إيطاليا'], ['germany', 'ألمانيا'], ['romania', 'رومانيا']];
+function newsGroups(items, perGroup) {
+  const sorted = [...(items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const groups = NEWS_COUNTRY_ORDER.map(([code, label]) => ({ label: countryName(code), items: sorted.filter(i => i.country === code) })).filter(g => g.items.length);
+  const rest = sorted.filter(i => !NEWS_COUNTRY_ORDER.some(([code]) => i.country === code));
+  if (rest.length) groups.push({ label: t('news.rest'), items: rest });
+  return perGroup ? groups.map(g => ({ ...g, items: g.items.slice(0, perGroup) })) : groups;
+}
+
+/* ================= 3 — الرئيسية ================= */
 /* ---------------- home ---------------- */
 async function home(version) {
   const catalog = await loadCatalog();
   if (version !== routeVersion) return;
   const countries = catalog.countries || [];
-  const majors = [...new Set(countries.flatMap(c => c.majors || []))];
   const totalUnis = countries.reduce((n, c) => n + (c.universities || []).length, 0);
-  main.innerHTML = `<div class="view"><section class="hero hero-dark"><div><h1>ادرس في <span class="gold-text">الخارج</span></h1>
-  <p>نرشدك لأفضل الجامعات حول العالم — استشارة، تقديم، تأشيرة وسكن. كتالوج ${countries.length} دولة و${totalUnis} جامعة ببيانات موثقة.</p>
-  <div class="hero-search"><input id="hero-q" placeholder="ابحث عن جامعة، دولة، أو تخصص..." aria-label="ابحث عن جامعة أو تخصص"><button class="button gold" id="hero-search-btn" type="button">بحث</button></div>
-  <div class="hero-stats"><span><b>${countries.length}</b> دولة</span><span><b>${totalUnis}</b> جامعة</span><span><b>50 جنيه</b> تبدأ الاستشارة</span></div>
+  const featuredUnis = countries.flatMap(c => (c.universities || []).slice(0, 1).map(u => ({ country: c, uni: u }))).slice(0, 6);
+  main.innerHTML = `<div class="view">
+  <section class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/hero-home.jpg')"></div>
+  <div class="page-hero-copy"><h1>${t('home.heroTitle1')} <span class="gold-text">${t('home.heroTitle2')}</span></h1>
+  <p>${t('home.heroSub', { c: countries.length, u: totalUnis })}</p>
+  <div class="hero-search"><input id="hero-q" placeholder="${esc(t('home.searchPh'))}" aria-label="${esc(t('home.searchPh'))}"><button class="button gold" id="hero-search-btn" type="button">${t('home.searchBtn')}</button></div>
+  <div class="hero-stats"><span>${t('home.statCountriesLine', { n: countries.length })}</span><span>${t('home.statUnisLine', { n: totalUnis })}</span><span>${t('home.statConsultLine', { price: money(50) })}</span></div>
   <div id="hero-urgency"></div>
-  <div class="actions start"><a class="button gold" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost light" href="/universities">استكشف الجامعات</a></div></div>
-  <div class="photo hero-photo hero-photo-night" role="img" aria-label="جامعة سابينزا ليلًا"></div></section>
-  <section class="home-news"><div class="section-title"><h2>الموجز — آخر أخبار الدراسة</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section>
-  <section class="offers"><div class="section-title"><h2>عروض يوني بريدج</h2><p class="muted">عروض لفترة محدودة — لحقها قبل ما تخلص.</p></div><div class="grid two">
-  <article class="card offer-card offer-gold"><span class="badge gold-badge">مسابقة · الفائز 23 ديسمبر</span><h3>مراجعة ملف تقديمك كاملة مجانًا</h3><p class="muted">تابع الصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها.</p><a class="button gold" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">شارك في المسابقة</a></article>
-  <article class="card offer-card"><span class="badge">استشارة · 50 جنيه بس</span><h3>استشارة دراسة بالخارج</h3><p class="muted">اسأل عن أي دولة أو جامعة، واعرف شروطها وتكاليفها ومواعيدها.</p><a class="button" href="/request?service=consult">احجز استشارتك</a></article>
+  <div class="actions start"><a class="button gold" href="/assistant">${t('home.ctaAssistant')}</a><a class="button ghost light" href="/universities">${t('home.ctaExplore')}</a></div></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.newsTitle')}</h2><p class="muted">${t('home.newsSub')}</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">${t('home.allNews')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.featuredTitle')}</h2><p class="muted">${t('home.featuredSub')}</p></div><div class="grid three">${featuredUnis.map(({ country, uni }) => uniCard(country, uni)).join('')}</div><div class="center"><a class="button gold" href="/universities">${t('home.allUnis')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.schTitle')}</h2><p class="muted">${t('home.schSub')}</p></div><div id="home-scholarships-list" class="grid three"></div><div class="center"><a class="button gold" href="/scholarships">${t('home.allSch')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a> <a class="button ghost" href="/my-space">${t('nav.myspace')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('home.offersTitle')}</h2><p class="muted">${t('home.offersSub')}</p></div><div class="grid two">
+  <article class="card offer-card offer-gold"><span class="badge gold-badge">${t('home.offerContestBadge')}</span><h3>${t('home.offerContestTitle')}</h3><p class="muted">${t('home.offerContestBody')}</p><a class="button gold" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">${t('home.offerContestCta')}</a></article>
+  <article class="card offer-card"><span class="badge">${t('home.offerConsultBadge')}</span><h3>${t('home.offerConsultTitle')}</h3><p class="muted">${t('home.offerConsultBody')}</p><a class="button" href="/request?service=consult">${t('home.offerConsultCta')}</a></article>
   </div></section>
-  <section class="card filter-strip"><h2>ابدأ البحث في ٣ خطوات</h2><div class="form-grid">
-    <label class="field">الدولة<select id="home-country"><option value="">كل الدول</option>${countries.map(c => `<option value="${esc(c.id)}">${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
-    <label class="field">التخصص<select id="home-major"><option value="">كل التخصصات</option>${majors.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
-    <label class="field">نوع الوجهة<select id="home-scope"><option value="">محلية ودولية</option><option value="local">محلية (مصر)</option><option value="international">دولية</option></select></label>
-  </div><div class="request-actions"><button class="button" id="home-search" type="button">ابحث في الجامعات</button>
-  <a class="button ghost" href="/assistant">أو اسأل المساعد مجانًا</a></div></section>
-  <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
-  ${countries.map(c => countryCard(c)).join('')}
-  </div></section>
-  <section class="home-scholarships"><div class="section-title"><h2>المنح الدراسية</h2><p class="muted">منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.</p></div><div id="home-scholarships-list" class="grid three"></div><div class="center"><a class="button gold" href="/scholarships">كل المنح والبحث المتقدم</a> <a class="button ghost" href="/closing-soon">تقترب مواعيدها</a> <a class="button ghost" href="/my-space">مساحتي</a></div></section>
-  <section class="home-services"><div class="section-title"><h2>خدماتنا وأسعارنا</h2><p class="muted">أسعار واضحة من أول يوم — بدون مفاجآت.</p></div><div id="home-services-list" class="service-rows"></div><div class="center"><a class="button gold" href="/services">كل الخدمات والأسعار</a></div></section></div>`;
+  <section class="home-section"><div class="section-title"><h2>${t('home.svcTitle')}</h2><p class="muted">${t('home.svcSub')}</p></div><div id="home-services-list" class="service-rows"></div><div class="center"><a class="button gold" href="/services">${t('home.allSvc')}</a> <a class="button ghost" href="/assistant">${t('home.askFree')}</a></div></section>
+  <section class="home-section" id="home-how"></section>
+  <section class="home-section" id="home-faq"></section></div>`;
   watchImgs(main);
   loadNews().then(data => {
     if (version !== routeVersion) return;
     const list = document.querySelector('#home-news-list');
     if (!list) return;
-    list.innerHTML = newsGroups(data.items || [], 3).map(g => `<h3 class="news-group-title">${esc(g.label)}</h3><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('');
+    list.innerHTML = newsGroups(data.items || [], 2).map(g => `<h3 class="news-group-title">${esc(g.label)}</h3><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('');
     watchImgs(main);
   }).catch(() => {});
   loadScholarships().then(data => {
     if (version !== routeVersion) return;
     const sch = document.querySelector('#home-scholarships-list');
     if (!sch) return;
-    sch.innerHTML = (data.items || []).slice(0, 6).map(i => scholarshipCard(i, { compare: false })).join('');
+    sch.innerHTML = (data.items || []).slice(0, 3).map(i => scholarshipCard(i, { compare: false })).join('');
     watchImgs(main);
     tickCountdowns();
     startCountdowns();
@@ -215,48 +549,52 @@ async function home(version) {
     const box = document.querySelector('#hero-urgency');
     if (!box) return;
     const near = nearestDeadline(n.items || [], s.items || []);
-    if (near) box.innerHTML = `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? 'آخر يوم النهاردة' : 'باقي ' + near.days + ' يوم'} · شوف كل المواعيد القريبة</a>`;
+    if (near) box.innerHTML = `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? t('home.urgencyToday') : t('home.urgencyDays', { n: near.days })} · ${t('home.allDeadlines')}</a>`;
   }).catch(() => {});
   loadServices().then(data => {
     if (version !== routeVersion) return;
     const list = document.querySelector('#home-services-list');
     if (!list) return;
-    list.innerHTML = `<div class="service-row"><span class="service-num">01</span><div><h3>المساعد الذكي واستكشاف الجامعات</h3><p class="muted">اسأل عن أي دولة أو جامعة — فوري ومجاني.</p></div><div class="service-side"><strong>مجانًا</strong><a class="button gold" href="/assistant">ابدأ الآن</a></div></div>` + (data.services || []).slice(0, 4).map((s, i) => `<div class="service-row"><span class="service-num">${String(i + 2).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? 'اطلب عرض سعر' : 'اطلب الخدمة'}</a></div></div>`).join('');
+    list.innerHTML = serviceRows(data.services || [], 4);
   }).catch(() => {});
+  const how = document.querySelector('#home-how');
+  if (how) how.innerHTML = howItWorksSection();
+  const faq = document.querySelector('#home-faq');
+  if (faq) faq.innerHTML = faqSection();
   document.querySelector('#hero-search-btn').addEventListener('click', () => {
     const q = document.querySelector('#hero-q').value.trim();
     navigate('/universities' + (q ? '?q=' + encodeURIComponent(q) : ''));
   });
   document.querySelector('#hero-q').addEventListener('keydown', event => { if (event.key === 'Enter') document.querySelector('#hero-search-btn').click(); });
-  document.querySelector('#home-search').addEventListener('click', () => {
-    const query = new URLSearchParams();
-    const country = document.querySelector('#home-country').value;
-    const major = document.querySelector('#home-major').value;
-    const scope = document.querySelector('#home-scope').value;
-    if (country) query.set('country', country);
-    if (major) query.set('major', major);
-    if (scope) query.set('scope', scope);
-    navigate('/universities' + (query.toString() ? '?' + query : ''));
-  });
-}
-function countryCard(c) {
-  const first = (c.universities || [])[0];
-  return `<article class="card destination"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniPhoto(first)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${esc(c.flag || '')}</span></div>
-  <div class="copy"><h3>${esc(c.flag || '')} ${esc(c.name)}</h3>
-  <p class="small muted">${(c.universities || []).length} جامعة · ${c.local ? 'وجهة محلية' : 'وجهة دولية'} · ${(c.majors || []).length} تخصصًا</p>
-  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(c.id)}">التفاصيل والجامعات</a>
-  <a href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل الدراسة في ' + c.name)}">اسأل المساعد</a></div></div></article>`;
 }
 
+function countryCard(c) {
+  const first = (c.universities || [])[0];
+  return photoCard({
+    img: uniPhoto(first),
+    badges: `<span class="flag-badge">${esc(c.flag || '')}</span>`,
+    extraClass: 'destination',
+    body: `<h3>${esc(c.flag || '')} ${esc(countryName(c))}</h3>
+  <p class="small muted">${t('uni.unisCount', { n: (c.universities || []).length })} · ${c.local ? t('uni.localDest') : t('uni.intlDest')} · ${t('uni.majorsCount', { n: (c.majors || []).length })}</p>
+  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(c.id)}">${t('uni.detailsAndUnis')}</a>
+  <a href="/assistant?q=${encodeURIComponent(t('uni.askStudy', { name: countryName(c) }))}">${t('common.askAssistant')}</a></div>`
+  });
+}
+
+
+/* ================= 4 — الجامعات: القائمة والتفاصيل ================= */
 /* ---------------- universities ---------------- */
 function uniCard(country, uni) {
-  return `<article class="card destination"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniPhoto(uni)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div>
-  <div class="copy"><h3>${esc(uni.name)}</h3>
-  <p class="small muted">${esc(country.flag || '')} ${esc(country.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
-  <p class="small"><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
-  <p class="small muted">لغة الدراسة: ${esc((uni.studyLanguages || []).join('، '))}</p>
-  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uni.name)}">تفاصيل الجامعة</a>
-  <a class="button" href="/request?country=${encodeURIComponent(country.name)}&university=${encodeURIComponent(uni.name)}">قدّم من خلالنا</a></div></div></article>`;
+  return photoCard({
+    img: uniPhoto(uni),
+    extraClass: 'destination',
+    body: `<h3>${esc(uni.name)}</h3>
+  <p class="small muted">${esc(country.flag || '')} ${esc(countryName(country))} · ${esc(uni.city || '')} · ${esc(kindName(uni.kind || ''))}</p>
+  <p class="small"><strong>${t('uni.tuition')}</strong> ${esc(uni.tuition || '')}</p>
+  <p class="small muted">${t('uni.studyLang')} ${esc((uni.studyLanguages || []).map(studyLangName).join('، '))}</p>
+  <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uni.name)}">${t('uni.details')}</a>
+  <a class="button" href="/request?country=${encodeURIComponent(country.name)}&university=${encodeURIComponent(uni.name)}">${t('uni.apply')}</a></div>`
+  });
 }
 async function universities(version) {
   const catalog = await loadCatalog();
@@ -273,24 +611,23 @@ async function universities(version) {
   const majors = [...new Set(countries.flatMap(c => [...(c.majors || []), ...(c.universities || []).flatMap(u => u.programs || [])]))].sort();
   const languages = [...new Set(countries.flatMap(c => (c.universities || []).flatMap(u => u.studyLanguages || [])))];
   const stages = ['بكالوريوس', 'ماجستير', 'دكتوراه'];
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>الجامعات والوجهات</h1>
-  <p class="muted">ابحث بالدولة أو التخصص أو لغة الدراسة، وافتح صفحة أي جامعة لعرض شروطها وفترات تقديمها.</p></div>
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('uni.title'), sub: t('uni.sub'), photo: '/assets/campus.jpg' })}
   <div class="card filter-bar"><div class="form-grid">
-    <label class="field">بحث بالاسم أو المدينة<input id="f-q" value="${esc(params.get('q') || '')}" placeholder="مثال: سابينزا، ميلانو…"></label>
-    <label class="field">الدولة<select id="f-country"><option value="">كل الدول</option>${countries.map(c => `<option value="${esc(c.id)}" ${params.get('country') === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
-    <label class="field">التخصص<select id="f-major"><option value="">كل التخصصات</option>${majors.map(m => `<option ${params.get('major') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
-    <label class="field">نوع الوجهة<select id="f-scope"><option value="">الكل</option><option value="local" ${params.get('scope') === 'local' ? 'selected' : ''}>محلية</option><option value="international" ${params.get('scope') === 'international' ? 'selected' : ''}>دولية</option></select></label>
-    <label class="field">لغة الدراسة<select id="f-language"><option value="">الكل</option>${languages.map(l => `<option>${esc(l)}</option>`).join('')}</select></label>
-    <label class="field">نوع الجامعة<select id="f-kind"><option value="">الكل</option><option>حكومية</option><option>خاصة</option></select></label>
-    <label class="field">المرحلة<select id="f-stage"><option value="">الكل</option>${stages.map(s => `<option>${s}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.q')}<input id="f-q" value="${esc(params.get('q') || '')}" placeholder="${esc(t('uni.f.qPh'))}"></label>
+    <label class="field">${t('uni.f.country')}<select id="f-country"><option value="">${t('uni.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${params.get('country') === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.major')}<select id="f-major"><option value="">${t('uni.f.allMajors')}</option>${majors.map(m => `<option ${params.get('major') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.scope')}<select id="f-scope"><option value="">${t('uni.f.allScopes')}</option><option value="local" ${params.get('scope') === 'local' ? 'selected' : ''}>${t('uni.f.local')}</option><option value="international" ${params.get('scope') === 'international' ? 'selected' : ''}>${t('uni.f.intl')}</option></select></label>
+    <label class="field">${t('uni.f.lang')}<select id="f-language"><option value="">${t('uni.f.allLang')}</option>${languages.map(l => `<option value="${esc(l)}">${esc(studyLangName(l))}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.kind')}<select id="f-kind"><option value="">${t('uni.f.allStages')}</option><option value="حكومية">${t('uni.f.public')}</option><option value="خاصة">${t('uni.f.private')}</option></select></label>
+    <label class="field">${t('uni.f.stage')}<select id="f-stage"><option value="">${t('uni.f.allStages')}</option>${stages.map(s => `<option value="${esc(s)}">${esc(levelName(s))}</option>`).join('')}</select></label>
   </div><div class="filters check-filters">
-    <label><input type="checkbox" id="f-nolang"> قبول من غير شهادة لغة / بـ MOI</label>
-    <label><input type="checkbox" id="f-prep"> فيها سنة تحضيرية</label>
+    <label><input type="checkbox" id="f-nolang"> ${t('uni.f.nolang')}</label>
+    <label><input type="checkbox" id="f-prep"> ${t('uni.f.prep')}</label>
   </div><p id="f-count" class="small muted"></p></div>
   <div id="uni-results" class="grid three"></div>
-  <div class="center"><button id="more-unis" class="button ghost">عرض المزيد</button></div>
-  <div class="section-title world-title"><h2>دول العالم خارج الكتالوج</h2><p class="muted">المساعد عنده معلومات موثقة عن الدراسة والتوثيقات والمعادلات والترجمة المعتمدة لدول تانية كتير — اسأله عن أي دولة.</p></div>
-  <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(w.name)}</h3><p class="small muted">دراسة · توثيقات · معادلات · ترجمة معتمدة</p><a class="button ghost" href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل الدراسة في ' + w.name)}">اسأل المساعد عن ${esc(w.name)}</a></article>`).join('')}</div>
+  <div class="center"><button id="more-unis" class="button ghost">${t('uni.more')}</button></div>
+  <div class="section-title world-title"><h2>${t('uni.worldTitle')}</h2><p class="muted">${t('uni.worldSub')}</p></div>
+  <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(w.name)}</h3><p class="small muted">${t('uni.worldTags')}</p><a class="button ghost" href="/assistant?q=${encodeURIComponent(t('uni.askStudy', { name: w.name }))}">${t('uni.askAbout', { name: w.name })}</a></article>`).join('')}</div>
   </section>`;
   const flat = countries.flatMap(c => (c.universities || []).map(u => ({ country: c, uni: u })));
   const els = id => document.querySelector(id);
@@ -310,9 +647,9 @@ async function universities(version) {
       if (q && !norm(u.name + ' ' + (u.city || '') + ' ' + c.name + ' ' + (u.programs || []).join(' ')).includes(q)) return false;
       return true;
     });
-    els('#f-count').textContent = `ظهر ${results.length} جامعة من أصل ${flat.length}.`;
+    els('#f-count').textContent = t('uni.count', { n: results.length, t: flat.length });
     els('#uni-results').innerHTML = results.slice(0, shown).map(({ country: c, uni: u }) => uniCard(c, u)).join('') ||
-      '<p class="muted">لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.</p>';
+      `<p class="muted">${t('uni.noResults')}</p>`;
     const more = els('#more-unis');
     if (more) more.style.display = results.length > shown ? '' : 'none';
     watchImgs(main);
@@ -324,717 +661,49 @@ async function universities(version) {
   update();
 }
 function countryDetail(c, catalog) {
-  main.innerHTML = `<section class="view"><p><a href="/universities">→ كل الجامعات والدول</a></p>
-  <div class="section-title"><h1>${esc(c.flag || '')} الدراسة في ${esc(c.name)}</h1>
-  <p class="muted">${c.local ? 'وجهة محلية' : 'وجهة دولية'} · ${(c.universities || []).length} جامعة في الكتالوج · آخر تحديث للبيانات: ${esc(catalog.dataUpdatedAt || '')}</p></div>
+  main.innerHTML = `<section class="view">${crumb([{ label: t('cd.back'), href: '/universities' }, { label: t('cd.title', { name: countryName(c) }) }])}${pageHeader({ title: (c.flag ? c.flag + ' ' : '') + t('cd.title', { name: countryName(c) }), sub: t('cd.meta', { dest: c.local ? t('uni.localDest') : t('uni.intlDest'), n: (c.universities || []).length, date: catalog.dataUpdatedAt || '' }), photo: uniPhoto((c.universities || [])[0]) })}
   <div class="grid two">
-    ${listSection('أهم المزايا', c.advantages)}
-    ${textSection('لغة الدراسة وقواعد اللغة', c.languageRule)}
-    ${c.noLangCert ? textSection('القبول من غير شهادة لغة', c.noLangCertNote) : ''}
-    ${c.prepYear ? textSection('السنة التحضيرية', c.prepYear) : ''}
-    ${listSection('فترات التقديم', (c.applicationPeriods || []).map(p => `${p.stage}: ${p.window}${p.note ? ' — ' + p.note : ''}`))}
-    ${listSection('أوراق تجهيز الملف', c.prepDocs)}
-    ${(c.stageDocs || []).map(s => listSection('أوراق ' + s.stage, s.docs)).join('')}
-    ${listSection('أوراق التأشيرة والإقامة', c.visaDocs)}
-    ${textSection('التوثيقات', c.authInfo)}
-    ${textSection(`المعادلات (${c.equivalenceBody || ''})`, c.equivalenceInfo)}
-    ${textSection('الترجمة المعتمدة', c.translationInfo)}
-    ${c.foreignStudents ? `<div class="detail-block"><h3>متطلبات الطلاب الوافدين</h3><p>${esc(c.foreignStudents.intro || '')}</p>${listSection('الشروط', c.foreignStudents.requirements)}${listSection('الأوراق', c.foreignStudents.documents)}</div>` : ''}
-    ${textSection('ملاحظات مهمة', c.notes)}
-    ${c.sources && c.sources.length ? `<div class="detail-block"><h3>المصادر الرسمية</h3><ul class="clean-list">${c.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ul></div>` : ''}
+    ${listSection(t('cd.advantages'), c.advantages)}
+    ${textSection(t('cd.langRule'), c.languageRule)}
+    ${c.noLangCert ? textSection(t('cd.noLang'), c.noLangCertNote) : ''}
+    ${c.prepYear ? textSection(t('cd.prep'), c.prepYear) : ''}
+    ${listSection(t('cd.periods'), (c.applicationPeriods || []).map(p => `${levelName(p.stage)}: ${p.window}${p.note ? ' — ' + p.note : ''}`))}
+    ${listSection(t('cd.prepDocs'), c.prepDocs)}
+    ${(c.stageDocs || []).map(s => listSection(t('cd.stageDocs', { stage: levelName(s.stage) }), s.docs)).join('')}
+    ${listSection(t('cd.visaDocs'), c.visaDocs)}
+    ${textSection(t('cd.auth'), c.authInfo)}
+    ${textSection(t('cd.equiv', { body: c.equivalenceBody || '' }), c.equivalenceInfo)}
+    ${textSection(t('cd.translation'), c.translationInfo)}
+    ${c.foreignStudents ? `<div class="detail-block"><h3>${t('cd.foreign')}</h3><p>${esc(c.foreignStudents.intro || '')}</p>${listSection(t('cd.foreignReq'), c.foreignStudents.requirements)}${listSection(t('cd.foreignDocs'), c.foreignStudents.documents)}</div>` : ''}
+    ${textSection(t('cd.notes'), c.notes)}
+    ${c.sources && c.sources.length ? `<div class="detail-block"><h3>${t('cd.sources')}</h3><ul class="clean-list">${c.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ul></div>` : ''}
   </div>
-  <div class="section-title world-title"><h2>جامعات ${esc(c.name)}</h2></div>
+  <div class="section-title world-title"><h2>${t('cd.unisOf', { name: countryName(c) })}</h2></div>
   <div class="grid three">${(c.universities || []).map(u => uniCard(c, u)).join('')}</div></section>`;
   watchImgs(main);
 }
 function universityDetail(c, uni) {
-  main.innerHTML = `<section class="view"><p><a href="/universities?country=${encodeURIComponent(c.id)}">→ الرجوع إلى ${esc(c.name)}</a></p>
+  main.innerHTML = `<section class="view">${crumb([{ label: t('ud.back', { name: countryName(c) }), href: '/universities?country=' + encodeURIComponent(c.id) }, { label: uni.name }])}
   <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg"></div>
-  <div><h1>${esc(uni.name)}</h1><p class="muted">${esc(c.flag || '')} ${esc(c.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
-  <p><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
-  <p><strong>رسوم التقديم:</strong> ${esc(uni.applicationFee || '')}</p>
-  <p><strong>لغة الدراسة:</strong> ${esc((uni.studyLanguages || []).join('، '))} — ${esc(uni.language || '')}</p>
-  <p><strong>إفادة MOI:</strong> ${uni.moiAccepted ? 'مقبولة غالبًا' : 'غير كافية غالبًا — شهادة لغة رسمية مطلوبة'}</p>
-  <div class="actions start"><a class="button" href="/request?country=${encodeURIComponent(c.name)}&university=${encodeURIComponent(uni.name)}">قدّم من خلالنا</a>
-  <a class="button ghost" href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل ' + uni.name)}">اسأل المساعد عنها</a></div></div></div>
+  <div><h1>${esc(uni.name)}</h1><p class="muted">${esc(c.flag || '')} ${esc(countryName(c))} · ${esc(uni.city || '')} · ${esc(kindName(uni.kind || ''))}</p>
+  <p><strong>${t('ud.tuition')}</strong> ${esc(uni.tuition || '')}</p>
+  <p><strong>${t('ud.appFee')}</strong> ${esc(uni.applicationFee || '')}</p>
+  <p><strong>${t('ud.studyLang')}</strong> ${esc((uni.studyLanguages || []).map(studyLangName).join('، '))} — ${esc(uni.language || '')}</p>
+  <p><strong>${t('ud.moi')}</strong> ${uni.moiAccepted ? t('ud.moiYes') : t('ud.moiNo')}</p>
+  <div class="actions start"><a class="button" href="/request?country=${encodeURIComponent(c.name)}&university=${encodeURIComponent(uni.name)}">${t('ud.apply')}</a>
+  <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uni.name }))}">${t('ud.ask')}</a></div></div></div>
   <div class="grid two">
-    <div class="detail-block"><h3>التخصصات المتاحة</h3>${chips(uni.programs)}</div>
-    <div class="detail-block"><h3>المراحل</h3>${chips(uni.stages)}</div>
-    ${listSection('المطلوب للتقديم', uni.requirements)}
-    ${(uni.programWindows || []).length ? listSection('فترات تقديم البرامج', uni.programWindows.map(w => `${w.program} (${w.stage}): ${w.window}`)) : ''}
-    ${listSection('فترات تقديم الدولة', (c.applicationPeriods || []).map(p => `${p.stage}: ${p.window}`))}
-    ${textSection('قاعدة اللغة في الدولة', c.languageRule)}
+    <div class="detail-block"><h3>${t('ud.majors')}</h3>${chips(uni.programs)}</div>
+    <div class="detail-block"><h3>${t('ud.stages')}</h3>${chips((uni.stages || []).map(levelName))}</div>
+    ${listSection(t('ud.requirements'), uni.requirements)}
+    ${(uni.programWindows || []).length ? listSection(t('ud.progWindows'), uni.programWindows.map(w => `${w.program} (${levelName(w.stage)}): ${w.window}`)) : ''}
+    ${listSection(t('ud.countryWindows'), (c.applicationPeriods || []).map(p => `${levelName(p.stage)}: ${p.window}`))}
+    ${textSection(t('ud.langRule'), c.languageRule)}
   </div></section>`;
 }
 
-/* ---------------- assistant ---------------- */
-const chatHistory = [];
-const greeting = 'أهلًا بيك! قولّي حابب تدرس إيه، في مصر أو الخارج، أو اسألني عن أي دولة في العالم: الدراسة والتوثيقات والمعادلات والترجمة المعتمدة.';
-let currentOffer = false;
-let chatBusy = false;
-let chatMood = 'listening';
-let chatMode = '';
-let chatError = '';
-let followUps = [];
-const suggestions = [
-  'إيه أوراق التقديم على إيطاليا؟',
-  'عايز أعرف تفاصيل الدراسة في الأردن',
-  'إيه أسعار خدمات يوني بريدج والترجمة؟',
-  'إيه الدول اللي بتقبل من غير شهادة لغة؟'
-];
-function appendChat(container, text, isUser) {
-  const node = document.createElement('p');
-  node.className = 'message' + (isUser ? ' user' : '');
-  node.textContent = text;
-  container.append(node);
-}
-function paintChat() {
-  const log = document.querySelector('#chat-log');
-  if (!log) return;
-  if (log.childElementCount === 0) appendChat(log, greeting, false);
-  for (const item of chatHistory.slice(log.childElementCount - 1)) appendChat(log, item.content, item.role === 'user');
-  log.scrollTop = log.scrollHeight;
-  document.querySelector('#avatar').dataset.mood = chatMood;
-  document.querySelector('#avatar-state').textContent = {
-    listening: 'بيسمعك', typing: 'بيكتب على اللابتوب…', comparing: 'بيقارن الاختيارات…', ready: 'الرد جاهز'
-  }[chatMood];
-  document.querySelector('#chat-state').textContent = chatError || (chatMode === 'guided' ? 'وضع الإرشاد المحلي مفعّل.' : '');
-  document.querySelector('#chat-send').disabled = chatBusy;
-  document.querySelector('#consult-options').hidden = !currentOffer || chatBusy;
-  document.querySelector('#suggestions').hidden = chatHistory.length > 0;
-  const follow = document.querySelector('#followups');
-  follow.innerHTML = followUps.map((text, i) => `<button class="button ghost" type="button" data-follow="${i}">${esc(text)}</button>`).join('');
-  follow.querySelectorAll('[data-follow]').forEach(b => b.addEventListener('click', () => ask(followUps[Number(b.dataset.follow)])));
-  const consult = (servicesData?.services || []).find(item => item.id === 'consult');
-  document.querySelector('#chat-consult').textContent = 'احجز استشارة' + (consult ? ' · ' + priceLabel(consult.price, consult.mode) : '');
-}
-async function ask(question) {
-  if (chatBusy || !question.trim()) return;
-  const recent = chatHistory.slice(-10);
-  chatHistory.push({ role: 'user', content: question });
-  currentOffer = false;
-  followUps = [];
-  chatError = '';
-  chatBusy = true;
-  chatMood = 'typing';
-  paintChat();
-  const timer = setTimeout(() => { chatMood = 'comparing'; paintChat(); }, 540);
-  try {
-    const [result] = await Promise.all([api('/api/assistant', { question, history: recent }), new Promise(r => setTimeout(r, 850))]);
-    chatHistory.push({ role: 'assistant', content: result.reply });
-    currentOffer = result.offer;
-    chatMode = result.mode;
-    followUps = result.followUps || [];
-    chatMood = 'ready';
-  } catch {
-    chatHistory.pop();
-    document.querySelector('#chat-log')?.lastElementChild?.remove();
-    chatError = 'تعذر إرسال الرسالة. جرب مرة تانية.';
-    const input = document.querySelector('#chat-text');
-    if (input) input.value = question;
-    chatMood = 'listening';
-  } finally {
-    clearTimeout(timer);
-    chatBusy = false;
-    paintChat();
-  }
-}
-function chat() {
-  main.innerHTML = `<section class="view chat-view"><div class="row"><a href="/">الرئيسية</a><span class="badge">المحادثة مجانية</span></div>
-  <div class="chat-card"><div class="avatar-head"><div class="avatar" id="avatar" role="img" aria-label="مساعد يوني بريدج أمام اللابتوب"></div><h1>مساعدك الشخصي</h1><p class="status" role="status" id="avatar-state"></p></div>
-  <div class="chat-body"><div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="المحادثة"></div>
-  <div id="suggestions" class="prompts">${suggestions.map((text, i) => `<button class="button ghost" type="button" data-prompt="${i}">${esc(text)}</button>`).join('')}</div>
-  <div id="followups" class="prompts"></div>
-  <div id="consult-options" class="consult-options" hidden><button id="continue" type="button" class="button">نكمل مجانًا</button><a id="chat-consult" class="button ghost" href="/request?service=consult">احجز استشارة</a></div>
-  <form id="chat-form"><input name="question" id="chat-text" required maxlength="800" aria-label="اكتب رسالتك" placeholder="اكتب سؤالك هنا…"><button id="chat-send" class="button" type="submit">إرسال ←</button></form>
-  <p id="chat-state" class="chat-state" role="status"></p></div></div></section>`;
-  document.querySelectorAll('[data-prompt]').forEach(b => b.addEventListener('click', () => ask(suggestions[Number(b.dataset.prompt)])));
-  document.querySelector('#continue').addEventListener('click', () => ask('نكمل مجانًا. إيه الخطوة العملية الجاية؟'));
-  document.querySelector('#chat-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const input = document.querySelector('#chat-text');
-    if (!chatBusy && input.value.trim()) { const text = input.value.trim(); input.value = ''; ask(text); }
-  });
-  paintChat();
-  loadServices().then(paintChat).catch(() => {});
-  const params = parameters();
-  const q = params.get('q') || (params.get('country') ? 'عايز أعرف تفاصيل الدراسة وشروط القبول في ' + params.get('country') : '');
-  if (q) {
-    window.history.replaceState({}, '', '/assistant');
-    ask(q);
-  }
-}
 
-/* ---------------- services ---------------- */
-async function services(version) {
-  const [data, catalog] = await Promise.all([loadServices(), loadCatalog()]);
-  if (version !== routeVersion) return;
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>الخدمات والأسعار</h1>
-  <p class="muted">رسوم يوني بريدج بالجنيه المصري. رسوم الجامعات والسفارات منفصلة وتُراجع مع الفريق قبل أي خطوة.</p></div>
-  <div class="service-rows"><div class="service-row"><span class="service-num">01</span><div><h3>المساعد الذكي واستكشاف الجامعات</h3><p class="muted">اسأل عن أي دولة أو جامعة — فوري ومجاني.</p></div><div class="service-side"><strong>مجانًا</strong><a class="button gold" href="/assistant">ابدأ الآن</a></div></div>
-  ${data.services.map((s, i) => `<div class="service-row"><span class="service-num">${String(i + 2).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? 'اطلب عرض سعر' : 'اطلب الخدمة'}</a></div></div>`).join('')}</div>
-  <div class="section-title world-title"><h2>أسعار الترجمة المعتمدة (للصفحة)</h2></div>
-  <div class="card"><table class="price-table"><thead><tr><th>اللغة</th><th>سعر الصفحة</th></tr></thead>
-  <tbody>${data.translationPrices.map(l => `<tr><td>${esc(l.name)}</td><td>${money(l.price_per_page)}</td></tr>`).join('')}</tbody></table>
-  <p class="small muted">الشحن ثابت ${money(150)} لأي مكان. تقدر تجمع أكتر من خدمة في طلب واحد من صفحة طلب الخدمة، والإجمالي بيتحسب تلقائيًا.</p></div>
-  <div class="section-title world-title"><h2>التوثيقات حسب الدولة</h2></div>
-  <div class="grid three">${(catalog.authCountries || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.note)}</p></article>`).join('')}</div>
-  <div class="section-title world-title"><h2>مواعيد القنصليات ومراكز التأشيرات</h2></div>
-  <div class="grid three">${(catalog.consulateServices || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.provider || '')}</p><p class="small">${esc(a.note)}</p><a class="button ghost" href="/request?service=consulate-booking">اطلب حجز موعد</a></article>`).join('')}</div>
-  </section>`;
-}
-
-/* ---------------- request ---------------- */
-async function requestPage(version) {
-  const data = await loadServices();
-  if (version !== routeVersion) return;
-  const params = parameters();
-  const items = data.services;
-  const languages = data.translationPrices;
-  const selected = new Map();
-  const preselect = items.find(s => s.id === params.get('service'));
-  if (preselect) selected.set(preselect.id, { language: 'en', pages: 1 });
-  let draft = null;
-  let step = 0;
-  const labels = ['اختيار الخدمات', 'بيانات الطالب', 'مراجعة وإرسال'];
-  const compute = service => {
-    const extra = selected.get(service.id) || {};
-    if (service.mode === 'quote') return { price: null, label: 'حسب عرض السعر' };
-    if (service.id === 'translation') {
-      const lang = languages.find(l => l.id === (extra.language || 'en')) || languages[0];
-      const pages = Math.min(200, Math.max(1, Number(extra.pages) || 1));
-      return { price: lang.price_per_page * pages, label: `${money(lang.price_per_page)} × ${pages} صفحة = ${money(lang.price_per_page * pages)}`, lang, pages };
-    }
-    return { price: service.price, label: priceLabel(service.price, service.mode) };
-  };
-  const totals = () => {
-    let total = 0, hasQuote = false;
-    for (const service of items) if (selected.has(service.id)) {
-      const c = compute(service);
-      if (c.price === null) hasQuote = true; else total += c.price;
-    }
-    return { total, hasQuote };
-  };
-  main.innerHTML = `<section class="view request-page">
-  <div class="section-title"><h1>طلب خدمة</h1><p class="muted">اختار خدمة أو أكتر، وسجّل بياناتك كاملة. تقدر ترفع المستندات بعد إرسال الطلب بكود المتابعة.</p></div>
-  <ol class="request-steps">${labels.map((label, i) => `<li><span>${i + 1}</span>${label}</li>`).join('')}</ol>
-  <div class="request-layout"><div class="request-panel">
-    <section data-step="0"><h2 tabindex="-1">اختار الخدمات</h2>
-      <div class="service-picker">
-      ${items.map(s => `<div class="service-option multi"><label class="service-check"><input type="checkbox" data-service="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}>
-        <span><strong>${esc(s.name)}</strong><small>${esc(s.duration)}</small></span><b data-price-for="${esc(s.id)}"></b></label>
-        <div class="service-extra" data-extra="${esc(s.id)}" hidden>
-          <label class="field">لغة الترجمة<select data-lang="${esc(s.id)}">${languages.map(l => `<option value="${esc(l.id)}">${esc(l.name)} — ${money(l.price_per_page)} للصفحة</option>`).join('')}</select></label>
-          <label class="field">عدد الصفحات<input type="number" data-pages="${esc(s.id)}" min="1" max="200" value="1"></label>
-        </div></div>`).join('')}
-      </div>
-      <p id="pick-status" class="notice" role="status"></p>
-      <div class="request-actions"><button id="to-student" class="button" type="button">كمّل لبيانات الطالب</button></div>
-    </section>
-    <section data-step="1" hidden><h2 tabindex="-1">بيانات الطالب</h2>
-      <form id="student-form"><div class="form-grid">
-        ${field('name', 'الاسم بالكامل', 'required maxlength="90" autocomplete="name"')}
-        ${field('phone', 'رقم واتساب للتواصل', 'type="tel" required maxlength="24" autocomplete="tel" dir="ltr"')}
-        ${field('email', 'البريد الإلكتروني (اختياري)', 'type="email" maxlength="120" autocomplete="email" dir="ltr"')}
-        ${field('age', 'السن (اختياري)', 'type="number" min="10" max="90"')}
-        <label class="field">المرحلة الحالية<select name="stage"><option value="">—</option><option>ثانوية عامة</option><option>بكالوريوس</option><option>ماجستير</option><option>دكتوراه</option><option>أخرى</option></select></label>
-        <label class="field">المرحلة المستهدفة<select name="targetStage"><option value="">—</option><option>بكالوريوس</option><option>ماجستير</option><option>دكتوراه</option></select></label>
-        <label class="field">التخصص المطلوب<input name="major" maxlength="100" value="${esc(params.get('major') || '')}"></label>
-        <label class="field">الجامعة المستهدفة<input name="university" maxlength="120" value="${esc(params.get('university') || '')}"></label>
-        <label class="field">الدولة المستهدفة<input name="country" maxlength="80" value="${esc(params.get('country') || '')}"></label>
-        <div id="appointment-fields" class="field full" hidden><div class="form-grid">
-          ${field('date', 'اليوم المفضل للاستشارة (اختياري)', 'type="date"')}
-          ${field('time', 'الساعة المفضلة بتوقيت القاهرة (اختياري)', 'type="time"')}
-        </div></div>
-        <label class="field full">تفاصيل إضافية (اختياري)<textarea name="details" maxlength="1000" placeholder="أي حاجة تساعد الفريق يفهم طلبك"></textarea></label>
-      </div><p id="student-status" class="notice" role="status"></p>
-      <div class="request-actions"><button class="button ghost" type="button" data-back="0">رجوع</button><button class="button">راجع الطلب</button></div></form>
-    </section>
-    <section data-step="2" hidden><h2 tabindex="-1">راجع طلبك قبل الإرسال</h2>
-      <dl id="review" class="request-review"></dl>
-      ${integrations.payment ? '' : '<p class="muted small request-integration-note">الدفع الإلكتروني غير مفعّل. إرسال الطلب لا يتضمن دفعًا، والفريق هيتواصل معاك للتأكيد.</p>'}
-      <p id="send-status" class="notice" role="status"></p>
-      <div class="request-actions"><button class="button ghost" type="button" data-back="1">عدّل بياناتك</button><button class="button" id="send" type="button">أرسل الطلب</button></div>
-    </section>
-    <section data-step="3" hidden><span class="request-check" aria-hidden="true">✓</span><h2 tabindex="-1">تم استلام طلبك</h2>
-      <p>احتفظ بكود المتابعة لمراجعة الحالة ورفع المستندات. تقدر كمان تأكد طلبك على واتساب.</p>
-      <p class="request-code"><span>كود المتابعة</span><bdi id="issued-code"></bdi></p>
-      <p id="issued-total" class="notice"></p>
-      <div class="request-actions"><a id="wa-confirm" class="button" target="_blank" rel="noopener">تأكيد الطلب على واتساب</a>
-      <a id="track-link" class="button ghost" href="/track">تابع طلبك وارفع مستنداتك</a></div>
-    </section>
-  </div>
-  <aside class="request-summary"><h2>ملخص الطلب</h2><div id="summary-list"><p class="muted">اختار خدمة لعرض السعر ومدة الإنجاز.</p></div>
-  <p class="request-summary-note small">الفريق بيراجع الطلب ويتواصل معاك على واتساب لتأكيد التفاصيل.</p></aside>
-  </div></section>`;
-  const page = main.querySelector('.request-page');
-  const form = page.querySelector('#student-form');
-  function paintSummary() {
-    const list = page.querySelector('#summary-list');
-    const chosen = items.filter(s => selected.has(s.id));
-    page.querySelectorAll('[data-price-for]').forEach(node => {
-      const service = items.find(s => s.id === node.dataset.priceFor);
-      node.textContent = compute(service).label;
-    });
-    page.querySelectorAll('[data-extra]').forEach(node => {
-      node.hidden = !(selected.has(node.dataset.extra) && node.dataset.extra === 'translation');
-    });
-    page.querySelector('#appointment-fields').hidden = !selected.has('consult');
-    if (!chosen.length) { list.innerHTML = '<p class="muted">اختار خدمة لعرض السعر ومدة الإنجاز.</p>'; return; }
-    const t = totals();
-    list.innerHTML = chosen.map(s => `<div class="summary-line"><span>${esc(s.name)}</span><b>${esc(compute(s).label)}</b></div>`).join('') +
-      `<div class="summary-line total"><span>الإجمالي</span><b>${money(t.total)}${t.hasQuote ? ' + خدمات بعرض سعر' : ''}</b></div>`;
-  }
-  page.querySelectorAll('[data-service]').forEach(box => box.addEventListener('change', () => {
-    if (box.checked) selected.set(box.dataset.service, { language: 'en', pages: 1 });
-    else selected.delete(box.dataset.service);
-    paintSummary();
-  }));
-  page.querySelectorAll('[data-lang]').forEach(sel => sel.addEventListener('change', () => {
-    const entry = selected.get(sel.dataset.lang) || {};
-    entry.language = sel.value;
-    selected.set(sel.dataset.lang, entry);
-    paintSummary();
-  }));
-  page.querySelectorAll('[data-pages]').forEach(input => input.addEventListener('input', () => {
-    const entry = selected.get(input.dataset.pages) || {};
-    entry.pages = Number(input.value) || 1;
-    selected.set(input.dataset.pages, entry);
-    paintSummary();
-  }));
-  function showStep(index, focus = true) {
-    step = index;
-    page.querySelectorAll('[data-step]').forEach(s => { s.hidden = Number(s.dataset.step) !== index; });
-    page.querySelectorAll('.request-steps li').forEach((li, n) => {
-      if (n === index) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-      li.classList.toggle('complete', n < index);
-    });
-    if (focus) page.querySelector(`[data-step="${index}"] h2`)?.focus();
-  }
-  page.querySelector('#to-student').addEventListener('click', () => {
-    if (!selected.size) return message(page.querySelector('#pick-status'), 'اختار خدمة واحدة على الأقل.', true);
-    message(page.querySelector('#pick-status'), '');
-    showStep(1);
-  });
-  page.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showStep(Number(b.dataset.back))));
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (step !== 1 || !selected.size) return;
-    const data = Object.fromEntries(new FormData(form));
-    const status = page.querySelector('#student-status');
-    const phone = String(data.phone || '').trim();
-    if (!String(data.name || '').trim()) { message(status, 'اكتب الاسم بالكامل.', true); form.elements.name.focus(); return; }
-    if (!/^[+0-9٠-٩ ()-]{7,24}$/.test(phone) || (phone.match(/[0-9٠-٩]/g) || []).length < 7) {
-      message(status, 'اكتب رقم واتساب صحيح.', true); form.elements.phone.focus(); return;
-    }
-    message(status, '');
-    draft = {
-      services: items.filter(s => selected.has(s.id)).map(s => {
-        const entry = selected.get(s.id);
-        return s.id === 'translation' ? { id: s.id, language: entry.language || 'en', pages: Math.min(200, Math.max(1, Number(entry.pages) || 1)) } : { id: s.id };
-      }),
-      name: String(data.name).trim(), phone,
-      email: String(data.email || '').trim(),
-      age: data.age === '' || data.age === undefined ? null : Number(data.age),
-      stage: data.stage || '', targetStage: data.targetStage || '',
-      major: String(data.major || '').trim(), university: String(data.university || '').trim(),
-      country: String(data.country || '').trim(), details: String(data.details || '').trim(),
-      date: selected.has('consult') ? (data.date || '') : '', time: selected.has('consult') ? (data.time || '') : '',
-      submission_key: crypto.randomUUID?.()
-    };
-    const t = totals();
-    const lines = [
-      ['الخدمات', items.filter(s => selected.has(s.id)).map(s => s.name).join(' + ')],
-      ['الإجمالي', money(t.total) + (t.hasQuote ? ' + خدمات بعرض سعر هيتأكد مع الفريق' : '')],
-      ['الاسم', draft.name], ['واتساب', draft.phone], ['البريد', draft.email],
-      ['السن', draft.age ?? ''], ['المرحلة الحالية', draft.stage], ['المرحلة المستهدفة', draft.targetStage],
-      ['التخصص', draft.major], ['الجامعة', draft.university], ['الدولة', draft.country],
-      ['الموعد المفضل', [draft.date, draft.time].filter(Boolean).join(' · ')], ['تفاصيل', draft.details]
-    ];
-    page.querySelector('#review').innerHTML = lines.filter(([, v]) => v !== '' && v !== null)
-      .map(([label, v]) => `<div><dt>${esc(label)}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('');
-    showStep(2);
-  });
-  page.querySelector('#send').addEventListener('click', async event => {
-    const send = event.currentTarget;
-    if (step !== 2 || !draft || send.disabled) return;
-    send.disabled = true;
-    const status = page.querySelector('#send-status');
-    message(status, 'جاري إرسال الطلب…');
-    try {
-      const result = await api('/api/requests', draft);
-      page.querySelector('#issued-code').textContent = result.code;
-      const names = draft.services.map(s => items.find(i => i.id === s.id)?.name).filter(Boolean).join(' + ');
-      page.querySelector('#issued-total').textContent = 'الإجمالي المحسوب: ' + money(result.total ?? 0) + (result.hasQuote ? ' + خدمات بعرض سعر هيتأكد مع الفريق.' : '.');
-      const extra = [
-        ['الهاتف', draft.phone],
-        ['المرحلة الحالية', draft.stage],
-        ['المرحلة المستهدفة', draft.targetStage],
-        ['التخصص', draft.major],
-        ['الجامعة', draft.university],
-        ['الدولة', draft.country],
-        ['الموعد المفضل', [draft.date, draft.time].filter(Boolean).join(' · ')]
-      ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
-      const text = `أهلًا يوني بريدج، أنا ${draft.name}، قدمت طلب على الموقع.\nكود المتابعة: ${result.code}\nالخدمات: ${names}\nالإجمالي: ${money(result.total ?? 0)}${result.hasQuote ? ' + خدمات بعرض سعر' : ''}\n${extra}`;
-      page.querySelector('#wa-confirm').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-      page.querySelector('#track-link').href = '/track?code=' + encodeURIComponent(result.code);
-      showStep(3);
-    } catch (error) {
-      send.disabled = false;
-      message(status, error.message, true);
-    }
-  });
-  paintSummary();
-  showStep(0, false);
-}
-
-/* ---------------- track ---------------- */
-function track() {
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>متابعة الطلب</h1><p class="muted">استخدم كود المتابعة اللي ظهر بعد إرسال الطلب.</p></div>
-  <form class="form-card" id="lookup"><div class="form-grid">${field('code', 'كود المتابعة', 'required maxlength="24" dir="ltr" autocomplete="off"')}<div><br><button class="button">اعرض الحالة</button></div></div><p class="notice" role="status"></p></form><div id="tracking-result"></div></section>`;
-  const form = document.querySelector('#lookup');
-  const feedback = form.querySelector('.notice');
-  const show = async () => {
-    const code = form.elements.code.value.trim();
-    const result = document.querySelector('#tracking-result');
-    const submit = form.querySelector('button');
-    submit.disabled = true;
-    result.replaceChildren();
-    message(feedback, '');
-    try {
-      const data = await api('/api/track/' + encodeURIComponent(code));
-      const itemLines = (data.items || []).map(item => `<li>${esc(item.name)}${item.language ? ` — ${esc(item.language)} × ${esc(item.pages)} صفحة` : ''} · <b>${item.price === null || item.price === undefined ? 'حسب عرض السعر' : priceLabel(item.price, item.mode)}</b></li>`).join('');
-      result.innerHTML = `<article class="form-card follow"><div class="row"><h2>${esc(data.service_name)}</h2><span class="badge">${esc(data.status)}</span></div>
-      <ul class="clean-list">${itemLines}</ul>
-      <p><strong>الإجمالي:</strong> ${money(data.total ?? 0)}${data.has_quote ? ' + خدمات بعرض سعر' : ''}</p>
-      ${data.preferred_date || data.preferred_time ? `<p class="muted">الموعد المفضل: ${esc(data.preferred_date || '')} ${esc(data.preferred_time || '')}</p>` : ''}
-      <p class="muted">${esc(data.note || 'يراجع فريق يوني بريدج الطلب ويحدث حالته هنا.')}</p>
-      <h3>المستندات</h3><ul>${data.documents.map(name => `<li>${esc(name)}</li>`).join('') || '<li>لسه مفيش مستندات مرفوعة.</li>'}</ul>
-      <form id="upload"><label class="field">ملف PDF أو صورة JPG أو PNG، حتى 4 ميجابايت<input name="document" type="file" accept="application/pdf,image/png,image/jpeg" required></label><button class="button ghost">ارفع الملف</button><p class="notice" role="status"></p></form></article>`;
-      const upload = result.querySelector('#upload');
-      upload.addEventListener('submit', async event => {
-        event.preventDefault();
-        const file = upload.elements.document.files[0];
-        const status = upload.querySelector('.notice');
-        const button = upload.querySelector('button');
-        if (!file || file.size > 4 * 1024 * 1024) return message(status, 'اختار ملف بحجم 4 ميجابايت أو أقل.', true);
-        button.disabled = true;
-        try {
-          const payload = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result.split(',')[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-          await api('/api/track/' + encodeURIComponent(code) + '/documents', { name: file.name, data: payload });
-          await show();
-        } catch (error) {
-          message(status, error.message || 'تعذر رفع الملف.', true);
-          button.disabled = false;
-        }
-      });
-    } catch (error) { message(feedback, error.message, true); }
-    finally { submit.disabled = false; }
-  };
-  form.addEventListener('submit', event => { event.preventDefault(); show(); });
-  const code = parameters().get('code');
-  if (code && /^[\w-]{24}$/.test(code)) { form.elements.code.value = code; show(); }
-}
-
-/* ---------------- admin ---------------- */
-function login() {
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>دخول الفريق</h1><p class="muted">كل عضو في الفريق ليه حسابه الخاص. المسؤول يقدر يدخل بالبريد وكلمة السر، أو بكلمة سر المسؤول فقط.</p></div>
-  <form id="login" class="form-card"><div class="form-grid">
-  ${field('email', 'البريد الإلكتروني (اختياري للمسؤول)', 'type="email" maxlength="120" autocomplete="username" dir="ltr"')}
-  ${field('password', 'كلمة السر', 'type="password" required autocomplete="current-password"')}
-  </div><p class="notice" role="status"></p><button class="button">دخول</button></form></section>`;
-  const form = document.querySelector('#login');
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = form.querySelector('button');
-    button.disabled = true;
-    try {
-      const result = await api('/api/admin/login', Object.fromEntries(new FormData(form)));
-      token = result.token;
-      currentMember = result.member;
-      sessionStorage.setItem('ub-beta-admin', token);
-      render();
-    } catch (error) {
-      message(form.querySelector('.notice'), error.message, true);
-      button.disabled = false;
-    }
-  });
-}
-function memberDetails(r) {
-  const items = [
-    ['الهاتف/واتساب', r.phone], ['البريد', r.email], ['السن', r.age], ['المرحلة الحالية', r.stage],
-    ['المرحلة المستهدفة', r.target_stage], ['التخصص', r.major], ['الجامعة', r.university],
-    ['الدولة', r.country], ['الموعد المفضل', [r.preferred_date, r.preferred_time].filter(Boolean).join(' · ')],
-    ['تفاصيل الطالب', r.details], ['تاريخ الإرسال', r.created]
-  ];
-  const rows = items.filter(([, v]) => v !== '' && v !== null && v !== undefined)
-    .map(([label, v]) => `<div><dt>${esc(label)}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('');
-  return rows ? `<dl class="request-review small staff-details">${rows}</dl>` : '';
-}
-async function admin(version) {
-  if (!token) return login();
-  let me, queue, svc, notif, catalogStatus;
-  try {
-    [me, queue, svc, notif, catalogStatus] = await Promise.all([
-      api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
-      loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true)
-    ]);
-  } catch (error) {
-    if (error.status !== 401) throw error;
-    token = '';
-    sessionStorage.removeItem('ub-beta-admin');
-    if (version === routeVersion) login();
-    return;
-  }
-  if (version !== routeVersion) return;
-  currentMember = me;
-  const isAdmin = me.role === 'admin';
-  let members = [], changes = [];
-  if (isAdmin) {
-    const extra = await Promise.allSettled([api('/api/admin/members', undefined, true), api('/api/admin/price-changes', undefined, true)]);
-    if (extra[0].status === 'fulfilled') members = extra[0].value.members;
-    if (extra[1].status === 'fulfilled') changes = extra[1].value.changes;
-    if (version !== routeVersion) return;
-  }
-  const requests = queue.requests;
-  const revenue = requests.reduce((sum, r) => sum + (r.total || 0), 0);
-  const consultCount = requests.filter(r => (r.items || []).some(i => i.id === 'consult')).length;
-  main.innerHTML = `<section class="view"><div class="row section-title"><div><h1>لوحة الفريق</h1>
-  <p class="muted">${esc(me.name)} · ${esc(me.email)} · ${isAdmin ? 'مسؤول' : 'موظف'}</p></div>
-  <div class="actions"><button id="bell" class="button ghost" type="button">الإشعارات <span id="bell-count" class="bell-badge">${notif.unread || ''}</span></button>
-  <button id="logout" class="button ghost">خروج</button></div></div>
-  <div id="notif-panel" class="card" hidden><div class="row"><h2>أحدث الإشعارات</h2><button id="notif-seen" class="button ghost" type="button">تعليم الكل كمقروء</button></div>
-  <div id="notif-list">${notif.notifications.map(n => `<div class="admin-item"><strong>${esc(n.title)}</strong> <span class="small muted">${esc(n.created)}</span>${n.seen ? '' : ' <span class="badge">جديد</span>'}<div class="small">${esc(n.body)}</div></div>`).join('') || '<p class="muted">لا توجد إشعارات.</p>'}</div></div>
-  <div class="grid three stats-grid">
-    <article class="card"><h3>إجمالي الطلبات</h3><p class="stat">${requests.length}</p></article>
-    <article class="card"><h3>حجوزات الاستشارات</h3><p class="stat">${consultCount}</p></article>
-    <article class="card"><h3>إجمالي مبالغ الطلبات</h3><p class="stat">${money(revenue)}</p></article>
-  </div>
-  <p class="small muted">الكتالوج: ${catalogStatus.countries} دولة · ${catalogStatus.universities} جامعة · ${catalogStatus.worldCountries} دولة عالم في قاعدة المعرفة · آخر تحديث: ${esc(catalogStatus.dataUpdatedAt || '')}</p>
-  <section class="card"><h2>الطلبات</h2>
-  ${requests.map(r => `<article class="admin-item"><div class="row"><h3>${esc(r.name)}</h3><span class="badge">${esc(r.status)}</span></div>
-    <p class="small">${(r.items || []).map(i => esc(i.name) + (i.language ? ` (${esc(i.language)} × ${esc(i.pages)})` : '') + ' · ' + (i.price === null || i.price === undefined ? 'عرض سعر' : money(i.price))).join(' + ')}</p>
-    <p class="small"><strong>الإجمالي:</strong> ${money(r.total || 0)}${r.has_quote ? ' + خدمات بعرض سعر' : ''}</p>
-    ${memberDetails(r)}
-    <form class="request-update" data-code="${esc(r.id)}"><label class="field">حالة الطلب<select name="status">${queue.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-    <label class="field">ملاحظة للطالب<input name="note" maxlength="350" value="${esc(r.note)}"></label>
-    <div class="actions start"><button class="button ghost">احفظ التحديث</button>
-    <button class="button ghost danger delete-request" type="button" data-code="${esc(r.id)}">حذف الطلب</button></div><p class="notice" role="status"></p></form>
-    ${(r.documents || []).map(f => `<button class="button ghost download" type="button" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join('')}
-  </article>`).join('') || '<p class="muted">لسه مفيش طلبات.</p>'}</section>
-  <div class="workspace-grid"><section class="card"><h2>الخدمات والأسعار</h2>
-  ${isAdmin ? `<form id="service-editor"><div class="form-grid">
-    ${field('name', 'اسم الخدمة', 'required maxlength="90"')}
-    ${field('duration', 'مدة الإنجاز', 'required maxlength="90"')}
-    <label class="field">نوع السعر<select name="mode"><option value="fixed">سعر ثابت</option><option value="from">يبدأ من</option><option value="quote">عرض سعر</option></select></label>
-    ${field('price', 'السعر بالجنيه', 'type="number" min="0" max="999999" step="1"')}
-    </div><div class="actions start"><button class="button">أضف خدمة</button><button type="button" class="button ghost" id="cancel-editor" hidden>إلغاء التعديل</button></div><p class="notice" role="status"></p></form>` : '<p class="muted small">تعديل الأسعار متاح للمسؤولين فقط.</p>'}
-  ${svc.services.map(s => `<div class="row admin-item"><div><strong>${esc(s.name)}</strong><div class="small muted">${priceLabel(s.price, s.mode)} · ${esc(s.duration)}</div></div>${isAdmin ? `<button class="button ghost edit-service" data-id="${esc(s.id)}">تعديل</button>` : ''}</div>`).join('')}
-  <h3>أسعار الترجمة للصفحة</h3>
-  ${svc.translationPrices.map(l => `<div class="row admin-item"><div><strong>${esc(l.name)}</strong><div class="small muted">الحالي: ${money(l.price_per_page)}</div></div>
-    ${isAdmin ? `<span class="inline-edit"><input type="number" min="0" max="99999" value="${esc(l.price_per_page)}" data-lang-price="${esc(l.id)}" aria-label="سعر ${esc(l.name)}"><button class="button ghost save-lang" data-id="${esc(l.id)}">حفظ</button></span>` : ''}</div>`).join('')}
-  ${isAdmin ? `<h3>سجل تعديلات الأسعار</h3>${changes.map(ch => `<div class="admin-item small"><strong>${esc(ch.item_label)}</strong>: ${ch.old_price === null ? 'عرض سعر' : money(ch.old_price)} ← ${ch.new_price === null ? 'عرض سعر' : money(ch.new_price)}<div class="muted">بواسطة ${esc(ch.changed_by)} · ${esc(ch.created)}</div></div>`).join('') || '<p class="muted small">لا توجد تعديلات مسجلة بعد.</p>'}` : ''}
-  </section>
-  <section class="card"><h2>حسابي</h2>
-    <form id="profile-form"><div class="form-grid">
-      <label class="field">الاسم<input name="name" required maxlength="90" value="${esc(me.name)}"></label>
-      <label class="field">البريد الإلكتروني<input name="email" type="email" required maxlength="120" value="${esc(me.email)}" dir="ltr"></label>
-    </div><button class="button ghost">احفظ بياناتي</button><p class="notice" role="status"></p></form>
-    <form id="password-form"><div class="form-grid">
-      ${field('current', 'كلمة السر الحالية', 'type="password" required autocomplete="current-password"')}
-      ${field('next', 'كلمة السر الجديدة (6 أحرف على الأقل)', 'type="password" required autocomplete="new-password"')}
-    </div><button class="button ghost">غيّر كلمة السر</button><p class="notice" role="status"></p></form>
-  </section></div>
-  ${isAdmin ? `<section class="card"><h2>أعضاء الفريق</h2>
-  <form id="member-form"><div class="form-grid">
-    ${field('name', 'اسم العضو', 'required maxlength="90"')}
-    ${field('email', 'البريد الإلكتروني', 'type="email" required maxlength="120" dir="ltr"')}
-    <label class="field">الدور<select name="role"><option value="staff">موظف</option><option value="admin">مسؤول</option></select></label>
-    <label class="field">كلمة السر (إلزامية للحساب الجديد)<input name="password" type="password" maxlength="200" autocomplete="new-password"></label>
-    <label class="check-line"><input type="checkbox" name="active" checked> الحساب مفعّل</label>
-  </div><div class="actions start"><button class="button">أضف عضوًا</button><button type="button" class="button ghost" id="cancel-member" hidden>إلغاء التعديل</button></div><p class="notice" role="status"></p></form>
-  ${members.map(m => `<div class="row admin-item"><div><strong>${esc(m.name)}</strong><div class="small muted">${esc(m.email)} · ${m.role === 'admin' ? 'مسؤول' : 'موظف'} · ${m.active ? 'مفعّل' : 'موقوف'}</div></div>
-    <span class="actions"><button class="button ghost edit-member" data-id="${esc(m.id)}">تعديل</button>
-    <button class="button ghost danger delete-member" data-id="${esc(m.id)}">حذف</button></span></div>`).join('')}
-  </section>` : ''}
-  </section>`;
-  const refreshBell = async () => {
-    if (!token || location.pathname !== '/admin') return;
-    try {
-      const n = await api('/api/admin/notifications', undefined, true);
-      const badge = document.querySelector('#bell-count');
-      if (badge) badge.textContent = n.unread || '';
-    } catch { /* keep last state */ }
-  };
-  window.__ubTimer = setInterval(refreshBell, 15000);
-  document.querySelector('#bell').addEventListener('click', () => {
-    const panel = document.querySelector('#notif-panel');
-    panel.hidden = !panel.hidden;
-  });
-  document.querySelector('#notif-seen').addEventListener('click', async () => {
-    await api('/api/admin/notifications/seen', {}, true).catch(() => {});
-    admin(version);
-  });
-  document.querySelector('#logout').addEventListener('click', () => {
-    api('/api/admin/logout', {}, true).catch(() => {});
-    token = '';
-    currentMember = null;
-    sessionStorage.removeItem('ub-beta-admin');
-    render();
-  });
-  main.querySelectorAll('.request-update').forEach(form => form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const feedback = form.querySelector('.notice');
-    try {
-      const value = await api('/api/admin/request', { code: form.dataset.code, ...Object.fromEntries(new FormData(form)) }, true);
-      form.closest('article').querySelector('.badge').textContent = value.status;
-      message(feedback, 'تم تحديث الحالة للطالب.');
-    } catch (error) { message(feedback, error.message, true); }
-  }));
-  main.querySelectorAll('.delete-request').forEach(button => button.addEventListener('click', async () => {
-    if (!confirm('حذف الطلب نهائيًا مع مستنداته؟')) return;
-    try {
-      await api('/api/admin/request/delete', { code: button.dataset.code }, true);
-      admin(version);
-    } catch (error) { alert(error.message); }
-  }));
-  main.querySelectorAll('.download').forEach(button => button.addEventListener('click', async () => {
-    try {
-      const response = await fetch('/api/admin/documents/' + encodeURIComponent(button.dataset.id), { headers: { Authorization: 'Bearer ' + token } });
-      if (!response.ok) throw new Error('تعذر تنزيل الملف.');
-      const url = URL.createObjectURL(await response.blob());
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = button.dataset.name;
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 500);
-    } catch (error) { alert(error.message); }
-  }));
-  const profileForm = document.querySelector('#profile-form');
-  profileForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const feedback = profileForm.querySelector('.notice');
-    try {
-      await api('/api/admin/profile', Object.fromEntries(new FormData(profileForm)), true);
-      message(feedback, 'تم حفظ بيانات حسابك.');
-    } catch (error) { message(feedback, error.message, true); }
-  });
-  const passwordForm = document.querySelector('#password-form');
-  passwordForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const feedback = passwordForm.querySelector('.notice');
-    const data = Object.fromEntries(new FormData(passwordForm));
-    try {
-      await api('/api/admin/password', { current: data.current, new: data.next }, true);
-      passwordForm.reset();
-      message(feedback, 'تم تغيير كلمة السر.');
-    } catch (error) { message(feedback, error.message, true); }
-  });
-  if (isAdmin) {
-    const form = document.querySelector('#service-editor');
-    const feedback = form.querySelector('.notice');
-    const cancel = form.querySelector('#cancel-editor');
-    const save = form.querySelector('button');
-    let selectedService = '';
-    const priceField = () => {
-      const quoted = form.elements.mode.value === 'quote';
-      form.elements.price.required = !quoted;
-      form.elements.price.disabled = quoted;
-    };
-    form.elements.mode.addEventListener('change', priceField);
-    cancel.addEventListener('click', () => {
-      selectedService = '';
-      form.reset();
-      priceField();
-      save.textContent = 'أضف خدمة';
-      cancel.hidden = true;
-      message(feedback, '');
-    });
-    main.querySelectorAll('.edit-service').forEach(button => button.addEventListener('click', () => {
-      const service = svc.services.find(item => item.id === button.dataset.id);
-      selectedService = service.id;
-      form.elements.name.value = service.name;
-      form.elements.duration.value = service.duration;
-      form.elements.mode.value = service.mode;
-      form.elements.price.value = service.price ?? '';
-      priceField();
-      save.textContent = 'احفظ التعديل';
-      cancel.hidden = false;
-      form.elements.name.focus();
-    }));
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      save.disabled = true;
-      try {
-        const data = Object.fromEntries(new FormData(form));
-        await api('/api/admin/services', { ...data, id: selectedService, price: form.elements.price.disabled ? null : form.elements.price.valueAsNumber }, true);
-        servicesPromise = null;
-        admin(version);
-      } catch (error) {
-        message(feedback, error.message, true);
-        save.disabled = false;
-      }
-    });
-    main.querySelectorAll('.save-lang').forEach(button => button.addEventListener('click', async () => {
-      const input = main.querySelector(`[data-lang-price="${button.dataset.id}"]`);
-      try {
-        await api('/api/admin/translation', { id: button.dataset.id, price: Number(input.value) }, true);
-        servicesPromise = null;
-        admin(version);
-      } catch (error) { alert(error.message); }
-    }));
-    const memberForm = document.querySelector('#member-form');
-    const memberFeedback = memberForm.querySelector('.notice');
-    const memberSave = memberForm.querySelector('button');
-    const memberCancel = memberForm.querySelector('#cancel-member');
-    let selectedMember = '';
-    memberCancel.addEventListener('click', () => {
-      selectedMember = '';
-      memberForm.reset();
-      memberForm.elements.active.checked = true;
-      memberSave.textContent = 'أضف عضوًا';
-      memberCancel.hidden = true;
-      message(memberFeedback, '');
-    });
-    main.querySelectorAll('.edit-member').forEach(button => button.addEventListener('click', () => {
-      const member = members.find(item => item.id === button.dataset.id);
-      selectedMember = member.id;
-      memberForm.elements.name.value = member.name;
-      memberForm.elements.email.value = member.email;
-      memberForm.elements.role.value = member.role;
-      memberForm.elements.active.checked = !!member.active;
-      memberForm.elements.password.value = '';
-      memberSave.textContent = 'احفظ التعديل';
-      memberCancel.hidden = false;
-      memberForm.elements.name.focus();
-    }));
-    memberForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      memberSave.disabled = true;
-      try {
-        const data = Object.fromEntries(new FormData(memberForm));
-        await api('/api/admin/members', { id: selectedMember, name: data.name, email: data.email, role: data.role, active: memberForm.elements.active.checked, password: data.password || '' }, true);
-        admin(version);
-      } catch (error) {
-        message(memberFeedback, error.message, true);
-        memberSave.disabled = false;
-      }
-    });
-    main.querySelectorAll('.delete-member').forEach(button => button.addEventListener('click', async () => {
-      if (!confirm('حذف حساب العضو نهائيًا؟')) return;
-      try {
-        await api('/api/admin/members/delete', { id: button.dataset.id }, true);
-        admin(version);
-      } catch (error) { alert(error.message); }
-    }));
-  }
-}
-
+/* ================= 5 — المنح: الكتالوج والتفاصيل والمواعيد ومساحتي ================= */
 /* ---------------- scholarships hub (ScholarshipSpace-inspired) ---------------- */
 const COUNTRY_FLAGS = { egypt: '🇪🇬', italy: '🇮🇹', germany: '🇩🇪', turkey: '🇹🇷', russia: '🇷🇺', belarus: '🇧🇾', spain: '🇪🇸', france: '🇫🇷', china: '🇨🇳', malaysia: '🇲🇾', canada: '🇨🇦', uk: '🇬🇧', usa: '🇺🇸', hungary: '🇭🇺', poland: '🇵🇱', romania: '🇷🇴', albania: '🇦🇱', eu: '🇪🇺', netherlands: '🇳🇱' };
 const MY_SPACE_KEY = 'ub-my-space-v1';
@@ -1043,7 +712,7 @@ function mySpace() { try { return JSON.parse(localStorage.getItem(MY_SPACE_KEY))
 function saveMySpace(state) { try { localStorage.setItem(MY_SPACE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }
 function schPhoto(item) { return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
 function schFlag(item) { return COUNTRY_FLAGS[item.country] || '🌍'; }
-function fundingLabel(item) { return item.funding === 'full' ? 'تمويل كامل' : 'دعم جزئي'; }
+function fundingLabel(item) { return item.funding === 'full' ? t('sch.fundingFull') : t('sch.fundingPartial'); }
 function fundingClass(item) { return item.funding === 'full' ? 'gold-badge' : ''; }
 function dayMs(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
 function todayMs() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); }
@@ -1051,22 +720,24 @@ function daysUntil(dateStr) { if (!dateStr) return null; return Math.round((dayM
 function formatDateAr(dateStr) {
   if (!dateStr) return '';
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(currentLang() === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
 }
 function deadlineStatus(item) {
   const days = daysUntil(item.deadline);
-  if (days === null) return { kind: 'seasonal', days: null, label: 'موعد موسمي' };
-  if (days < 0) return { kind: 'passed', days, label: 'انتهى الموعد' };
-  if (days === 0) return { kind: 'closing', days, label: 'آخر يوم للتقديم' };
-  if (days <= 7) return { kind: 'closing', days, label: `باقي ${days} ${days === 1 ? 'يوم' : 'أيام'}` };
-  if (days <= 30) return { kind: 'soon', days, label: `باقي ${days} يوم` };
-  return { kind: 'open', days, label: `باقي ${days} يوم` };
+  const left = n => currentLang() === 'en' ? `${n} day${n === 1 ? '' : 's'} left` : `باقي ${n} ${n === 1 ? 'يوم' : 'أيام'}`;
+  const leftFar = n => currentLang() === 'en' ? `${n} days left` : `باقي ${n} يوم`;
+  if (days === null) return { kind: 'seasonal', days: null, label: t('sch.status.seasonal') };
+  if (days < 0) return { kind: 'passed', days, label: t('sch.status.closed') };
+  if (days === 0) return { kind: 'closing', days, label: t('sch.status.today') };
+  if (days <= 7) return { kind: 'closing', days, label: left(days) };
+  if (days <= 30) return { kind: 'soon', days, label: leftFar(days) };
+  return { kind: 'open', days, label: leftFar(days) };
 }
 function countdownText(item) {
   const st = deadlineStatus(item);
-  if (st.kind === 'seasonal') return esc(item.window || 'الموعد موسمي');
-  if (st.kind === 'passed') return 'انتهى موعد التقديم — تابع الجولة الجاية';
-  return `${st.label} · آخر موعد ${formatDateAr(item.deadline)}`;
+  if (st.kind === 'seasonal') return esc(item.window || t('sch.status.seasonalWord'));
+  if (st.kind === 'passed') return t('sch.status.passed');
+  return t('sch.countdown', { label: st.label, date: formatDateAr(item.deadline) });
 }
 function tickCountdowns() {
   document.querySelectorAll('[data-countdown]').forEach(el => {
@@ -1080,7 +751,7 @@ function startCountdowns() {
   window.__ubCountdown = setInterval(tickCountdowns, 60000);
 }
 function schUrl(item) { return `${location.origin}/scholarships?id=${encodeURIComponent(item.id)}`; }
-function shareText(item) { return `منحة ${item.title} — ${item.countryLabel || ''} · ${fundingLabel(item)} · ${item.window || ''}. التفاصيل: ${schUrl(item)}`; }
+function shareText(item) { return t('sch.shareText', { title: item.title, country: currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''), funding: fundingLabel(item), window: item.window || '', url: schUrl(item) }); }
 function shareLinks(item) {
   const url = schUrl(item);
   const text = shareText(item);
@@ -1088,7 +759,7 @@ function shareLinks(item) {
     wa: `https://wa.me/?text=${encodeURIComponent(text)}`,
     fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
     tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(item.title)}`,
-    tag: `https://wa.me/?text=${encodeURIComponent('شوف المنحة دي من يوني بريدج: ' + item.title + ' — ' + url + '\nإيه رأيك؟ عايز أقدم عليها.')}`
+    tag: `https://wa.me/?text=${encodeURIComponent(t('sch.tagText', { title: item.title, url }))}`
   };
 }
 function isSaved(id) { return !!mySpace()[id]; }
@@ -1097,7 +768,7 @@ function toggleSave(id) {
   if (state[id]) delete state[id]; else state[id] = { status: 'saved', note: '', savedAt: new Date().toISOString().slice(0, 10) };
   saveMySpace(state);
   document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(btn => {
-    btn.textContent = state[id] ? 'محفوظة ✓' : 'حفظ في مساحتي';
+    btn.textContent = state[id] ? t('sch.saved') : t('sch.save');
     btn.classList.toggle('saved', !!state[id]);
   });
   return !!state[id];
@@ -1111,29 +782,32 @@ function scholarshipCard(item, opts = {}) {
     : st.kind === 'passed' ? `<span class="badge sch-status passed">${esc(st.label)}</span>`
     : st.kind === 'open' ? `<span class="badge sch-status open">${esc(st.label)}</span>`
     : `<span class="badge sch-status seasonal">${esc(st.label)}</span>`;
-  return `<article class="card sch-card"><div class="uni-photo sch-photo"><img src="${IMG_PLACEHOLDER}" data-src="${schPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${schFlag(item)}</span>${statusBadge}</div>
-  <div class="copy"><span class="badge ${fundingClass(item)}">${esc(fundingLabel(item))} · ${esc(item.countryLabel || '')}</span>
+  const countryLabel = currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || '');
+  return photoCard({
+    img: schPhoto(item),
+    badges: `<span class="flag-badge">${schFlag(item)}</span>${statusBadge}`,
+    extraClass: 'sch-card',
+    body: `<span class="badge ${fundingClass(item)}">${esc(fundingLabel(item))} · ${esc(countryLabel)}</span>
   <h3>${esc(item.title)}</h3>
   <p class="small muted">${esc(item.summary)}</p>
-  <p class="small"><strong>التغطية:</strong> ${esc(item.coverage || '')}</p>
+  <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(item.coverage || '')}</p>
   <p class="small sch-deadline" data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</p>
-  ${chips(item.levels || [])}
-  <div class="actions start sch-actions"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(item.id)}">التفاصيل</a>
-  <button class="button ghost save-btn${saved ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${saved ? 'محفوظة ✓' : 'حفظ في مساحتي'}</button>
-  <a class="button ghost" href="${links.wa}" target="_blank" rel="noopener">مشاركة واتساب</a>
-  ${opts.compare === false ? '' : `<label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> قارن</label>`}</div>
-  </div></article>`;
+  ${chips((item.levels || []).map(levelName))}
+  <div class="actions start sch-actions"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(item.id)}">${t('sch.details')}</a>
+  <button class="button ghost save-btn${saved ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${saved ? t('sch.saved') : t('sch.save')}</button>
+  <a class="button ghost" href="${links.wa}" target="_blank" rel="noopener">${t('sch.shareWa')}</a>
+  ${opts.compare === false ? '' : `<label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.compare')}</label>`}</div>`
+  });
 }
+
 document.addEventListener('click', event => {
   const saveBtn = event.target.closest('[data-save]');
   if (saveBtn) { toggleSave(saveBtn.dataset.save); if (location.pathname === '/my-space') render(); }
-  const tagBtn = event.target.closest('[data-tag]');
-  if (tagBtn) { /* plain link: opens WhatsApp with a ready tag-a-friend message */ }
 });
 document.addEventListener('change', event => {
   const box = event.target.closest('[data-compare]');
   if (!box) return;
-  if (box.checked) { if (compareSet.size >= 2) { box.checked = false; alert('اختار منحتين بس للمقارنة.'); return; } compareSet.add(box.dataset.compare); }
+  if (box.checked) { if (compareSet.size >= 2) { box.checked = false; alert(t('sch.compareOnly2')); return; } compareSet.add(box.dataset.compare); }
   else compareSet.delete(box.dataset.compare);
   renderCompareBar();
 });
@@ -1143,7 +817,7 @@ function renderCompareBar() {
   if (!bar) return;
   const n = compareSet.size;
   bar.hidden = n === 0;
-  bar.querySelector('.compare-count').textContent = n === 1 ? 'اختار منحة كمان للمقارنة' : `منحتين جاهزين للمقارنة`;
+  bar.querySelector('.compare-count').textContent = n === 1 ? t('sch.comparePickOne') : t('sch.compareReady');
   bar.querySelector('#compare-go').disabled = n !== 2;
   const table = document.querySelector('#compare-table');
   if (table && n !== 2) table.innerHTML = '';
@@ -1151,17 +825,18 @@ function renderCompareBar() {
 function compareTable(items) {
   if (items.length !== 2) return '';
   const [a, b] = items;
+  const countryOf = x => currentLang() === 'en' ? countryName(x.country) : (x.countryLabel || '');
   const rows = [
-    ['التمويل', fundingLabel(a), fundingLabel(b)],
-    ['الدولة', `${schFlag(a)} ${a.countryLabel || ''}`, `${schFlag(b)} ${b.countryLabel || ''}`],
-    ['الدرجة', (a.levels || []).join('، '), (b.levels || []).join('، ')],
-    ['التغطية', a.coverage || '', b.coverage || ''],
-    ['الموعد', countdownText(a), countdownText(b)],
-    ['الحالة', deadlineStatus(a).label, deadlineStatus(b).label]
+    [t('sch.compareCols.funding'), fundingLabel(a), fundingLabel(b)],
+    [t('sch.compareCols.country'), `${schFlag(a)} ${countryOf(a)}`, `${schFlag(b)} ${countryOf(b)}`],
+    [t('sch.compareCols.level'), (a.levels || []).map(levelName).join('، '), (b.levels || []).map(levelName).join('، ')],
+    [t('sch.compareCols.coverage'), a.coverage || '', b.coverage || ''],
+    [t('sch.compareCols.deadline'), countdownText(a), countdownText(b)],
+    [t('sch.compareCols.status'), deadlineStatus(a).label, deadlineStatus(b).label]
   ];
-  return `<div class="card"><h3>مقارنة بين المنحتين</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(a.title)}</th><th>${esc(b.title)}</th></tr></thead>
+  return `<div class="card"><h3>${t('sch.compareTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(a.title)}</th><th>${esc(b.title)}</th></tr></thead>
   <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
-  <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">تفاصيل ${esc(a.title)}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">تفاصيل ${esc(b.title)}</a></div></div>`;
+  <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">${t('sch.detailsOf', { title: a.title })}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">${t('sch.detailsOf', { title: b.title })}</a></div></div>`;
 }
 function nearestDeadline(newsItems, schItems) {
   const pool = [
@@ -1177,33 +852,34 @@ const GUIDES = [
   { stage: 'قدّم', title: 'كيف تتحقق من مصداقية المنحة', body: `<p>قبل ما تدفع أي حاجة أو تبعت أوراقك، تأكد من 4 حاجات:</p><ul class="clean-list"><li>الرابط من موقع رسمي (موقع حكومة أو جامعة أو سفارة) — مش صفحة فيسبوك مجهولة.</li><li>المنحة الحقيقية مش بتطلب فلوس قبل القبول، ومش بتوعد بـ"قبول مضمون".</li><li>قارن التفاصيل مع موقع السفارة أو الجامعة نفسها.</li><li>لو حد طلب منك تحويل فلوس "لحجز مقعد" قبل ما تشوف قبول رسمي — دي علامة خطر.</li></ul>` },
   { stage: 'سافر', title: 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)', body: `<ul class="clean-list"><li><b>يناير:</b> المنحة التركية بتفتح 10 يناير · منحة رومانيا وInvest Your Talent في إيطاليا بيفتحوا عادة في يناير.</li><li><b>فبراير:</b> المنحة التركية بتقفل 20 فبراير · منحة NL في هولندا بتفتح عادة في فبراير.</li><li><b>مارس:</b> منحة رومانيا وInvest Your Talent بيقفلوا عادة في مارس · منح MAEC-AECID الإسبانية بتفتح عادة في مارس.</li><li><b>أبريل:</b> منح الحكومة الإيطالية MAECI بتفتح عادة في أبريل.</li><li><b>مايو:</b> منحة NL بتقفل عادة في مايو حسب الجامعة.</li><li><b>يوليو:</b> منح DSU الإقليمية في إيطاليا بتفتح عادة في يوليو.</li><li><b>أغسطس:</b> منح DAAD الألمانية بتفتح عادة في أغسطس.</li><li><b>أكتوبر:</b> إيراسموس موندوس ومنحة إيفل بيفتحوا عادة في أكتوبر.</li><li><b>نوفمبر:</b> Stipendium Hungaricum والمنحة الروسية بيفتحوا عادة في نوفمبر.</li></ul><p class="small muted">كل المواعيد دي "عادة" — الموعد الدقيق بيتأكد من الصفحة الرسمية لكل منحة قبل التقديم.</p>` }
 ];
-const FAQ_ITEMS = [
-  { q: 'يعني إيه "تمويل كامل"؟', a: 'يعني المنحة بتغطي المصاريف الدراسية والمعيشة والسفر — حسب ما هو مكتوب في "التغطية" لكل منحة. التغطية بتختلف من منحة للتانية، فاقرأها كويس قبل ما تقدم.' },
-  { q: 'التقديم على المنح دي بيكلف حاجة؟', a: 'التقديم على المنح الحكومية نفسها مجاني عادة، لكن ممكن الجامعة نفسها تطلب رسوم تقديم خاصة بيها. التفاصيل والرسوم بتتأكد من الصفحة الرسمية لكل منحة قبل التقديم.' },
-  { q: 'لازم IELTS عشان أقدم؟', a: 'حسب البرنامج والجامعة. بعض المنح بتقبل شهادة إثبات دراسة بالإنجليزية (MOI) أو سنة تحضيرية للغة — زي المنحة الروسية اللي بتشمل سنة تحضيرية للغة الروسية — وبعضها بيطلب IELTS أو TOEFL. التفاصيل على الصفحة الرسمية لكل منحة، والفريق يقدر يراجع معاك البدائل.' },
-  { q: 'أقدر أقدم على أكتر من منحة في نفس الوقت؟', a: 'أيوه، ومستحسن — بس كل منحة ليها موعدها وشروطها، فاحفظ المنح اللي عجباك في "مساحتي" وتابع "مواعيدي" عشان ميفوتكش موعد.' },
-  { q: 'يوني بريدج بيساعد في إيه؟', a: 'مراجعة الملف كامل (500 جنيه)، الترجمة المعتمدة، تجهيز خطاب الدافع، والمتابعة معاك لحد التقديم. والاستشارة الأولى بـ 50 جنيه بس.' }
-];
 function guidesSection() {
-  return `<section><div class="section-title"><h2>أدلة حسب مرحلة الرحلة</h2><p class="muted">ابحث ← جهّز ← قدّم ← سافر — خطوة بخطوة.</p></div>
-  <div class="grid two">${GUIDES.map(g => `<details class="card guide-card"><summary><span class="badge gold-badge">${esc(g.stage)}</span><h3>${esc(g.title)}</h3></summary><div class="guide-body">${g.body}</div></details>`).join('')}</div></section>`;
+  const STAGE_EN = { 'ابحث': 'Search', 'جهّز': 'Prepare', 'قدّم': 'Apply', 'سافر': 'Travel' };
+  const titles = [t('sch.guide1t'), t('sch.guide2t'), t('sch.guide3t'), t('sch.guide4t')];
+  return `<section><div class="section-title"><h2>${t('sch.guidesTitle')}</h2><p class="muted">${t('sch.guidesSub')}</p></div>
+  <div class="grid two">${GUIDES.map((g, i) => `<details class="card guide-card"><summary><span class="badge gold-badge">${esc(currentLang() === 'en' ? (STAGE_EN[g.stage] || g.stage) : g.stage)}</span><h3>${esc(titles[i] || g.title)}</h3></summary><div class="guide-body">${g.body}</div></details>`).join('')}</div></section>`;
 }
 function howItWorksSection() {
-  return `<section><div class="section-title"><h2>كيف تعمل المنح مع يوني بريدج</h2></div>
+  return `<section><div class="section-title"><h2>${t('home.howTitle')}</h2></div>
   <div class="grid three">
-  <article class="card"><span class="service-num">01</span><h3>تصفح وقارن</h3><p class="muted">شوف المنح حسب الدولة والدرجة والتمويل، وقارن بين منحتين جنبًا إلى جنب.</p></article>
-  <article class="card"><span class="service-num">02</span><h3>تحقق من الأهلية والموعد</h3><p class="muted">اقرأ التغطية والموعد من الصفحة الرسمية، واحفظ المنحة في "مساحتي" وتابع العد التنازلي.</p></article>
-  <article class="card"><span class="service-num">03</span><h3>قدّم بمساعدة الفريق</h3><p class="muted">جهّز أوراقك وخطاب الدافع، وقدّم عبر البوابة الرسمية — أو اطلب مراجعة ملفك من الفريق.</p></article>
-  </div>
-  <div class="section-title world-title"><h2>أسئلة شائعة عن المنح</h2></div>
-  <div class="faq">${FAQ_ITEMS.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}</div></section>`;
+  <article class="card"><span class="service-num">01</span><h3>${t('home.how1t')}</h3><p class="muted">${t('home.how1b')}</p></article>
+  <article class="card"><span class="service-num">02</span><h3>${t('home.how2t')}</h3><p class="muted">${t('home.how2b')}</p></article>
+  <article class="card"><span class="service-num">03</span><h3>${t('home.how3t')}</h3><p class="muted">${t('home.how3b')}</p></article>
+  </div></section>`;
+}
+function faqSection() {
+  const items = [
+    { q: t('faq.q1'), a: t('faq.a1') }, { q: t('faq.q2'), a: t('faq.a2') }, { q: t('faq.q3'), a: t('faq.a3') },
+    { q: t('faq.q4'), a: t('faq.a4') }, { q: t('faq.q5'), a: t('faq.a5') }
+  ];
+  return `<section><div class="section-title world-title"><h2>${t('home.faqTitle')}</h2></div>
+  <div class="faq">${items.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}</div></section>`;
 }
 function alertsSection() {
-  return `<section class="alerts"><div class="section-title"><h2>التنبيهات والنشرة الأسبوعية</h2><p class="muted">ميفوتكش أي موعد تقديم.</p></div>
+  return `<section class="alerts"><div class="section-title"><h2>${t('sch.alertsTitle')}</h2><p class="muted">${t('sch.alertsSub')}</p></div>
   <div class="grid three">
-  <article class="card"><h3>قناة تيليجرام</h3><p class="muted">أهم مواعيد المنح والأخبار أول بأول على قناة يوني بريدج.</p><a class="button" href="https://t.me/unibridgee1" target="_blank" rel="noopener">تابع القناة</a></article>
-  <article class="card"><h3>واتساب يوني بريدج</h3><p class="muted">اسأل عن أي منحة أو موعد — الفريق بيرد عليك على واتساب.</p><a class="button" href="https://wa.me/201067389849" target="_blank" rel="noopener">كلمنا واتساب · 01067389849</a></article>
-  <article class="card"><h3>النشرة الأسبوعية</h3><p class="muted">بنجهز نشرة أسبوعية بأهم مواعيد المنح — تابع قناة تيليجرام عشان توصلك أول ما تبدأ.</p><a class="button ghost" href="/closing-soon">شوف المواعيد القريبة</a></article>
+  <article class="card"><h3>${t('sch.alertTg')}</h3><p class="muted">${t('sch.alertTgB')}</p><a class="button" href="https://t.me/unibridgee1" target="_blank" rel="noopener">${t('sch.alertTgC')}</a></article>
+  <article class="card"><h3>${t('sch.alertWa')}</h3><p class="muted">${t('sch.alertWaB')}</p><a class="button" href="https://wa.me/201067389849" target="_blank" rel="noopener">${t('sch.alertWaC')}</a></article>
+  <article class="card"><h3>${t('sch.alertNews')}</h3><p class="muted">${t('sch.alertNewsB')}</p><a class="button ghost" href="/closing-soon">${t('sch.alertNewsC')}</a></article>
   </div></section>`;
 }
 function downloadICS(item) {
@@ -1212,8 +888,8 @@ function downloadICS(item) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UniBridge//Scholarship Deadline//AR', 'BEGIN:VEVENT',
     'UID:' + item.id + '@unibridgee', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + dt,
-    'SUMMARY:آخر موعد للتقديم — ' + item.title,
-    'DESCRIPTION:منحة ' + item.title + ' — يوني بريدج — ' + schUrl(item), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    'SUMMARY:' + t('sch.deadlineICS', { title: item.title }),
+    'DESCRIPTION:' + t('sch.deadlineICSDesc', { title: item.title, url: schUrl(item) }), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1233,49 +909,49 @@ async function scholarshipsPage(version) {
     if (item) return scholarshipDetail(item, items, data.updatedAt, version);
   }
   const fullCount = items.filter(i => i.funding === 'full').length;
-  const countries = [...new Set(items.map(i => i.countryLabel))];
+  const countries = [...new Set(items.map(i => i.country))];
   const levels = ['بكالوريوس', 'ماجستير', 'دكتوراه'];
   const tileCounts = [
-    { label: 'ممولة بالكامل', count: fullCount, filter: { funding: 'full' } },
-    { label: 'ماجستير', count: items.filter(i => (i.levels || []).includes('ماجستير')).length, filter: { level: 'ماجستير' } },
-    { label: 'دكتوراه', count: items.filter(i => (i.levels || []).includes('دكتوراه')).length, filter: { level: 'دكتوراه' } },
-    { label: 'بكالوريوس', count: items.filter(i => (i.levels || []).includes('بكالوريوس')).length, filter: { level: 'بكالوريوس' } },
-    { label: 'إيطاليا', count: items.filter(i => i.country === 'italy').length, filter: { country: 'إيطاليا' } },
-    { label: 'ألمانيا', count: items.filter(i => i.country === 'germany').length, filter: { country: 'ألمانيا' } },
-    { label: 'تركيا', count: items.filter(i => i.country === 'turkey').length, filter: { country: 'تركيا' } },
-    { label: 'روسيا', count: items.filter(i => i.country === 'russia').length, filter: { country: 'روسيا' } }
+    { label: t('sch.f.full'), count: fullCount, filter: { funding: 'full' } },
+    { label: levelName('ماجستير'), count: items.filter(i => (i.levels || []).includes('ماجستير')).length, filter: { level: 'ماجستير' } },
+    { label: levelName('دكتوراه'), count: items.filter(i => (i.levels || []).includes('دكتوراه')).length, filter: { level: 'دكتوراه' } },
+    { label: levelName('بكالوريوس'), count: items.filter(i => (i.levels || []).includes('بكالوريوس')).length, filter: { level: 'بكالوريوس' } },
+    { label: countryName('italy'), count: items.filter(i => i.country === 'italy').length, filter: { country: 'italy' } },
+    { label: countryName('germany'), count: items.filter(i => i.country === 'germany').length, filter: { country: 'germany' } },
+    { label: countryName('turkey'), count: items.filter(i => i.country === 'turkey').length, filter: { country: 'turkey' } },
+    { label: countryName('russia'), count: items.filter(i => i.country === 'russia').length, filter: { country: 'russia' } }
   ].filter(t => t.count > 0);
   const news = await loadNews().catch(() => ({ items: [] }));
   if (version !== routeVersion) return;
   const near = nearestDeadline(news.items || [], items);
-  main.innerHTML = `<section class="view"><div class="sch-hero"><div class="sch-hero-bg" style="background-image:url('/assets/unis/sapienza.jpg')"></div>
-  <div class="sch-hero-copy"><span class="badge gold-badge">منح حكومية موثقة · من مصادر رسمية</span>
-  <h1>المنح <span class="gold-text">الدراسية</span></h1>
-  <p>منح بتمويل كامل وجزئي للبكالوريوس والماجستير والدكتوراه — قارن التغطية والمواعيد، واحفظ اللي يعجبك وتابع العد التنازلي.</p>
-  ${near ? `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? 'آخر يوم النهاردة' : 'باقي ' + near.days + ' يوم'} · شوف كل المواعيد القريبة</a>` : ''}
-  <div class="hero-stats"><span><b>${items.length}</b> منحة موثقة</span><span><b>${fullCount}</b> ممولة بالكامل</span><span><b>${countries.length}</b> دولة</span></div>
-  <div class="actions start"><a class="button gold" href="/my-space">مساحتي — المنح المحفوظة</a><a class="button ghost light" href="/closing-soon">تقترب مواعيدها</a></div></div></div>
-  <div class="section-title"><h2>تصفح حسب الفئة</h2></div>
+  main.innerHTML = `<section class="view"><div class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/campus.jpg')"></div>
+  <div class="page-hero-copy"><span class="badge gold-badge">${t('sch.heroBadge')}</span>
+  <h1>${t('sch.heroTitle')}</h1>
+  <p>${t('sch.heroSub')}</p>
+  ${near ? `<a class="urgency-badge" href="/closing-soon">⏳ ${esc(near.title)} — ${near.days === 0 ? t('home.urgencyToday') : t('home.urgencyDays', { n: near.days })} · ${t('home.allDeadlines')}</a>` : ''}
+  <div class="hero-stats"><span><b>${items.length}</b> ${t('sch.statSch')}</span><span><b>${fullCount}</b> ${t('sch.statFull')}</span><span><b>${countries.length}</b> ${t('sch.statCountries')}</span></div>
+  <div class="actions start"><a class="button gold" href="/my-space">${t('sch.mySpaceCta')}</a><a class="button ghost light" href="/closing-soon">${t('nav.closing')}</a></div></div></div>
+  <div class="section-title"><h2>${t('sch.tilesTitle')}</h2></div>
   <div class="grid three tile-grid">${tileCounts.map((t, i) => `<button class="card tile" type="button" data-tile="${i}"><b>${t.count}</b><span>${esc(t.label)}</span></button>`).join('')}</div>
   <div class="card filter-bar sch-filters"><div class="form-grid">
-    <label class="field">ابحث في المنح<input id="s-q" placeholder="مثال: تركيا، ماجستير، إيراسموس…"></label>
-    <label class="field">الدولة<select id="s-country"><option value="">كل الدول</option>${countries.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
-    <label class="field">الدرجة<select id="s-level"><option value="">كل الدرجات</option>${levels.map(l => `<option>${l}</option>`).join('')}</select></label>
-    <label class="field">التمويل<select id="s-funding"><option value="">الكل</option><option value="full">ممولة بالكامل</option><option value="partial">دعم جزئي</option></select></label>
-    <label class="field">الموعد<select id="s-deadline"><option value="">كل المواعيد</option><option value="7">بتقفل خلال 7 أيام</option><option value="30">بتقفل خلال 30 يوم</option><option value="open">تفتح قريبًا</option></select></label>
-    <label class="field">الترتيب<select id="s-sort"><option value="deadline">الأقرب موعدًا</option><option value="latest">الأحدث (حسب فتح التقديم)</option><option value="name">الاسم</option></select></label>
+    <label class="field">${t('sch.f.search')}<input id="s-q" placeholder="${esc(t('sch.searchPh'))}"></label>
+    <label class="field">${t('sch.f.country')}<select id="s-country"><option value="">${t('sch.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c)}">${esc(countryName(c))}</option>`).join('')}</select></label>
+    <label class="field">${t('sch.f.level')}<select id="s-level"><option value="">${t('sch.f.allLevels')}</option>${levels.map(l => `<option value="${esc(l)}">${esc(levelName(l))}</option>`).join('')}</select></label>
+    <label class="field">${t('sch.f.funding')}<select id="s-funding"><option value="">${t('sch.f.allFunding')}</option><option value="full">${t('sch.f.full')}</option><option value="partial">${t('sch.f.partial')}</option></select></label>
+    <label class="field">${t('sch.f.deadline')}<select id="s-deadline"><option value="">${t('sch.f.allDeadlines')}</option><option value="7">${t('sch.f.d7')}</option><option value="30">${t('sch.f.d30')}</option><option value="open">${t('sch.f.open')}</option></select></label>
+    <label class="field">${t('sch.f.sort')}<select id="s-sort"><option value="deadline">${t('sch.f.sortDeadline')}</option><option value="latest">${t('sch.f.sortLatest')}</option><option value="name">${t('sch.f.sortName')}</option></select></label>
   </div><div class="filters quick-filters">
-    <button class="chip-btn active" type="button" data-quick="">الكل</button>
-    <button class="chip-btn" type="button" data-quick="full">ممولة بالكامل</button>
-    <button class="chip-btn" type="button" data-quick="d7">بتقفل خلال 7 أيام</button>
-    <button class="chip-btn" type="button" data-quick="d30">بتقفل خلال 30 يوم</button>
-    <button class="chip-btn" type="button" data-quick="noielts">بدون IELTS / بسنة تحضيرية</button>
+    <button class="chip-btn active" type="button" data-quick="">${t('sch.q.all')}</button>
+    <button class="chip-btn" type="button" data-quick="full">${t('sch.q.full')}</button>
+    <button class="chip-btn" type="button" data-quick="d7">${t('sch.q.d7')}</button>
+    <button class="chip-btn" type="button" data-quick="d30">${t('sch.q.d30')}</button>
+    <button class="chip-btn" type="button" data-quick="noielts">${t('sch.q.noielts')}</button>
   </div><p id="s-count" class="small muted"></p></div>
   <div id="sch-results" class="grid three"></div>
-  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><span class="compare-count"></span><span class="actions"><button id="compare-go" class="button" type="button" disabled>قارن المنحتين</button><button id="compare-clear" class="button ghost" type="button">مسح الاختيار</button></span></div></div>
+  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><span class="compare-count"></span><span class="actions"><button id="compare-go" class="button" type="button" disabled>${t('sch.compareGo')}</button><button id="compare-clear" class="button ghost" type="button">${t('sch.compareClear')}</button></span></div></div>
   <div id="compare-table" class="compare-wrap"></div>
-  <div class="center"><a class="button gold" href="/my-space">مساحتي</a> <a class="button ghost" href="/closing-soon">تقترب مواعيدها</a></div>
-  ${howItWorksSection()}
+  <div class="center"><a class="button gold" href="/my-space">${t('nav.myspace')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a></div>
+  ${howItWorksSection()}${faqSection()}
   ${guidesSection()}
   ${alertsSection()}
   </section>`;
@@ -1288,7 +964,7 @@ async function scholarshipsPage(version) {
     const funding = els('#s-funding').value;
     const dl = els('#s-deadline').value;
     let list = items.filter(i => {
-      if (country && i.countryLabel !== country) return false;
+      if (country && i.country !== country) return false;
       if (level && !(i.levels || []).includes(level)) return false;
       if (funding && i.funding !== funding) return false;
       if (dl === '7' && !(daysUntil(i.deadline) !== null && daysUntil(i.deadline) >= 0 && daysUntil(i.deadline) <= 7)) return false;
@@ -1304,14 +980,14 @@ async function scholarshipsPage(version) {
     const sort = els('#s-sort').value;
     if (sort === 'deadline') list.sort((a, b) => (daysUntil(a.deadline) ?? 9999) - (daysUntil(b.deadline) ?? 9999));
     else if (sort === 'latest') list.sort((a, b) => (daysUntil(b.opens) ?? -9999) - (daysUntil(a.opens) ?? -9999));
-    else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+    else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title, currentLang() === 'en' ? 'en' : 'ar'));
     return list;
   }
   function update() {
     const list = filtered();
-    els('#s-count').textContent = `ظهر ${list.length} منحة من أصل ${items.length}.`;
+    els('#s-count').textContent = t('sch.count', { n: list.length, t: items.length });
     els('#sch-results').innerHTML = list.map(i => scholarshipCard(i)).join('') ||
-      '<p class="muted">لا توجد منح مطابقة — جرّب تخفيف الفلاتر.</p>';
+      `<p class="muted">${t('sch.noResults')}</p>`;
     watchImgs(main);
     tickCountdowns();
     renderCompareBar();
@@ -1352,53 +1028,53 @@ function scholarshipDetail(item, all, updatedAt, version) {
   const similar = all.filter(i => i.id !== item.id && (i.country === item.country || i.funding === item.funding)).slice(0, 3);
   const benefits = (item.coverage || '').split('+').map(s => s.trim()).filter(Boolean);
   const qa = [
-    { q: 'إيه التمويل اللي بتغطيه المنحة دي؟', a: item.coverage || 'التغطية موضحة في بطاقة المعلومات — راجع الصفحة الرسمية للتفاصيل الكاملة.' },
-    { q: 'إمتى أقدم؟', a: item.window ? `الموعد: ${item.window}.` + (item.deadline ? ` آخر موعد موثق: ${formatDateAr(item.deadline)} (${countdownText(item)}).` : ' الموعد الدقيق بيتأكد من الصفحة الرسمية.') : 'الموعد بيتأكد من الصفحة الرسمية للمنحة.' },
-    { q: 'إيه الدرجات المتاحة؟', a: 'المنحة دي متاحة لدرجة: ' + (item.levels || []).join('، ') + '.' },
-    { q: 'أقدم إزاي؟', a: 'التقديم بيكون عبر البوابة الرسمية من زر "قدّم عبر الصفحة الرسمية" — ولو محتاج مساعدة في تجهيز الملف أو خطاب الدافع، اطلب مراجعة ملفك من فريق يوني بريدج.' }
+    { q: t('sch.detail.qaFunding'), a: item.coverage || t('sch.detail.qaFundingA') },
+    { q: t('sch.detail.qaWhen'), a: item.window ? t('sch.detail.qaWhenA1', { window: item.window }) + (item.deadline ? t('sch.detail.qaWhenA2', { date: formatDateAr(item.deadline), countdown: countdownText(item) }) : t('sch.detail.qaWhenA3')) : t('sch.detail.qaWhenB') },
+    { q: t('sch.detail.qaLevels'), a: t('sch.detail.qaLevelsA', { levels: (item.levels || []).map(levelName).join('، ') }) },
+    { q: t('sch.detail.qaHow'), a: t('sch.detail.qaHowA') }
   ];
-  main.innerHTML = `<section class="view"><p><a href="/scholarships">→ كل المنح</a></p>
-  <div class="sch-hero"><div class="sch-hero-bg" style="background-image:url('${schPhoto(item)}')"></div>
-  <div class="sch-hero-copy"><span class="badge gold-badge">${esc(fundingLabel(item))} · ${esc(item.countryLabel || '')}</span>
+  main.innerHTML = `<section class="view">${crumb([{ label: t('sch.detail.back'), href: '/scholarships' }, { label: item.title }])}
+  <div class="page-hero"><div class="page-hero-bg" style="background-image:url('${schPhoto(item)}')"></div>
+  <div class="page-hero-copy"><span class="badge gold-badge">${esc(fundingLabel(item))} · ${esc(currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''))}</span>
   <h1>${esc(item.title)}</h1>
   <p>${esc(item.summary)}</p>
-  <div class="actions start"><a class="button gold" href="${esc(item.link)}" target="_blank" rel="noopener">قدّم عبر الصفحة الرسمية</a>
-  <button class="button ghost light save-btn${isSaved(item.id) ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${isSaved(item.id) ? 'محفوظة ✓' : 'حفظ في مساحتي'}</button></div></div></div>
+  <div class="actions start"><a class="button gold" href="${esc(item.link)}" target="_blank" rel="noopener">${t('sch.detail.applyOfficial')}</a>
+  <button class="button ghost light save-btn${isSaved(item.id) ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${isSaved(item.id) ? t('sch.saved') : t('sch.save')}</button></div></div></div>
   <div class="grid two">
-  <div class="detail-block"><h3>بطاقة المعلومات</h3><dl class="request-review">
-    <div><dt>التمويل</dt><dd>${esc(item.coverage || '')}</dd></div>
-    <div><dt>الدولة</dt><dd>${schFlag(item)} ${esc(item.countryLabel || '')}</dd></div>
-    <div><dt>الدرجة</dt><dd>${esc((item.levels || []).join('، '))}</dd></div>
-    <div><dt>الموعد</dt><dd data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</dd></div>
-    <div><dt>الحالة</dt><dd>${esc(st.label)}</dd></div>
-    <div><dt>تاريخ التحقق</dt><dd>${esc(updatedAt || '')}</dd></div>
-    <div><dt>المصدر الرسمي</dt><dd><a href="${esc(item.link)}" target="_blank" rel="noopener">${esc(item.linkLabel || 'الموقع الرسمي')}</a></dd></div>
+  <div class="detail-block"><h3>${t('sch.detail.infoCard')}</h3><dl class="request-review">
+    <div><dt>${t('sch.detail.funding')}</dt><dd>${esc(item.coverage || '')}</dd></div>
+    <div><dt>${t('sch.detail.country')}</dt><dd>${schFlag(item)} ${esc(currentLang() === 'en' ? countryName(item.country) : (item.countryLabel || ''))}</dd></div>
+    <div><dt>${t('sch.detail.level')}</dt><dd>${esc((item.levels || []).map(levelName).join('، '))}</dd></div>
+    <div><dt>${t('sch.detail.deadline')}</dt><dd data-countdown="${esc(item.deadline || '')}" data-window="${esc(item.window || '')}">${countdownText(item)}</dd></div>
+    <div><dt>${t('sch.detail.status')}</dt><dd>${esc(st.label)}</dd></div>
+    <div><dt>${t('sch.detail.verifiedAt')}</dt><dd>${esc(updatedAt || '')}</dd></div>
+    <div><dt>${t('sch.detail.source')}</dt><dd><a href="${esc(item.link)}" target="_blank" rel="noopener">${esc(item.linkLabel || t('sch.detail.officialSite'))}</a></dd></div>
   </dl></div>
-  <div class="detail-block"><h3>المشاركة</h3><p class="muted">ابعت المنحة دي لصحابك، أو أشّر لصديق ممكن تناسبه.</p>
+  <div class="detail-block"><h3>${t('sch.detail.share')}</h3><p class="muted">${t('sch.detail.shareSub')}</p>
   <div class="actions start"><a class="button" href="${links.wa}" target="_blank" rel="noopener">واتساب</a>
   <a class="button ghost" href="${links.fb}" target="_blank" rel="noopener">فيسبوك</a>
   <a class="button ghost" href="${links.tg}" target="_blank" rel="noopener">تيليجرام</a>
-  <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">أشّر لصديق</a></div>
-  <p class="small muted">زر "أشّر لصديق" بيفتح واتساب برسالة جاهزة فيها رابط المنحة.</p>
-  <h3>حفظ ومقارنة</h3><p class="muted">احفظها في "مساحتي" وتابع موعدها، أو قارنها بمنحة تانية.</p>
-  <div class="actions start"><label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> قارن هذه المنحة</label>
-  <a class="button ghost" href="/scholarships">قارن من صفحة المنح</a></div></div>
+  <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">${t('sch.detail.tag')}</a></div>
+  <p class="small muted">${t('sch.detail.tagNote')}</p>
+  <h3>${t('sch.detail.saveCompare')}</h3><p class="muted">${t('sch.detail.saveCompareSub')}</p>
+  <div class="actions start"><label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.detail.compareThis')}</label>
+  <a class="button ghost" href="/scholarships">${t('sch.detail.compareFromPage')}</a></div></div>
   </div>
   <div class="grid two">
-    <div class="detail-block"><h3>نبذة عن المنحة</h3><p>${esc(item.summary)}</p>
-    ${listSection('المزايا', benefits)}
+    <div class="detail-block"><h3>${t('sch.detail.about')}</h3><p>${esc(item.summary)}</p>
+    ${listSection(t('sch.detail.benefits'), benefits)}
     </div>
-    <div class="detail-block"><h3>شروط الأهلية</h3>
-    <ul class="clean-list">${(item.levels || []).map(l => `<li>متاحة لدرجة ${esc(l)}</li>`).join('')}</ul>
-    <p class="muted small">الشروط التفصيلية (المعدل، اللغة، الأوراق) بتختلف حسب البرنامج — راجع الصفحة الرسمية قبل التقديم، أو اسأل الفريق.</p>
-    ${listSection('خطوات التقديم', ['راجع الشروط والموعد على الصفحة الرسمية', 'جهّز أوراقك: شهادات مترجمة ومعتمدة + خطاب دافع', 'قدّم عبر البوابة الرسمية قبل الموعد', 'تابع النتيجة، واطلب مساعدة الفريق في أي خطوة'])}
-    <div class="actions start"><a class="button" href="/request?service=consult">اطلب مساعدة الفريق · استشارة 50 جنيه</a></div></div>
+    <div class="detail-block"><h3>${t('sch.detail.eligibility')}</h3>
+    <ul class="clean-list">${(item.levels || []).map(l => `<li>${t('sch.detail.eligFor', { level: levelName(l) })}</li>`).join('')}</ul>
+    <p class="muted small">${t('sch.detail.eligNote')}</p>
+    ${listSection(t('sch.detail.steps'), [t('sch.detail.step1'), t('sch.detail.step2'), t('sch.detail.step3'), t('sch.detail.step4')])}
+    <div class="actions start"><a class="button" href="/request?service=consult">${t('sch.detail.helpCta')}</a></div></div>
   </div>
-  <div class="section-title world-title"><h2>أسئلة وأجوبة عن المنحة دي</h2><p class="muted">إجابات من البيانات الموثقة — والفريق بيأكد أي إجابة قبل ما تعتمد عليها.</p></div>
+  <div class="section-title world-title"><h2>${t('sch.detail.qaTitle')}</h2><p class="muted">${t('sch.detail.qaSub')}</p></div>
   <div class="faq">${qa.map(f => `<details class="card faq-item"><summary>${esc(f.q)}</summary><p class="muted">${esc(f.a)}</p></details>`).join('')}
-  <div class="card"><h3>عندك سؤال تاني عن المنحة دي؟</h3><p class="muted">اسأل المساعد — هيجاوبك من المعرفة المخزنة، والفريق بيأكد الإجابة.</p>
-  <a class="button" href="/assistant?q=${encodeURIComponent('عايز أعرف تفاصيل منحة ' + item.title)}">اسأل المساعد عن المنحة دي</a></div></div>
-  ${similar.length ? `<div class="section-title world-title"><h2>فرص مشابهة</h2></div><div class="grid three">${similar.map(i => scholarshipCard(i, { compare: false })).join('')}</div>` : ''}
+  <div class="card"><h3>${t('sch.detail.moreQ')}</h3><p class="muted">${t('sch.detail.moreQB')}</p>
+  <a class="button" href="/assistant?q=${encodeURIComponent(t('sch.detail.askQ', { title: item.title }))}">${t('sch.detail.askAbout')}</a></div></div>
+  ${similar.length ? `<div class="section-title world-title"><h2>${t('sch.detail.similar')}</h2></div><div class="grid three">${similar.map(i => scholarshipCard(i, { compare: false })).join('')}</div>` : ''}
   </section>`;
   watchImgs(main);
   startCountdowns();
@@ -1412,16 +1088,13 @@ async function closingSoonPage(version) {
   const rows = [...newsRows, ...schRows].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
     .sort((a, b) => a.days - b.days || a.deadline.localeCompare(b.deadline));
   const seasonal = (sch.items || []).filter(i => !i.deadline);
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>تقترب مواعيدها</h1>
-  <p class="muted">كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.</p></div>
-  ${rows.length ? `<div class="closing-list">${rows.map(r => {
-    const urgent = r.days <= 7 ? 'urgent' : r.days <= 30 ? 'soon' : '';
-    const link = `<a class="button ${r.days <= 7 ? 'gold' : 'ghost'}" href="${esc(r.link)}"${r.external ? ' target="_blank" rel="noopener"' : ''}>التفاصيل</a>`;
-    return `<article class="card closing-row ${urgent}"><div class="closing-date"><b>${r.days === 0 ? 'النهاردة' : r.days === 1 ? 'بكرة' : r.days + ' يوم'}</b><span>متبقية</span></div>
-    <div class="closing-copy"><span class="badge">${esc(r.kind)}</span><h3>${esc(r.title)}</h3>
-    <p class="small muted" data-countdown="${esc(r.deadline)}" data-window="">${esc(r.label)} · ${formatDateAr(r.deadline)}</p></div>${link}</article>`;
-  }).join('')}</div>` : '<p class="muted">لا توجد مواعيد موثقة قريبة حاليًا.</p>'}
-  <div class="section-title world-title"><h2>مواعيد موسمية (عادة — بدون تاريخ محدد)</h2><p class="muted">المنح دي مواعيدها موسمية تقريبية من المصادر الرسمية — الموعد الدقيق بيتأكد من الصفحة الرسمية قبل التقديم.</p></div>
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.closingTitle'), sub: t('sch.closingSub'), photo: rows[0] ? schPhoto(rows[0]) : '/assets/campus.jpg' })}
+  ${rows.length ? `<div class="closing-list">${rows.map(r => closingRow({
+    days: r.days, badge: r.kind, title: r.title, deadline: r.deadline, window: '',
+    sub: `${r.label} · ${formatDateAr(r.deadline)}`,
+    action: `<a class="button ${r.days <= 7 ? 'gold' : 'ghost'}" href="${esc(r.link)}"${r.external ? ' target="_blank" rel="noopener"' : ''}>${t('common.details')}</a>`
+  })).join('')}</div>` : `<p class="muted">${t('sch.closingEmpty')}</p>`}
+  <div class="section-title world-title"><h2>${t('sch.seasonalTitle')}</h2><p class="muted">${t('sch.seasonalSub')}</p></div>
   <div class="grid three">${seasonal.map(i => scholarshipCard(i, { compare: false })).join('')}</div>
   </section>`;
   watchImgs(main);
@@ -1436,31 +1109,37 @@ async function mySpacePage(version) {
   const withDeadlines = saved.filter(x => x.item.deadline && daysUntil(x.item.deadline) !== null && daysUntil(x.item.deadline) >= 0)
     .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
   const urgent = withDeadlines.filter(x => daysUntil(x.item.deadline) <= 7);
-  main.innerHTML = `<section class="view"><div class="section-title"><h1>مساحتي</h1>
-  <p class="muted">المنح اللي حفظتها، وحالة كل طلب، ومواعيدك النهائية — محفوظة على جهازك بس، من غير حساب أو تسجيل دخول.</p></div>
-  ${urgent.length ? `<div class="notice">⏰ تذكير: ${urgent.map(x => `${esc(x.item.title)} (باقي ${daysUntil(x.item.deadline)} ${daysUntil(x.item.deadline) === 1 ? 'يوم' : 'أيام'})`).join('، ')} — قدّم دلوقتي قبل ما الموعد يفوت!</div>` : ''}
-  <div class="section-title"><h2>مواعيدي</h2><p class="muted">مواعيد المنح المحفوظة — مع تذكير قبل 7 أيام، وزر لإضافة الموعد لتقويمك.</p></div>
-  ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => `<article class="card closing-row ${daysUntil(x.item.deadline) <= 7 ? 'urgent' : ''}"><div class="closing-date"><b>${daysUntil(x.item.deadline) === 0 ? 'النهاردة' : daysUntil(x.item.deadline) + ' يوم'}</b><span>متبقية</span></div>
-    <div class="closing-copy"><span class="badge">${esc(x.item.countryLabel || '')} · ${esc(fundingLabel(x.item))}</span><h3>${esc(x.item.title)}</h3>
-    <p class="small muted" data-countdown="${esc(x.item.deadline)}" data-window="">آخر موعد ${formatDateAr(x.item.deadline)}</p>
-    <p class="small">الحالة: <strong>${esc({ saved: 'محفوظة', applying: 'جارٍ التقديم', submitted: 'مُقدَّمة' }[x.meta.status] || 'محفوظة')}</strong></p></div>
-    <button class="button ghost" type="button" data-ics="${esc(x.item.id)}">إضافة إلى التقويم (.ics)</button></article>`).join('')}</div>`
-    : '<p class="muted">لسه مفيش مواعيد محفوظة — احفظ منحة ليها موعد موثق من صفحة المنح.</p>'}
-  <div class="section-title world-title"><h2>المنح المحفوظة (${saved.length})</h2></div>
-  ${saved.length ? `<div class="grid three">${saved.map(x => `<article class="card sch-card"><div class="uni-photo sch-photo"><img src="${IMG_PLACEHOLDER}" data-src="${schPhoto(x.item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"><span class="flag-badge">${schFlag(x.item)}</span></div>
-    <div class="copy"><span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(x.item.countryLabel || '')}</span>
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.myTitle'), sub: t('sch.mySub'), photo: saved[0] ? schPhoto(saved[0].item) : '/assets/campus.jpg' })}
+  ${urgent.length ? `<div class="notice">${t('sch.urgent', { items: urgent.map(x => { const d = daysUntil(x.item.deadline); return t('sch.urgentItem', { title: esc(x.item.title), days: d, word: d === 1 ? (currentLang() === 'en' ? 'day' : 'يوم') : (currentLang() === 'en' ? 'days' : 'أيام') }); }).join('، ') })}</div>` : ''}
+  <div class="section-title"><h2>${t('sch.myDeadlines')}</h2><p class="muted">${t('sch.myDeadlinesSub')}</p></div>
+  ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => closingRow({
+    days: daysUntil(x.item.deadline),
+    badge: `${currentLang() === 'en' ? countryName(x.item.country) : (x.item.countryLabel || '')} · ${fundingLabel(x.item)}`,
+    title: x.item.title, deadline: x.item.deadline, window: '',
+    sub: t('sch.myLastDate', { date: formatDateAr(x.item.deadline) }),
+    extra: `<p class="small">${t('sch.myReqStatus')} <strong>${esc({ saved: t('sch.myStatus.saved'), applying: t('sch.myStatus.applying'), submitted: t('sch.myStatus.submitted') }[x.meta.status] || t('sch.myStatus.saved'))}</strong></p>`,
+    action: `<button class="button ghost" type="button" data-ics="${esc(x.item.id)}">${t('sch.myAddICS')}</button>`
+  })).join('')}</div>`
+    : `<p class="muted">${t('sch.myNoDeadlines')}</p>`}
+  <div class="section-title world-title"><h2>${t('sch.mySaved', { n: saved.length })}</h2></div>
+  ${saved.length ? `<div class="grid three">${saved.map(x => photoCard({
+    img: schPhoto(x.item),
+    badges: `<span class="flag-badge">${schFlag(x.item)}</span>`,
+    extraClass: 'sch-card',
+    body: `<span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(currentLang() === 'en' ? countryName(x.item.country) : (x.item.countryLabel || ''))}</span>
     <h3>${esc(x.item.title)}</h3>
-    <p class="small"><strong>التغطية:</strong> ${esc(x.item.coverage || '')}</p>
+    <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(x.item.coverage || '')}</p>
     <p class="small sch-deadline" data-countdown="${esc(x.item.deadline || '')}" data-window="${esc(x.item.window || '')}">${countdownText(x.item)}</p>
-    <label class="field">حالة الطلب<select data-status="${esc(x.item.id)}">
-      <option value="saved" ${x.meta.status === 'saved' ? 'selected' : ''}>محفوظة</option>
-      <option value="applying" ${x.meta.status === 'applying' ? 'selected' : ''}>جارٍ التقديم</option>
-      <option value="submitted" ${x.meta.status === 'submitted' ? 'selected' : ''}>مُقدَّمة</option>
+    <label class="field">${t('sch.myReqStatus')}<select data-status="${esc(x.item.id)}">
+      <option value="saved" ${x.meta.status === 'saved' ? 'selected' : ''}>${t('sch.myStatus.saved')}</option>
+      <option value="applying" ${x.meta.status === 'applying' ? 'selected' : ''}>${t('sch.myStatus.applying')}</option>
+      <option value="submitted" ${x.meta.status === 'submitted' ? 'selected' : ''}>${t('sch.myStatus.submitted')}</option>
     </select></label>
-    <label class="field">ملاحظات خاصة<textarea data-note="${esc(x.item.id)}" maxlength="500" placeholder="اكتب ملاحظاتك عن المنحة دي…">${esc(x.meta.note || '')}</textarea></label>
-    <div class="actions start"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(x.item.id)}">التفاصيل</a>
-    <button class="button ghost danger" type="button" data-remove="${esc(x.item.id)}">إزالة من مساحتي</button></div></div></article>`).join('')}</div>`
-    : `<div class="card"><p>لسه محفظتش أي منحة. تصفح <a href="/scholarships">صفحة المنح</a> ودوس "حفظ في مساحتي" على أي منحة تعجبك.</p></div>`}
+    <label class="field">${t('sch.myNote')}<textarea data-note="${esc(x.item.id)}" maxlength="500" placeholder="${esc(t('sch.myNotePh'))}">${esc(x.meta.note || '')}</textarea></label>
+    <div class="actions start"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(x.item.id)}">${t('sch.details')}</a>
+    <button class="button ghost danger" type="button" data-remove="${esc(x.item.id)}">${t('sch.myRemove')}</button></div>`
+  })).join('')}</div>`
+    : `<div class="card"><p>${t('sch.myEmpty')}</p></div>`}
   </section>`;
   main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', () => {
     const s = mySpace();
@@ -1484,6 +1163,692 @@ async function mySpacePage(version) {
   startCountdowns();
 }
 
+
+/* ================= 6 — الموجز ================= */
+async function newsPage(version) {
+  const data = await loadNews();
+  if (version !== routeVersion) return;
+  const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const [first, ...rest] = items;
+  const groups = newsGroups(rest);
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('news.title'), sub: t('news.sub'), photo: first ? newsPhoto(first) : '/assets/campus.jpg' })}
+  ${first ? newsCard(first, true) : `<p class="muted">${t('news.empty')}</p>`}
+  ${groups.map(g => `<h2 class="news-group-title">${esc(g.label)}</h2><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('')}</section>`;
+  watchImgs(main);
+}
+
+/* ================= 7 — الخدمات والأسعار ================= */
+/* ---------------- services ---------------- */
+async function services(version) {
+  const [data, catalog] = await Promise.all([loadServices(), loadCatalog()]);
+  if (version !== routeVersion) return;
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('svc.title'), sub: t('svc.sub'), photo: '/assets/campus.jpg' })}
+  <div class="service-rows">${serviceRows(data.services)}</div>
+  <div class="section-title world-title"><h2>${t('svc.trTitle')}</h2></div>
+  <div class="card"><table class="price-table"><thead><tr><th>${t('svc.trLang')}</th><th>${t('svc.trPrice')}</th></tr></thead>
+  <tbody>${data.translationPrices.map(l => `<tr><td>${esc(l.name)}</td><td>${money(l.price_per_page)}</td></tr>`).join('')}</tbody></table>
+  <p class="small muted">${t('svc.shipNote', { price: money(150) })}</p></div>
+  <div class="section-title world-title"><h2>${t('svc.authTitle')}</h2></div>
+  <div class="grid three">${(catalog.authCountries || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.note)}</p></article>`).join('')}</div>
+  <div class="section-title world-title"><h2>${t('svc.consTitle')}</h2></div>
+  <div class="grid three">${(catalog.consulateServices || []).map(a => `<article class="card"><h3>${esc(a.name)}</h3><p class="small muted">${esc(a.provider || '')}</p><p class="small">${esc(a.note)}</p><a class="button ghost" href="/request?service=consulate-booking">${t('svc.consCta')}</a></article>`).join('')}</div>
+  </section>`;
+}
+
+
+/* ================= 8 — المساعد الشخصي ================= */
+/* ---------------- assistant ---------------- */
+const chatHistory = [];
+const greeting = () => t('asst.greeting');
+let currentOffer = false;
+let chatBusy = false;
+let chatMood = 'listening';
+let chatMode = '';
+let chatError = '';
+let followUps = [];
+const suggestions = () => [t('asst.sug1'), t('asst.sug2'), t('asst.sug3'), t('asst.sug4')];
+function appendChat(container, text, isUser) {
+  const node = document.createElement('p');
+  node.className = 'message' + (isUser ? ' user' : '');
+  node.textContent = text;
+  container.append(node);
+}
+function paintChat() {
+  const log = document.querySelector('#chat-log');
+  if (!log) return;
+  if (log.childElementCount === 0) appendChat(log, greeting(), false);
+  for (const item of chatHistory.slice(log.childElementCount - 1)) appendChat(log, item.content, item.role === 'user');
+  log.scrollTop = log.scrollHeight;
+  document.querySelector('#avatar').dataset.mood = chatMood;
+  document.querySelector('#avatar-state').textContent = {
+    listening: t('asst.mood.listening'), typing: t('asst.mood.typing'), comparing: t('asst.mood.comparing'), ready: t('asst.mood.ready')
+  }[chatMood];
+  document.querySelector('#chat-state').textContent = chatError || (chatMode === 'guided' ? t('asst.guided') : '');
+  document.querySelector('#chat-send').disabled = chatBusy;
+  document.querySelector('#consult-options').hidden = !currentOffer || chatBusy;
+  document.querySelector('#suggestions').hidden = chatHistory.length > 0;
+  const follow = document.querySelector('#followups');
+  follow.innerHTML = followUps.map((text, i) => `<button class="button ghost" type="button" data-follow="${i}">${esc(text)}</button>`).join('');
+  follow.querySelectorAll('[data-follow]').forEach(b => b.addEventListener('click', () => ask(followUps[Number(b.dataset.follow)])));
+  const consult = (servicesData?.services || []).find(item => item.id === 'consult');
+  document.querySelector('#chat-consult').textContent = t('asst.consult') + (consult ? ' · ' + priceLabel(consult.price, consult.mode) : '');
+}
+async function ask(question) {
+  if (chatBusy || !question.trim()) return;
+  const recent = chatHistory.slice(-10);
+  chatHistory.push({ role: 'user', content: question });
+  currentOffer = false;
+  followUps = [];
+  chatError = '';
+  chatBusy = true;
+  chatMood = 'typing';
+  paintChat();
+  const timer = setTimeout(() => { chatMood = 'comparing'; paintChat(); }, 540);
+  try {
+    const [result] = await Promise.all([api('/api/assistant', { question, history: recent }), new Promise(r => setTimeout(r, 850))]);
+    chatHistory.push({ role: 'assistant', content: result.reply });
+    currentOffer = result.offer;
+    chatMode = result.mode;
+    followUps = result.followUps || [];
+    chatMood = 'ready';
+  } catch {
+    chatHistory.pop();
+    document.querySelector('#chat-log')?.lastElementChild?.remove();
+    chatError = t('asst.sendError');
+    const input = document.querySelector('#chat-text');
+    if (input) input.value = question;
+    chatMood = 'listening';
+  } finally {
+    clearTimeout(timer);
+    chatBusy = false;
+    paintChat();
+  }
+}
+function chat() {
+  main.innerHTML = `<section class="view chat-view"><div class="row"><a href="/">${t('nav.home')}</a><span class="badge">${t('asst.freeChat')}</span></div>
+  <div class="chat-card"><div class="avatar-head"><div class="avatar" id="avatar" role="img" aria-label="${esc(t('asst.avatarAlt'))}"></div><h1>${t('asst.title')}</h1><p class="status" role="status" id="avatar-state"></p></div>
+  <div class="chat-body"><div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="${esc(t('asst.chatLog'))}"></div>
+  <div id="suggestions" class="prompts">${suggestions().map((text, i) => `<button class="button ghost" type="button" data-prompt="${i}">${esc(text)}</button>`).join('')}</div>
+  <div id="followups" class="prompts"></div>
+  <div id="consult-options" class="consult-options" hidden><button id="continue" type="button" class="button">${t('asst.continue')}</button><a id="chat-consult" class="button ghost" href="/request?service=consult">${t('asst.consult')}</a></div>
+  <form id="chat-form"><input name="question" id="chat-text" required maxlength="800" aria-label="${esc(t('asst.writeMsg'))}" placeholder="${esc(t('asst.ph'))}"><button id="chat-send" class="button" type="submit">${t('asst.send')}</button></form>
+  <p id="chat-state" class="chat-state" role="status"></p></div></div></section>`;
+  document.querySelectorAll('[data-prompt]').forEach(b => b.addEventListener('click', () => ask(suggestions()[Number(b.dataset.prompt)])));
+  document.querySelector('#continue').addEventListener('click', () => ask(t('asst.continueQ')));
+  document.querySelector('#chat-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.querySelector('#chat-text');
+    if (!chatBusy && input.value.trim()) { const text = input.value.trim(); input.value = ''; ask(text); }
+  });
+  paintChat();
+  loadServices().then(paintChat).catch(() => {});
+  const params = parameters();
+  const q = params.get('q') || (params.get('country') ? t('asst.askQ', { name: params.get('country') }) : '');
+  if (q) {
+    window.history.replaceState({}, '', '/assistant');
+    ask(q);
+  }
+}
+
+
+/* ================= 9 — طلب الخدمة ================= */
+/* ---------------- request ---------------- */
+async function requestPage(version) {
+  const data = await loadServices();
+  if (version !== routeVersion) return;
+  const params = parameters();
+  const items = data.services;
+  const languages = data.translationPrices;
+  const selected = new Map();
+  const preselect = items.find(s => s.id === params.get('service'));
+  if (preselect) selected.set(preselect.id, { language: 'en', pages: 1 });
+  let draft = null;
+  let step = 0;
+  const labels = [t('req.step1'), t('req.step2'), t('req.step3')];
+  const compute = service => {
+    const extra = selected.get(service.id) || {};
+    if (service.mode === 'quote') return { price: null, label: t('common.perQuote') };
+    if (service.id === 'translation') {
+      const lang = languages.find(l => l.id === (extra.language || 'en')) || languages[0];
+      const pages = Math.min(200, Math.max(1, Number(extra.pages) || 1));
+      return { price: lang.price_per_page * pages, label: t('req.trPrice', { unit: money(lang.price_per_page), pages, total: money(lang.price_per_page * pages) }), lang, pages };
+    }
+    return { price: service.price, label: priceLabel(service.price, service.mode) };
+  };
+  const totals = () => {
+    let total = 0, hasQuote = false;
+    for (const service of items) if (selected.has(service.id)) {
+      const c = compute(service);
+      if (c.price === null) hasQuote = true; else total += c.price;
+    }
+    return { total, hasQuote };
+  };
+  main.innerHTML = `<section class="view request-page">
+  <div class="section-title"><h1>${t('req.title')}</h1><p class="muted">${t('req.sub')}</p></div>
+  <ol class="request-steps">${labels.map((label, i) => `<li><span>${i + 1}</span>${label}</li>`).join('')}</ol>
+  <div class="request-layout"><div class="request-panel">
+    <section data-step="0"><h2 tabindex="-1">${t('req.h1')}</h2>
+      <div class="service-picker">
+      ${items.map(s => `<div class="service-option multi"><label class="service-check"><input type="checkbox" data-service="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}>
+        <span><strong>${esc(s.name)}</strong><small>${esc(s.duration)}</small></span><b data-price-for="${esc(s.id)}"></b></label>
+        <div class="service-extra" data-extra="${esc(s.id)}" hidden>
+          <label class="field">${t('req.f.trLang')}<select data-lang="${esc(s.id)}">${languages.map(l => `<option value="${esc(l.id)}">${esc(l.name)} — ${money(l.price_per_page)} ${t('req.f.perPage')}</option>`).join('')}</select></label>
+          <label class="field">${t('req.f.trPages')}<input type="number" data-pages="${esc(s.id)}" min="1" max="200" value="1"></label>
+        </div></div>`).join('')}
+      </div>
+      <p id="pick-status" class="notice" role="status"></p>
+      <div class="request-actions"><button id="to-student" class="button" type="button">${t('req.next')}</button></div>
+    </section>
+    <section data-step="1" hidden><h2 tabindex="-1">${t('req.h2')}</h2>
+      <form id="student-form"><div class="form-grid">
+        ${field('name', t('req.f.name'), 'required maxlength="90" autocomplete="name"')}
+        ${field('phone', t('req.f.phone'), 'type="tel" required maxlength="24" autocomplete="tel" dir="ltr"')}
+        ${field('email', t('req.f.email'), 'type="email" maxlength="120" autocomplete="email" dir="ltr"')}
+        ${field('age', t('req.f.age'), 'type="number" min="10" max="90"')}
+        <label class="field">${t('req.f.stage')}<select name="stage"><option value="">${t('req.stage.none')}</option><option value="ثانوية عامة">${t('req.stage.highschool')}</option><option value="بكالوريوس">${levelName('بكالوريوس')}</option><option value="ماجستير">${levelName('ماجستير')}</option><option value="دكتوراه">${levelName('دكتوراه')}</option><option value="أخرى">${t('req.stage.other')}</option></select></label>
+        <label class="field">${t('req.f.targetStage')}<select name="targetStage"><option value="">${t('req.stage.none')}</option><option value="بكالوريوس">${levelName('بكالوريوس')}</option><option value="ماجستير">${levelName('ماجستير')}</option><option value="دكتوراه">${levelName('دكتوراه')}</option></select></label>
+        <label class="field">${t('req.f.major')}<input name="major" maxlength="100" value="${esc(params.get('major') || '')}"></label>
+        <label class="field">${t('req.f.university')}<input name="university" maxlength="120" value="${esc(params.get('university') || '')}"></label>
+        <label class="field">${t('req.f.country')}<input name="country" maxlength="80" value="${esc(params.get('country') || '')}"></label>
+        <div id="appointment-fields" class="field full" hidden><div class="form-grid">
+          ${field('date', t('req.f.date'), 'type="date"')}
+          ${field('time', t('req.f.time'), 'type="time"')}
+        </div></div>
+        <label class="field full">${t('req.f.details')}<textarea name="details" maxlength="1000" placeholder="${esc(t('req.f.detailsPh'))}"></textarea></label>
+      </div><p id="student-status" class="notice" role="status"></p>
+      <div class="request-actions"><button class="button ghost" type="button" data-back="0">${t('common.back')}</button><button class="button">${t('req.review')}</button></div></form>
+    </section>
+    <section data-step="2" hidden><h2 tabindex="-1">${t('req.h3')}</h2>
+      <dl id="review" class="request-review"></dl>
+      ${integrations.payment ? '' : '<p class="muted small request-integration-note">' + t('req.payNote') + '</p>'}
+      <p id="send-status" class="notice" role="status"></p>
+      <div class="request-actions"><button class="button ghost" type="button" data-back="1">${t('req.edit')}</button><button class="button" id="send" type="button">${t('req.send')}</button></div>
+    </section>
+    <section data-step="3" hidden><span class="request-check" aria-hidden="true">✓</span><h2 tabindex="-1">${t('req.h4')}</h2>
+      <p>${t('req.successNote')}</p>
+      <p class="request-code"><span>${t('req.trackCode')}</span><bdi id="issued-code"></bdi></p>
+      <p id="issued-total" class="notice"></p>
+      <div class="request-actions"><a id="wa-confirm" class="button" target="_blank" rel="noopener">${t('req.waConfirm')}</a>
+      <a id="track-link" class="button ghost" href="/track">${t('req.trackLink')}</a></div>
+    </section>
+  </div>
+  <aside class="request-summary"><h2>${t('req.summary')}</h2><div id="summary-list"><p class="muted">${t('req.pickHint')}</p></div>
+  <p class="request-summary-note small">${t('req.summaryNote')}</p></aside>
+  </div></section>`;
+  const page = main.querySelector('.request-page');
+  const form = page.querySelector('#student-form');
+  function paintSummary() {
+    const list = page.querySelector('#summary-list');
+    const chosen = items.filter(s => selected.has(s.id));
+    page.querySelectorAll('[data-price-for]').forEach(node => {
+      const service = items.find(s => s.id === node.dataset.priceFor);
+      node.textContent = compute(service).label;
+    });
+    page.querySelectorAll('[data-extra]').forEach(node => {
+      node.hidden = !(selected.has(node.dataset.extra) && node.dataset.extra === 'translation');
+    });
+    page.querySelector('#appointment-fields').hidden = !selected.has('consult');
+    if (!chosen.length) { list.innerHTML = `<p class="muted">${t('req.pickHint')}</p>`; return; }
+    const tot = totals();
+    list.innerHTML = chosen.map(s => `<div class="summary-line"><span>${esc(s.name)}</span><b>${esc(compute(s).label)}</b></div>`).join('') +
+      `<div class="summary-line total"><span>${t('req.total')}</span><b>${money(tot.total)}${tot.hasQuote ? t('req.plusQuote') : ''}</b></div>`;
+  }
+  page.querySelectorAll('[data-service]').forEach(box => box.addEventListener('change', () => {
+    if (box.checked) selected.set(box.dataset.service, { language: 'en', pages: 1 });
+    else selected.delete(box.dataset.service);
+    paintSummary();
+  }));
+  page.querySelectorAll('[data-lang]').forEach(sel => sel.addEventListener('change', () => {
+    const entry = selected.get(sel.dataset.lang) || {};
+    entry.language = sel.value;
+    selected.set(sel.dataset.lang, entry);
+    paintSummary();
+  }));
+  page.querySelectorAll('[data-pages]').forEach(input => input.addEventListener('input', () => {
+    const entry = selected.get(input.dataset.pages) || {};
+    entry.pages = Number(input.value) || 1;
+    selected.set(input.dataset.pages, entry);
+    paintSummary();
+  }));
+  function showStep(index, focus = true) {
+    step = index;
+    page.querySelectorAll('[data-step]').forEach(s => { s.hidden = Number(s.dataset.step) !== index; });
+    page.querySelectorAll('.request-steps li').forEach((li, n) => {
+      if (n === index) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      li.classList.toggle('complete', n < index);
+    });
+    if (focus) page.querySelector(`[data-step="${index}"] h2`)?.focus();
+  }
+  page.querySelector('#to-student').addEventListener('click', () => {
+    if (!selected.size) return message(page.querySelector('#pick-status'), t('req.pickOne'), true);
+    message(page.querySelector('#pick-status'), '');
+    showStep(1);
+  });
+  page.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showStep(Number(b.dataset.back))));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (step !== 1 || !selected.size) return;
+    const data = Object.fromEntries(new FormData(form));
+    const status = page.querySelector('#student-status');
+    const phone = String(data.phone || '').trim();
+    if (!String(data.name || '').trim()) { message(status, t('req.nameReq'), true); form.elements.name.focus(); return; }
+    if (!/^[+0-9٠-٩ ()-]{7,24}$/.test(phone) || (phone.match(/[0-9٠-٩]/g) || []).length < 7) {
+      message(status, t('req.phoneReq'), true); form.elements.phone.focus(); return;
+    }
+    message(status, '');
+    draft = {
+      services: items.filter(s => selected.has(s.id)).map(s => {
+        const entry = selected.get(s.id);
+        return s.id === 'translation' ? { id: s.id, language: entry.language || 'en', pages: Math.min(200, Math.max(1, Number(entry.pages) || 1)) } : { id: s.id };
+      }),
+      name: String(data.name).trim(), phone,
+      email: String(data.email || '').trim(),
+      age: data.age === '' || data.age === undefined ? null : Number(data.age),
+      stage: data.stage || '', targetStage: data.targetStage || '',
+      major: String(data.major || '').trim(), university: String(data.university || '').trim(),
+      country: String(data.country || '').trim(), details: String(data.details || '').trim(),
+      date: selected.has('consult') ? (data.date || '') : '', time: selected.has('consult') ? (data.time || '') : '',
+      submission_key: crypto.randomUUID?.()
+    };
+    const tot = totals();
+    const lines = [
+      [t('req.rv.services'), items.filter(s => selected.has(s.id)).map(s => s.name).join(' + ')],
+      [t('req.rv.total'), money(tot.total) + (tot.hasQuote ? t('req.quoteNote') : '')],
+      [t('req.rv.name'), draft.name], [t('req.rv.phone'), draft.phone], [t('req.rv.email'), draft.email],
+      [t('req.rv.age'), draft.age ?? ''], [t('req.rv.stage'), draft.stage], [t('req.rv.targetStage'), draft.targetStage],
+      [t('req.rv.major'), draft.major], [t('req.rv.university'), draft.university], [t('req.rv.country'), draft.country],
+      [t('req.rv.date'), [draft.date, draft.time].filter(Boolean).join(' · ')], [t('req.rv.details'), draft.details]
+    ];
+    page.querySelector('#review').innerHTML = lines.filter(([, v]) => v !== '' && v !== null)
+      .map(([label, v]) => `<div><dt>${esc(label)}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('');
+    showStep(2);
+  });
+  page.querySelector('#send').addEventListener('click', async event => {
+    const send = event.currentTarget;
+    if (step !== 2 || !draft || send.disabled) return;
+    send.disabled = true;
+    const status = page.querySelector('#send-status');
+    message(status, t('req.sending'));
+    try {
+      const result = await api('/api/requests', draft);
+      page.querySelector('#issued-code').textContent = result.code;
+      const names = draft.services.map(s => items.find(i => i.id === s.id)?.name).filter(Boolean).join(' + ');
+      page.querySelector('#issued-total').textContent = t('req.calcTotal', { total: money(result.total ?? 0) }) + (result.hasQuote ? t('req.quoteNote') : '.');
+      const extra = [
+        [t('req.rv.phone'), draft.phone],
+        [t('req.rv.stage'), draft.stage],
+        [t('req.rv.targetStage'), draft.targetStage],
+        [t('req.rv.major'), draft.major],
+        [t('req.rv.university'), draft.university],
+        [t('req.rv.country'), draft.country],
+        [t('req.rv.date'), [draft.date, draft.time].filter(Boolean).join(' · ')]
+      ].filter(([, v]) => v).map(([k, v]) => t('req.waExtra', { label: k, value: v })).join('\n');
+      const text = t('req.waText', { name: draft.name, code: result.code, services: names, total: money(result.total ?? 0), quote: result.hasQuote ? t('req.plusQuote') : '', extra });
+      page.querySelector('#wa-confirm').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+      page.querySelector('#track-link').href = '/track?code=' + encodeURIComponent(result.code);
+      showStep(3);
+    } catch (error) {
+      send.disabled = false;
+      message(status, error.message, true);
+    }
+  });
+  paintSummary();
+  showStep(0, false);
+}
+
+
+/* ================= 10 — متابعة الطلب ================= */
+/* ---------------- track ---------------- */
+function track() {
+  main.innerHTML = `<section class="view"><div class="section-title"><h1>${t('tr.title')}</h1><p class="muted">${t('tr.sub')}</p></div>
+  <form class="form-card" id="lookup"><div class="form-grid">${field('code', t('req.trackCode'), 'required maxlength="24" dir="ltr" autocomplete="off"')}<div><br><button class="button">${t('tr.show')}</button></div></div><p class="notice" role="status"></p></form><div id="tracking-result"></div></section>`;
+  const form = document.querySelector('#lookup');
+  const feedback = form.querySelector('.notice');
+  const show = async () => {
+    const code = form.elements.code.value.trim();
+    const result = document.querySelector('#tracking-result');
+    const submit = form.querySelector('button');
+    submit.disabled = true;
+    result.replaceChildren();
+    message(feedback, '');
+    try {
+      const data = await api('/api/track/' + encodeURIComponent(code));
+      const itemLines = (data.items || []).map(item => `<li>${esc(item.name)}${item.language ? t('tr.pages', { lang: esc(item.language), pages: esc(item.pages) }) : ''} · <b>${item.price === null || item.price === undefined ? t('tr.quote') : priceLabel(item.price, item.mode)}</b></li>`).join('');
+      result.innerHTML = `<article class="form-card follow"><div class="row"><h2>${esc(data.service_name)}</h2><span class="badge">${esc(data.status)}</span></div>
+      <ul class="clean-list">${itemLines}</ul>
+      <p><strong>${t('tr.total')}</strong> ${money(data.total ?? 0)}${data.has_quote ? t('req.plusQuote') : ''}</p>
+      ${data.preferred_date || data.preferred_time ? `<p class="muted">${t('tr.prefDate')} ${esc(data.preferred_date || '')} ${esc(data.preferred_time || '')}</p>` : ''}
+      <p class="muted">${esc(data.note || t('tr.noteDefault'))}</p>
+      <h3>${t('tr.docs')}</h3><ul>${data.documents.map(name => `<li>${esc(name)}</li>`).join('') || `<li>${t('tr.noDocs')}</li>`}</ul>
+      <form id="upload"><label class="field">${t('tr.uploadLabel')}<input name="document" type="file" accept="application/pdf,image/png,image/jpeg" required></label><button class="button ghost">${t('tr.upload')}</button><p class="notice" role="status"></p></form></article>`;
+      const upload = result.querySelector('#upload');
+      upload.addEventListener('submit', async event => {
+        event.preventDefault();
+        const file = upload.elements.document.files[0];
+        const status = upload.querySelector('.notice');
+        const button = upload.querySelector('button');
+        if (!file || file.size > 4 * 1024 * 1024) return message(status, t('tr.fileSize'), true);
+        button.disabled = true;
+        try {
+          const payload = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          await api('/api/track/' + encodeURIComponent(code) + '/documents', { name: file.name, data: payload });
+          await show();
+        } catch (error) {
+          message(status, error.message || t('tr.uploadFail'), true);
+          button.disabled = false;
+        }
+      });
+    } catch (error) { message(feedback, error.message, true); }
+    finally { submit.disabled = false; }
+  };
+  form.addEventListener('submit', event => { event.preventDefault(); show(); });
+  const code = parameters().get('code');
+  if (code && /^[\w-]{24}$/.test(code)) { form.elements.code.value = code; show(); }
+}
+
+
+/* ================= 11 — لوحة الفريق ================= */
+/* ---------------- admin ---------------- */
+function login() {
+  main.innerHTML = `<section class="view"><div class="section-title"><h1>${t('adm.loginTitle')}</h1><p class="muted">${t('adm.loginSub')}</p></div>
+  <form id="login" class="form-card"><div class="form-grid">
+  ${field('email', t('adm.emailOpt'), 'type="email" maxlength="120" autocomplete="username" dir="ltr"')}
+  ${field('password', t('adm.password'), 'type="password" required autocomplete="current-password"')}
+  </div><p class="notice" role="status"></p><button class="button">${t('adm.login')}</button></form></section>`;
+  const form = document.querySelector('#login');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const result = await api('/api/admin/login', Object.fromEntries(new FormData(form)));
+      token = result.token;
+      currentMember = result.member;
+      sessionStorage.setItem('ub-beta-admin', token);
+      render();
+    } catch (error) {
+      message(form.querySelector('.notice'), error.message, true);
+      button.disabled = false;
+    }
+  });
+}
+function memberDetails(r) {
+  const items = [
+    [t('adm.md.phone'), r.phone], [t('adm.md.email'), r.email], [t('adm.md.age'), r.age], [t('adm.md.stage'), r.stage],
+    [t('adm.md.targetStage'), r.target_stage], [t('adm.md.major'), r.major], [t('adm.md.university'), r.university],
+    [t('adm.md.country'), r.country], [t('adm.md.date'), [r.preferred_date, r.preferred_time].filter(Boolean).join(' · ')],
+    [t('adm.md.details'), r.details], [t('adm.md.created'), r.created]
+  ];
+  const rows = items.filter(([, v]) => v !== '' && v !== null && v !== undefined)
+    .map(([label, v]) => `<div><dt>${esc(label)}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('');
+  return rows ? `<dl class="request-review small staff-details">${rows}</dl>` : '';
+}
+async function admin(version) {
+  if (!token) return login();
+  let me, queue, svc, notif, catalogStatus;
+  try {
+    [me, queue, svc, notif, catalogStatus] = await Promise.all([
+      api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
+      loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true)
+    ]);
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    token = '';
+    sessionStorage.removeItem('ub-beta-admin');
+    if (version === routeVersion) login();
+    return;
+  }
+  if (version !== routeVersion) return;
+  currentMember = me;
+  const isAdmin = me.role === 'admin';
+  let members = [], changes = [];
+  if (isAdmin) {
+    const extra = await Promise.allSettled([api('/api/admin/members', undefined, true), api('/api/admin/price-changes', undefined, true)]);
+    if (extra[0].status === 'fulfilled') members = extra[0].value.members;
+    if (extra[1].status === 'fulfilled') changes = extra[1].value.changes;
+    if (version !== routeVersion) return;
+  }
+  const requests = queue.requests;
+  const revenue = requests.reduce((sum, r) => sum + (r.total || 0), 0);
+  const consultCount = requests.filter(r => (r.items || []).some(i => i.id === 'consult')).length;
+  main.innerHTML = `<section class="view"><div class="row section-title"><div><h1>${t('adm.dashboard')}</h1>
+  <p class="muted">${esc(me.name)} · ${esc(me.email)} · ${isAdmin ? t('adm.admin') : t('adm.staff')}</p></div>
+  <div class="actions"><button id="bell" class="button ghost" type="button">${t('adm.notif')} <span id="bell-count" class="bell-badge">${notif.unread || ''}</span></button>
+  <button id="logout" class="button ghost">${t('adm.logout')}</button></div></div>
+  <div id="notif-panel" class="card" hidden><div class="row"><h2>${t('adm.notifTitle')}</h2><button id="notif-seen" class="button ghost" type="button">${t('adm.markSeen')}</button></div>
+  <div id="notif-list">${notif.notifications.map(n => `<div class="admin-item"><strong>${esc(n.title)}</strong> <span class="small muted">${esc(n.created)}</span>${n.seen ? '' : ` <span class="badge">${t('adm.new')}</span>`}<div class="small">${esc(n.body)}</div></div>`).join('') || `<p class="muted">${t('adm.noNotif')}</p>`}</div></div>
+  <div class="grid three stats-grid">
+    <article class="card"><h3>${t('adm.totalReq')}</h3><p class="stat">${requests.length}</p></article>
+    <article class="card"><h3>${t('adm.consultCount')}</h3><p class="stat">${consultCount}</p></article>
+    <article class="card"><h3>${t('adm.totalAmounts')}</h3><p class="stat">${money(revenue)}</p></article>
+  </div>
+  <p class="small muted">${t('adm.catalogLine', { c: catalogStatus.countries, u: catalogStatus.universities, w: catalogStatus.worldCountries, date: catalogStatus.dataUpdatedAt || '' })}</p>
+  <section class="card"><h2>${t('adm.requests')}</h2>
+  ${requests.map(r => `<article class="admin-item"><div class="row"><h3>${esc(r.name)}</h3><span class="badge">${esc(r.status)}</span></div>
+    <p class="small">${(r.items || []).map(i => esc(i.name) + (i.language ? ` (${esc(i.language)} × ${esc(i.pages)})` : '') + ' · ' + (i.price === null || i.price === undefined ? t('adm.quoteWord') : money(i.price))).join(' + ')}</p>
+    <p class="small"><strong>${t('adm.reqTotal')}</strong> ${money(r.total || 0)}${r.has_quote ? t('req.plusQuote') : ''}</p>
+    ${memberDetails(r)}
+    <form class="request-update" data-code="${esc(r.id)}"><label class="field">${t('adm.reqStatus')}<select name="status">${queue.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <label class="field">${t('adm.reqNote')}<input name="note" maxlength="350" value="${esc(r.note)}"></label>
+    <div class="actions start"><button class="button ghost">${t('adm.saveUpdate')}</button>
+    <button class="button ghost danger delete-request" type="button" data-code="${esc(r.id)}">${t('adm.deleteReq')}</button></div><p class="notice" role="status"></p></form>
+    ${(r.documents || []).map(f => `<button class="button ghost download" type="button" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join('')}
+  </article>`).join('') || `<p class="muted">${t('adm.noRequests')}</p>`}</section>
+  <div class="workspace-grid"><section class="card"><h2>${t('adm.svcTitle')}</h2>
+  ${isAdmin ? `<form id="service-editor"><div class="form-grid">
+    ${field('name', t('adm.ed.name'), 'required maxlength="90"')}
+    ${field('duration', t('adm.ed.duration'), 'required maxlength="90"')}
+    <label class="field">${t('adm.ed.mode')}<select name="mode"><option value="fixed">${t('adm.ed.fixed')}</option><option value="from">${t('adm.ed.from')}</option><option value="quote">${t('adm.ed.quote')}</option></select></label>
+    ${field('price', t('adm.ed.price'), 'type="number" min="0" max="999999" step="1"')}
+    </div><div class="actions start"><button class="button">${t('adm.ed.add')}</button><button type="button" class="button ghost" id="cancel-editor" hidden>${t('adm.ed.cancel')}</button></div><p class="notice" role="status"></p></form>` : `<p class="muted small">${t('adm.svcOnlyAdmin')}</p>`}
+  ${svc.services.map(s => `<div class="row admin-item"><div><strong>${esc(s.name)}</strong><div class="small muted">${priceLabel(s.price, s.mode)} · ${esc(s.duration)}</div></div>${isAdmin ? `<button class="button ghost edit-service" data-id="${esc(s.id)}">${t('adm.m.edit')}</button>` : ''}</div>`).join('')}
+  <h3>${t('adm.trTitle')}</h3>
+  ${svc.translationPrices.map(l => `<div class="row admin-item"><div><strong>${esc(l.name)}</strong><div class="small muted">${t('adm.trCurrent')} ${money(l.price_per_page)}</div></div>
+    ${isAdmin ? `<span class="inline-edit"><input type="number" min="0" max="99999" value="${esc(l.price_per_page)}" data-lang-price="${esc(l.id)}" aria-label="${esc(t('adm.trPriceLabel', { name: l.name }))}"><button class="button ghost save-lang" data-id="${esc(l.id)}">${t('adm.trSave')}</button></span>` : ''}</div>`).join('')}
+  ${isAdmin ? `<h3>${t('adm.priceLog')}</h3>${changes.map(ch => `<div class="admin-item small"><strong>${esc(ch.item_label)}</strong>: ${ch.old_price === null ? t('adm.quoteWord') : money(ch.old_price)} ← ${ch.new_price === null ? t('adm.quoteWord') : money(ch.new_price)}<div class="muted">${t('adm.changedBy', { by: esc(ch.changed_by), at: esc(ch.created) })}</div></div>`).join('') || `<p class="muted small">${t('adm.noChanges')}</p>`}` : ''}
+  </section>
+  <section class="card"><h2>${t('adm.account')}</h2>
+    <form id="profile-form"><div class="form-grid">
+      <label class="field">${t('adm.pf.name')}<input name="name" required maxlength="90" value="${esc(me.name)}"></label>
+      <label class="field">${t('adm.pf.email')}<input name="email" type="email" required maxlength="120" value="${esc(me.email)}" dir="ltr"></label>
+    </div><button class="button ghost">${t('adm.pf.save')}</button><p class="notice" role="status"></p></form>
+    <form id="password-form"><div class="form-grid">
+      ${field('current', t('adm.pw.current'), 'type="password" required autocomplete="current-password"')}
+      ${field('next', t('adm.pw.next'), 'type="password" required autocomplete="new-password"')}
+    </div><button class="button ghost">${t('adm.pw.change')}</button><p class="notice" role="status"></p></form>
+  </section></div>
+  ${isAdmin ? `<section class="card"><h2>${t('adm.members')}</h2>
+  <form id="member-form"><div class="form-grid">
+    ${field('name', t('adm.m.name'), 'required maxlength="90"')}
+    ${field('email', t('adm.m.email'), 'type="email" required maxlength="120" dir="ltr"')}
+    <label class="field">${t('adm.m.role')}<select name="role"><option value="staff">${t('adm.m.staff')}</option><option value="admin">${t('adm.m.admin')}</option></select></label>
+    <label class="field">${t('adm.m.password')}<input name="password" type="password" maxlength="200" autocomplete="new-password"></label>
+    <label class="check-line"><input type="checkbox" name="active" checked> ${t('adm.m.active')}</label>
+  </div><div class="actions start"><button class="button">${t('adm.m.add')}</button><button type="button" class="button ghost" id="cancel-member" hidden>${t('adm.m.cancel')}</button></div><p class="notice" role="status"></p></form>
+  ${members.map(m => `<div class="row admin-item"><div><strong>${esc(m.name)}</strong><div class="small muted">${esc(m.email)} · ${m.role === 'admin' ? t('adm.m.admin') : t('adm.m.staff')} · ${m.active ? t('adm.m.activeWord') : t('adm.m.suspended')}</div></div>
+    <span class="actions"><button class="button ghost edit-member" data-id="${esc(m.id)}">${t('adm.m.edit')}</button>
+    <button class="button ghost danger delete-member" data-id="${esc(m.id)}">${t('adm.m.delete')}</button></span></div>`).join('')}
+  </section>` : ''}
+  </section>`;
+  const refreshBell = async () => {
+    if (!token || location.pathname !== '/admin') return;
+    try {
+      const n = await api('/api/admin/notifications', undefined, true);
+      const badge = document.querySelector('#bell-count');
+      if (badge) badge.textContent = n.unread || '';
+    } catch { /* keep last state */ }
+  };
+  window.__ubTimer = setInterval(refreshBell, 15000);
+  document.querySelector('#bell').addEventListener('click', () => {
+    const panel = document.querySelector('#notif-panel');
+    panel.hidden = !panel.hidden;
+  });
+  document.querySelector('#notif-seen').addEventListener('click', async () => {
+    await api('/api/admin/notifications/seen', {}, true).catch(() => {});
+    admin(version);
+  });
+  document.querySelector('#logout').addEventListener('click', () => {
+    api('/api/admin/logout', {}, true).catch(() => {});
+    token = '';
+    currentMember = null;
+    sessionStorage.removeItem('ub-beta-admin');
+    render();
+  });
+  main.querySelectorAll('.request-update').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = form.querySelector('.notice');
+    try {
+      const value = await api('/api/admin/request', { code: form.dataset.code, ...Object.fromEntries(new FormData(form)) }, true);
+      form.closest('article').querySelector('.badge').textContent = value.status;
+      message(feedback, t('adm.updated'));
+    } catch (error) { message(feedback, error.message, true); }
+  }));
+  main.querySelectorAll('.delete-request').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm(t('adm.deleteReqConfirm'))) return;
+    try {
+      await api('/api/admin/request/delete', { code: button.dataset.code }, true);
+      admin(version);
+    } catch (error) { alert(error.message); }
+  }));
+  main.querySelectorAll('.download').forEach(button => button.addEventListener('click', async () => {
+    try {
+      const response = await fetch('/api/admin/documents/' + encodeURIComponent(button.dataset.id), { headers: { Authorization: 'Bearer ' + token } });
+      if (!response.ok) throw new Error(t('adm.downloadFail'));
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = button.dataset.name;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    } catch (error) { alert(error.message); }
+  }));
+  const profileForm = document.querySelector('#profile-form');
+  profileForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = profileForm.querySelector('.notice');
+    try {
+      await api('/api/admin/profile', Object.fromEntries(new FormData(profileForm)), true);
+      message(feedback, t('adm.pf.saved'));
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  const passwordForm = document.querySelector('#password-form');
+  passwordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = passwordForm.querySelector('.notice');
+    const data = Object.fromEntries(new FormData(passwordForm));
+    try {
+      await api('/api/admin/password', { current: data.current, new: data.next }, true);
+      passwordForm.reset();
+      message(feedback, t('adm.pw.changed'));
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  if (isAdmin) {
+    const form = document.querySelector('#service-editor');
+    const feedback = form.querySelector('.notice');
+    const cancel = form.querySelector('#cancel-editor');
+    const save = form.querySelector('button');
+    let selectedService = '';
+    const priceField = () => {
+      const quoted = form.elements.mode.value === 'quote';
+      form.elements.price.required = !quoted;
+      form.elements.price.disabled = quoted;
+    };
+    form.elements.mode.addEventListener('change', priceField);
+    cancel.addEventListener('click', () => {
+      selectedService = '';
+      form.reset();
+      priceField();
+      save.textContent = t('adm.ed.add');
+      cancel.hidden = true;
+      message(feedback, '');
+    });
+    main.querySelectorAll('.edit-service').forEach(button => button.addEventListener('click', () => {
+      const service = svc.services.find(item => item.id === button.dataset.id);
+      selectedService = service.id;
+      form.elements.name.value = service.name;
+      form.elements.duration.value = service.duration;
+      form.elements.mode.value = service.mode;
+      form.elements.price.value = service.price ?? '';
+      priceField();
+      save.textContent = t('adm.ed.save');
+      cancel.hidden = false;
+      form.elements.name.focus();
+    }));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      save.disabled = true;
+      try {
+        const data = Object.fromEntries(new FormData(form));
+        await api('/api/admin/services', { ...data, id: selectedService, price: form.elements.price.disabled ? null : form.elements.price.valueAsNumber }, true);
+        servicesPromise = null;
+        admin(version);
+      } catch (error) {
+        message(feedback, error.message, true);
+        save.disabled = false;
+      }
+    });
+    main.querySelectorAll('.save-lang').forEach(button => button.addEventListener('click', async () => {
+      const input = main.querySelector(`[data-lang-price="${button.dataset.id}"]`);
+      try {
+        await api('/api/admin/translation', { id: button.dataset.id, price: Number(input.value) }, true);
+        servicesPromise = null;
+        admin(version);
+      } catch (error) { alert(error.message); }
+    }));
+    const memberForm = document.querySelector('#member-form');
+    const memberFeedback = memberForm.querySelector('.notice');
+    const memberSave = memberForm.querySelector('button');
+    const memberCancel = memberForm.querySelector('#cancel-member');
+    let selectedMember = '';
+    memberCancel.addEventListener('click', () => {
+      selectedMember = '';
+      memberForm.reset();
+      memberForm.elements.active.checked = true;
+      memberSave.textContent = t('adm.m.add');
+      memberCancel.hidden = true;
+      message(memberFeedback, '');
+    });
+    main.querySelectorAll('.edit-member').forEach(button => button.addEventListener('click', () => {
+      const member = members.find(item => item.id === button.dataset.id);
+      selectedMember = member.id;
+      memberForm.elements.name.value = member.name;
+      memberForm.elements.email.value = member.email;
+      memberForm.elements.role.value = member.role;
+      memberForm.elements.active.checked = !!member.active;
+      memberForm.elements.password.value = '';
+      memberSave.textContent = t('adm.m.save');
+      memberCancel.hidden = false;
+      memberForm.elements.name.focus();
+    }));
+    memberForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      memberSave.disabled = true;
+      try {
+        const data = Object.fromEntries(new FormData(memberForm));
+        await api('/api/admin/members', { id: selectedMember, name: data.name, email: data.email, role: data.role, active: memberForm.elements.active.checked, password: data.password || '' }, true);
+        admin(version);
+      } catch (error) {
+        message(memberFeedback, error.message, true);
+        memberSave.disabled = false;
+      }
+    });
+    main.querySelectorAll('.delete-member').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm(t('adm.m.deleteConfirm'))) return;
+      try {
+        await api('/api/admin/members/delete', { id: button.dataset.id }, true);
+        admin(version);
+      } catch (error) { alert(error.message); }
+    }));
+  }
+}
+
+
+/* ================= 12 — الموجّه ================= */
 /* ---------------- router ---------------- */
 const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage };
 async function render() {
@@ -1498,8 +1863,19 @@ async function render() {
   try {
     await (routes[pathname] || home)(version);
   } catch (error) {
-    if (version === routeVersion) main.innerHTML = `<p class="notice error" role="alert">${esc(error.message || 'تعذر تحميل الصفحة.')}</p>`;
+    if (version === routeVersion) main.innerHTML = `<p class="notice error" role="alert">${esc(error.message || t('common.loadError'))}</p>`;
   }
 }
 window.addEventListener('popstate', render);
 api('/api/integrations').then(config => Object.assign(integrations, config)).catch(() => {}).finally(render);
+
+/* ترجمة الهيدر والتذييل الثابتين وربط مبدّلَي اللغة والسمة (ظاهران في كل الصفحات) */
+function applyChrome() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  const langBtn = document.querySelector('#lang-toggle');
+  if (langBtn) langBtn.textContent = currentLang() === 'ar' ? 'English' : 'العربية';
+  applyTheme(currentTheme());
+}
+document.querySelector('#lang-toggle')?.addEventListener('click', () => setLang(currentLang() === 'ar' ? 'en' : 'ar'));
+document.querySelector('#theme-toggle')?.addEventListener('click', () => applyTheme(currentTheme() === 'dark' ? 'light' : 'dark'));
+applyChrome();

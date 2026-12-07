@@ -578,7 +578,15 @@ class Handler(BaseHTTPRequestHandler):
                 # as a fallback if that mapping is ever missing.
                 path = "/" + path[3:]
             filename = (PUBLIC / path.lstrip("/")).resolve()
-            if path in ("/", "/assistant", "/services", "/track", "/admin", "/request", "/universities", "/news", "/scholarships", "/closing-soon", "/my-space"):
+            # --- SPA routes (one route per page; order matches the header nav) ---
+            # Browse: / (home), /universities, /scholarships, /closing-soon,
+            #   /my-space, /news, /services
+            # Tools: /assistant, /request, /track
+            # Team: /admin
+            SPA_ROUTES = ("/", "/universities", "/scholarships", "/closing-soon",
+                          "/my-space", "/news", "/services",
+                          "/assistant", "/request", "/track", "/admin")
+            if path in SPA_ROUTES:
                 filename = PUBLIC / "index.html"
             if not filename.is_relative_to(PUBLIC) or not filename.is_file():
                 return self.json({"error": "الصفحة غير موجودة."}, 404)

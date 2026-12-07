@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7ef">
   <title>UniBridge | يوني بريدج للاستشارات التعليمية</title>
+  <script>try{var _l=localStorage.getItem('ub-lang')||'ar';document.documentElement.lang=_l;document.documentElement.dir=_l==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=localStorage.getItem('ub-theme')||'light';}catch(e){}</script>
   <link rel="stylesheet" href="/s/site.css">
   <script defer src="/s/site.js"></script>
 </head>
@@ -13,23 +14,34 @@
   <div class="wrap nav">
     <a href="/" aria-label="يوني بريدج، الرئيسية"><img class="logo" src="/assets/logo-light.png" alt="UniBridge"></a>
     <nav aria-label="التنقل الرئيسي">
-      <a href="/universities">الجامعات</a><a href="/scholarships">المنح</a><a href="/news">الموجز</a><a href="/assistant">المساعد الشخصي</a><a href="/services">الخدمات والأسعار</a><a href="/track">متابعة الطلب</a>
+      <a href="/" data-i18n="nav.home">الرئيسية</a><a href="/universities" data-i18n="nav.universities">الجامعات</a><a href="/scholarships" data-i18n="nav.scholarships">المنح</a><a href="/news" data-i18n="nav.news">الموجز</a><a href="/services" data-i18n="nav.services">الخدمات والأسعار</a><a href="/assistant" data-i18n="nav.assistant">المساعد</a><a href="/my-space" data-i18n="nav.myspace">مساحتي</a><a href="/closing-soon" data-i18n="nav.closing">تقترب مواعيدها</a><a href="/track" data-i18n="nav.track">تتبع طلبك</a>
     </nav>
-    <a class="button" href="/request?service=consult">احجز استشارة <span aria-hidden="true">◷</span></a>
+    <span class="header-actions">
+      <button id="lang-toggle" class="button ghost light" type="button">English</button>
+      <button id="theme-toggle" class="button ghost light" type="button" aria-label="الوضع المظلم"><svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="theme-label">الوضع المظلم</span></button>
+      <a class="button gold" href="/request" data-i18n="nav.cta">قدّم الآن</a>
+    </span>
   </div>
 </header>
 <main id="main" class="wrap"></main>
 <footer>
   <div class="wrap footer">
-    <div><img class="logo" src="/assets/logo-light.png" alt="UniBridge"><p>استشارات تعليمية للجامعات المحلية والدولية.</p></div>
-    <div><h2>تابع يوني بريدج</h2><div class="socials">
+    <div><img class="logo" src="/assets/logo-light.png" alt="UniBridge"><p data-i18n="footer.tagline">استشارات تعليمية للجامعات المحلية والدولية — استشارة، تقديم، تأشيرة وسكن.</p></div>
+    <div><h2 data-i18n="footer.explore">استكشف</h2><div class="footer-nav">
+      <a href="/" data-i18n="nav.home">الرئيسية</a><a href="/universities" data-i18n="nav.universities">الجامعات</a><a href="/scholarships" data-i18n="nav.scholarships">المنح</a><a href="/news" data-i18n="nav.news">الموجز</a><a href="/services" data-i18n="nav.services">الخدمات والأسعار</a><a href="/assistant" data-i18n="nav.assistant">المساعد</a>
+    </div></div>
+    <div><h2 data-i18n="footer.mytools">أدواتي</h2><div class="footer-nav">
+      <a href="/my-space" data-i18n="nav.myspace">مساحتي</a><a href="/closing-soon" data-i18n="nav.closing">تقترب مواعيدها</a><a href="/track" data-i18n="nav.track">تتبع طلبك</a><a href="/request" data-i18n="nav.cta">قدّم الآن</a>
+    </div></div>
+    <div><h2 data-i18n="footer.follow">تابع يوني بريدج</h2><div class="socials">
       <a href="https://www.facebook.com/unibridgee"><img alt="" src="/assets/facebook.svg"> <span>فيسبوك <bdi>@unibridgee</bdi></span></a>
       <a href="https://www.instagram.com/unibridgee/"><img alt="" src="/assets/instagram.svg"> <span>إنستجرام <bdi>@unibridgee</bdi></span></a>
       <a href="https://www.tiktok.com/@unibridgee"><img alt="" src="/assets/tiktok.svg"> <span>تيك توك <bdi>@unibridgee</bdi></span></a>
       <a href="https://www.youtube.com/@unibridgee"><img alt="" src="/assets/youtube.svg"> <span>يوتيوب <bdi>@unibridgee</bdi></span></a>
+      <a href="https://t.me/unibridgee1"><img alt="" src="/assets/telegram.svg"> <span>تيليجرام <bdi>@unibridgee1</bdi></span></a>
       <a href="https://wa.me/201067389849"><img alt="" src="/assets/whatsapp.svg"> <span>واتساب <bdi>01067389849</bdi></span></a>
     </div></div>
-    <div class="footer-links"><a href="/admin">دخول فريق يوني بريدج</a><span><a href="/closing-soon">تقترب مواعيدها</a> · <a href="/my-space">مساحتي</a></span><span>© UniBridge</span></div>
+    <div class="footer-links"><a href="/admin" data-i18n="footer.team">دخول فريق يوني بريدج</a><span>© UniBridge</span><span class="photo-credits">Hero photo: R Boed (CC BY 2.0) · Campus photo: Mike Peel (CC BY-SA 4.0) — Wikimedia Commons</span></div>
   </div>
 </footer>
 </body>
