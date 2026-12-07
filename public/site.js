@@ -1406,10 +1406,10 @@ function scholarshipDetail(item, all, updatedAt, version) {
 async function closingSoonPage(version) {
   const [news, sch] = await Promise.all([loadNews(), loadScholarships()]);
   if (version !== routeVersion) return;
-  const rows = [
-    ...(news.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: i.deadlineLabel || 'آخر موعد', kind: i.tag || 'خبر', link: i.link || '/news', external: (i.link || '').startsWith('http'), photo: i.photo })),
-    ...(sch.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: 'آخر موعد للتقديم', kind: 'منحة · ' + (i.countryLabel || ''), link: '/scholarships?id=' + encodeURIComponent(i.id), external: false, photo: i.photo }))
-  ].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
+  const schRows = (sch.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: 'آخر موعد للتقديم', kind: 'منحة · ' + (i.countryLabel || ''), link: '/scholarships?id=' + encodeURIComponent(i.id), external: false, photo: i.photo }));
+  const newsRows = (news.items || []).filter(i => i.deadline).map(i => ({ title: i.title, deadline: i.deadline, label: i.deadlineLabel || 'آخر موعد', kind: i.tag || 'خبر', link: i.link || '/news', external: (i.link || '').startsWith('http'), photo: i.photo }))
+    .filter(n => !schRows.some(s => s.deadline === n.deadline && n.title.includes(s.title)));
+  const rows = [...newsRows, ...schRows].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
     .sort((a, b) => a.days - b.days || a.deadline.localeCompare(b.deadline));
   const seasonal = (sch.items || []).filter(i => !i.deadline);
   main.innerHTML = `<section class="view"><div class="section-title"><h1>تقترب مواعيدها</h1>
