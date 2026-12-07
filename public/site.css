@@ -29,10 +29,10 @@ p{margin:0 0 16px}.muted{color:var(--muted2)}.small{font-size:.88rem}
 /* --- نظام الهيرو الموحد: صورة كاملة + تدرج كحلي + عنوان عملاق --- */
 .page-hero{position:relative;border-radius:26px;overflow:hidden;margin:0 0 34px;min-height:340px;display:flex;align-items:flex-end;background:var(--navy)}
 .page-hero-bg{position:absolute;inset:0;background-size:cover;background-position:center}
-.page-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e1b3380 0%,#0e1b33d9 55%,#0e1b33f2 100%)}
+.page-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e1b3300 0%,#0e1b3333 45%,#0e1b33a6 100%)}
 .page-hero-copy{position:relative;z-index:1;padding:clamp(24px,4vw,44px);color:#fff;width:100%}
-.page-hero-copy h1{color:#fff;font-size:clamp(2.4rem,6vw,4.4rem);margin-bottom:8px}
-.page-hero-copy p{color:#dbe4f0;max-width:640px;font-size:clamp(1rem,1.7vw,1.2rem)}
+.page-hero-copy h1{color:#fff;font-size:clamp(2.4rem,6vw,4.4rem);margin-bottom:8px;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.page-hero-copy p{color:#eef2f8;max-width:640px;font-size:clamp(1rem,1.7vw,1.2rem);text-shadow:0 1px 10px rgba(0,0,0,.5)}
 .page-hero-copy .hero-stats{margin-bottom:16px}
 .page-hero--compact{min-height:200px;margin-bottom:28px}
 .page-hero--compact .page-hero-copy{padding:clamp(20px,3vw,32px)}
