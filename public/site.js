@@ -91,6 +91,32 @@ function loadCatalog() {
   if (!catalogPromise) catalogPromise = api('/api/catalog').then(data => { catalogData = data; return data; });
   return catalogPromise;
 }
+let newsData = null;
+let newsPromise = null;
+function loadNews() {
+  if (!newsPromise) newsPromise = api('/api/news').then(data => { newsData = data; return data; }).catch(() => ({ items: [] }));
+  return newsPromise;
+}
+function newsPhoto(item) {
+  return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg';
+}
+function newsCard(item, featured) {
+  const external = item.link && item.link.startsWith('http');
+  const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(item.linkLabel || 'اقرأ المزيد')}</a>`;
+  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsPhoto(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(item.tag || '')}</span><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.summary)}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+}
+async function newsPage(version) {
+  const data = await loadNews();
+  if (version !== routeVersion) return;
+  const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const [first, ...rest] = items;
+  main.innerHTML = `<section class="view"><div class="section-title"><h1>الموجز — آخر الأخبار</h1>
+  <p class="muted">مواعيد التقديم والمنح والتأشيرات للدراسة بالخارج — من مصادر رسمية، ومحدّثة باستمرار.</p></div>
+  ${first ? newsCard(first, true) : '<p class="muted">لا توجد أخبار حاليًا.</p>'}
+  <div class="news-list">${rest.map(item => newsCard(item, false)).join('')}</div></section>`;
+  watchImgs(main);
+}
 const norm = text => String(text || '').toLowerCase()
   .replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
@@ -128,10 +154,13 @@ async function home(version) {
   if (version !== routeVersion) return;
   const countries = catalog.countries || [];
   const majors = [...new Set(countries.flatMap(c => c.majors || []))];
-  main.innerHTML = `<div class="view"><section class="hero"><div><h1>اختار جامعتك <mark>بثقة</mark></h1>
-  <p class="muted">شريكك في اختيار التخصص والجامعة المناسبة، وتجهيز ملفك للدراسة في مصر أو الخارج — كتالوج ${countries.length} دولة و${countries.reduce((n, c) => n + (c.universities || []).length, 0)} جامعة ببيانات موثقة.</p>
-  <div class="actions start"><a class="button" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost" href="/universities">استكشف الجامعات</a></div></div>
-  <div class="photo hero-photo" role="img" aria-label="طالبة في الحرم الجامعي"></div></section>
+  const totalUnis = countries.reduce((n, c) => n + (c.universities || []).length, 0);
+  main.innerHTML = `<div class="view"><section class="hero hero-dark"><div><h1>ادرس في <span class="gold-text">الخارج</span></h1>
+  <p>نرشدك لأفضل الجامعات حول العالم — استشارة، تقديم، تأشيرة وسكن. كتالوج ${countries.length} دولة و${totalUnis} جامعة ببيانات موثقة.</p>
+  <div class="hero-search"><input id="hero-q" placeholder="ابحث عن جامعة، دولة، أو تخصص..." aria-label="ابحث عن جامعة أو تخصص"><button class="button gold" id="hero-search-btn" type="button">بحث</button></div>
+  <div class="hero-stats"><span><b>${countries.length}</b> دولة</span><span><b>${totalUnis}</b> جامعة</span><span><b>50 جنيه</b> تبدأ الاستشارة</span></div>
+  <div class="actions start"><a class="button gold" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost light" href="/universities">استكشف الجامعات</a></div></div>
+  <div class="photo hero-photo hero-photo-night" role="img" aria-label="جامعة سابينزا ليلًا"></div></section>
   <section class="card filter-strip"><h2>ابدأ البحث في ٣ خطوات</h2><div class="form-grid">
     <label class="field">الدولة<select id="home-country"><option value="">كل الدول</option>${countries.map(c => `<option value="${esc(c.id)}">${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
     <label class="field">التخصص<select id="home-major"><option value="">كل التخصصات</option>${majors.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
@@ -140,8 +169,22 @@ async function home(version) {
   <a class="button ghost" href="/assistant">أو اسأل المساعد مجانًا</a></div></section>
   <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
   ${countries.map(c => countryCard(c)).join('')}
-  </div></section></div>`;
+  </div></section>
+  <section class="home-news"><div class="section-title"><h2>الموجز — آخر الأخبار</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list" class="news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section></div>`;
   watchImgs(main);
+  loadNews().then(data => {
+    if (version !== routeVersion) return;
+    const list = document.querySelector('#home-news-list');
+    if (!list) return;
+    const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3);
+    list.innerHTML = items.map(item => newsCard(item, false)).join('');
+    watchImgs(main);
+  }).catch(() => {});
+  document.querySelector('#hero-search-btn').addEventListener('click', () => {
+    const q = document.querySelector('#hero-q').value.trim();
+    navigate('/universities' + (q ? '?q=' + encodeURIComponent(q) : ''));
+  });
+  document.querySelector('#hero-q').addEventListener('keydown', event => { if (event.key === 'Enter') document.querySelector('#hero-search-btn').click(); });
   document.querySelector('#home-search').addEventListener('click', () => {
     const query = new URLSearchParams();
     const country = document.querySelector('#home-country').value;
@@ -385,8 +428,8 @@ async function services(version) {
   if (version !== routeVersion) return;
   main.innerHTML = `<section class="view"><div class="section-title"><h1>الخدمات والأسعار</h1>
   <p class="muted">رسوم يوني بريدج بالجنيه المصري. رسوم الجامعات والسفارات منفصلة وتُراجع مع الفريق قبل أي خطوة.</p></div>
-  <div class="grid three"><article class="card"><h3>المساعد الذكي واستكشاف الجامعات</h3><p><strong>مجانًا</strong> · فوري</p><a class="button ghost" href="/assistant">ابدأ الآن</a></article>
-  ${data.services.map(s => `<article class="card"><h3>${esc(s.name)}</h3><p><strong>${priceLabel(s.price, s.mode)}</strong></p><p class="muted">${esc(s.duration)}</p><a class="button ghost" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? 'اطلب عرض سعر' : 'اطلب الخدمة'}</a></article>`).join('')}</div>
+  <div class="service-rows"><div class="service-row"><span class="service-num">01</span><div><h3>المساعد الذكي واستكشاف الجامعات</h3><p class="muted">اسأل عن أي دولة أو جامعة — فوري ومجاني.</p></div><div class="service-side"><strong>مجانًا</strong><a class="button gold" href="/assistant">ابدأ الآن</a></div></div>
+  ${data.services.map((s, i) => `<div class="service-row"><span class="service-num">${String(i + 2).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? 'اطلب عرض سعر' : 'اطلب الخدمة'}</a></div></div>`).join('')}</div>
   <div class="section-title world-title"><h2>أسعار الترجمة المعتمدة (للصفحة)</h2></div>
   <div class="card"><table class="price-table"><thead><tr><th>اللغة</th><th>سعر الصفحة</th></tr></thead>
   <tbody>${data.translationPrices.map(l => `<tr><td>${esc(l.name)}</td><td>${money(l.price_per_page)}</td></tr>`).join('')}</tbody></table>
@@ -950,7 +993,7 @@ async function admin(version) {
 }
 
 /* ---------------- router ---------------- */
-const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin };
+const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage };
 async function render() {
   const version = ++routeVersion;
   if (window.__ubTimer) { clearInterval(window.__ubTimer); window.__ubTimer = null; }

@@ -89,6 +89,7 @@ def load_static(name):
 
 CATALOG = load_static("catalog.json")
 KNOWLEDGE = load_static("knowledge.json")
+NEWS = load_static("news.json")
 WORLD = KNOWLEDGE.get("world", [])
 for entry in WORLD:  # drop the trial assistant's closing CTA from stored study text
     for key in ("study", "services"):
@@ -576,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
                 # as a fallback if that mapping is ever missing.
                 path = "/" + path[3:]
             filename = (PUBLIC / path.lstrip("/")).resolve()
-            if path in ("/", "/assistant", "/services", "/track", "/admin", "/request", "/universities"):
+            if path in ("/", "/assistant", "/services", "/track", "/admin", "/request", "/universities", "/news"):
                 filename = PUBLIC / "index.html"
             if not filename.is_relative_to(PUBLIC) or not filename.is_file():
                 return self.json({"error": "الصفحة غير موجودة."}, 404)
@@ -599,6 +600,8 @@ class Handler(BaseHTTPRequestHandler):
                               "translationPrices": db_all("SELECT * FROM translation_prices ORDER BY sort, name")})
         if path == "/api/catalog" and method == "GET":
             return self.json({**CATALOG, "world": WORLD})
+        if path == "/api/news" and method == "GET":
+            return self.json({"items": NEWS.get("items", []), "updatedAt": NEWS.get("updatedAt")})
         if path == "/api/assistant" and method == "POST":
             body = self.body()
             question = field(body, "question", 800)
