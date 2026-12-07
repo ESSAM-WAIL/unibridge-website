@@ -171,6 +171,10 @@ async function home(version) {
   <div class="actions start"><a class="button gold" href="/assistant">ابدأ مع المساعد الذكي ✦</a><a class="button ghost light" href="/universities">استكشف الجامعات</a></div></div>
   <div class="photo hero-photo hero-photo-night" role="img" aria-label="جامعة سابينزا ليلًا"></div></section>
   <section class="home-news"><div class="section-title"><h2>الموجز — آخر أخبار الدراسة</h2><p class="muted">مواعيد ومنح وتأشيرات — محدّثة من مصادر رسمية.</p></div><div id="home-news-list"></div><div class="center"><a class="button gold" href="/news">كل الأخبار</a></div></section>
+  <section class="offers"><div class="section-title"><h2>عروض يوني بريدج</h2><p class="muted">عروض لفترة محدودة — لحقها قبل ما تخلص.</p></div><div class="grid two">
+  <article class="card offer-card offer-gold"><span class="badge gold-badge">مسابقة · الفائز 23 ديسمبر</span><h3>مراجعة ملف تقديمك كاملة مجانًا</h3><p class="muted">تابع الصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها.</p><a class="button gold" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">شارك في المسابقة</a></article>
+  <article class="card offer-card"><span class="badge">استشارة · 50 جنيه بس</span><h3>استشارة دراسة بالخارج</h3><p class="muted">اسأل عن أي دولة أو جامعة، واعرف شروطها وتكاليفها ومواعيدها.</p><a class="button" href="/request?service=consult">احجز استشارتك</a></article>
+  </div></section>
   <section class="card filter-strip"><h2>ابدأ البحث في ٣ خطوات</h2><div class="form-grid">
     <label class="field">الدولة<select id="home-country"><option value="">كل الدول</option>${countries.map(c => `<option value="${esc(c.id)}">${esc(c.flag || '')} ${esc(c.name)}</option>`).join('')}</select></label>
     <label class="field">التخصص<select id="home-major"><option value="">كل التخصصات</option>${majors.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
@@ -179,14 +183,27 @@ async function home(version) {
   <a class="button ghost" href="/assistant">أو اسأل المساعد مجانًا</a></div></section>
   <section><div class="section-title"><h2>دول الكتالوج</h2></div><div class="grid three">
   ${countries.map(c => countryCard(c)).join('')}
-  </div></section></div>`;
+  </div></section>
+  <section class="home-scholarships"><div class="section-title"><h2>المنح الدراسية</h2><p class="muted">منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.</p></div><div id="home-scholarships-list" class="grid three"></div></section>
+  <section class="home-services"><div class="section-title"><h2>خدماتنا وأسعارنا</h2><p class="muted">أسعار واضحة من أول يوم — بدون مفاجآت.</p></div><div id="home-services-list" class="service-rows"></div><div class="center"><a class="button gold" href="/services">كل الخدمات والأسعار</a></div></section></div>`;
   watchImgs(main);
   loadNews().then(data => {
     if (version !== routeVersion) return;
     const list = document.querySelector('#home-news-list');
     if (!list) return;
     list.innerHTML = newsGroups(data.items || [], 3).map(g => `<h3 class="news-group-title">${esc(g.label)}</h3><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('');
+    const sch = document.querySelector('#home-scholarships-list');
+    if (sch) {
+      const grants = (data.items || []).filter(i => (i.tag || '').includes('منح')).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      sch.innerHTML = grants.map(i => `<article class="card scholarship-card"><span class="badge gold-badge">${esc(i.tag || 'منحة')}</span><h3>${esc(i.title)}</h3><p class="small muted">${esc(i.summary)}</p><a class="button ghost" href="${esc(i.link || '/news')}">التفاصيل</a></article>`).join('');
+    }
     watchImgs(main);
+  }).catch(() => {});
+  loadServices().then(data => {
+    if (version !== routeVersion) return;
+    const list = document.querySelector('#home-services-list');
+    if (!list) return;
+    list.innerHTML = `<div class="service-row"><span class="service-num">01</span><div><h3>المساعد الذكي واستكشاف الجامعات</h3><p class="muted">اسأل عن أي دولة أو جامعة — فوري ومجاني.</p></div><div class="service-side"><strong>مجانًا</strong><a class="button gold" href="/assistant">ابدأ الآن</a></div></div>` + (data.services || []).slice(0, 4).map((s, i) => `<div class="service-row"><span class="service-num">${String(i + 2).padStart(2, '0')}</span><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.duration)}</p></div><div class="service-side"><strong>${priceLabel(s.price, s.mode)}</strong><a class="button gold" href="/request?service=${encodeURIComponent(s.id)}">${s.mode === 'quote' ? 'اطلب عرض سعر' : 'اطلب الخدمة'}</a></div></div>`).join('');
   }).catch(() => {});
   document.querySelector('#hero-search-btn').addEventListener('click', () => {
     const q = document.querySelector('#hero-q').value.trim();
