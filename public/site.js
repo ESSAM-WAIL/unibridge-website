@@ -82,7 +82,7 @@ function matchMajor(program, query) {
   return MAJOR_GROUPS.some(group => group.some(v => q.includes(norm(v))) && group.some(v => p.includes(norm(v))));
 }
 function uniPhoto(uni) {
-  return uni && uni.photo ? `/assets/unis/${encodeURIComponent(uni.photo)}.jpg` : '/assets/campus.png';
+  return uni && uni.photo ? `/assets/unis/${encodeURIComponent(uni.photo)}.jpg` : '/assets/campus.jpg';
 }
 function chips(items) {
   return `<div class="chips">${(items || []).map(item => `<span class="chip">${esc(item)}</span>`).join('')}</div>`;
@@ -127,7 +127,7 @@ async function home(version) {
 }
 function countryCard(c) {
   const first = (c.universities || [])[0];
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(first)}" alt="" loading="lazy" data-fb="/assets/campus.png"><span class="flag-badge">${esc(c.flag || '')}</span></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(first)}" alt="" loading="lazy" data-fb="/assets/campus.jpg"><span class="flag-badge">${esc(c.flag || '')}</span></div>
   <div class="copy"><h3>${esc(c.flag || '')} ${esc(c.name)}</h3>
   <p class="small muted">${(c.universities || []).length} جامعة · ${c.local ? 'وجهة محلية' : 'وجهة دولية'} · ${(c.majors || []).length} تخصصًا</p>
   <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(c.id)}">التفاصيل والجامعات</a>
@@ -136,7 +136,7 @@ function countryCard(c) {
 
 /* ---------------- universities ---------------- */
 function uniCard(country, uni) {
-  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" loading="lazy" data-fb="/assets/campus.png"></div>
+  return `<article class="card destination"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" loading="lazy" data-fb="/assets/campus.jpg"></div>
   <div class="copy"><h3>${esc(uni.name)}</h3>
   <p class="small muted">${esc(country.flag || '')} ${esc(country.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
   <p class="small"><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
@@ -227,7 +227,7 @@ function countryDetail(c, catalog) {
 }
 function universityDetail(c, uni) {
   main.innerHTML = `<section class="view"><p><a href="/universities?country=${encodeURIComponent(c.id)}">→ الرجوع إلى ${esc(c.name)}</a></p>
-  <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.png"></div>
+  <div class="uni-hero card"><div class="uni-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg"></div>
   <div><h1>${esc(uni.name)}</h1><p class="muted">${esc(c.flag || '')} ${esc(c.name)} · ${esc(uni.city || '')} · ${esc(uni.kind || '')}</p>
   <p><strong>الرسوم الدراسية:</strong> ${esc(uni.tuition || '')}</p>
   <p><strong>رسوم التقديم:</strong> ${esc(uni.applicationFee || '')}</p>
@@ -544,7 +544,16 @@ async function requestPage(version) {
       page.querySelector('#issued-code').textContent = result.code;
       const names = draft.services.map(s => items.find(i => i.id === s.id)?.name).filter(Boolean).join(' + ');
       page.querySelector('#issued-total').textContent = 'الإجمالي المحسوب: ' + money(result.total ?? 0) + (result.hasQuote ? ' + خدمات بعرض سعر هيتأكد مع الفريق.' : '.');
-      const text = `أهلًا يوني بريدج، أنا ${draft.name}، قدمت طلب على الموقع.\nكود المتابعة: ${result.code}\nالخدمات: ${names}\nالإجمالي: ${money(result.total ?? 0)}${result.hasQuote ? ' + خدمات بعرض سعر' : ''}`;
+      const extra = [
+        ['الهاتف', draft.phone],
+        ['المرحلة الحالية', draft.stage],
+        ['المرحلة المستهدفة', draft.targetStage],
+        ['التخصص', draft.major],
+        ['الجامعة', draft.university],
+        ['الدولة', draft.country],
+        ['الموعد المفضل', [draft.date, draft.time].filter(Boolean).join(' · ')]
+      ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
+      const text = `أهلًا يوني بريدج، أنا ${draft.name}، قدمت طلب على الموقع.\nكود المتابعة: ${result.code}\nالخدمات: ${names}\nالإجمالي: ${money(result.total ?? 0)}${result.hasQuote ? ' + خدمات بعرض سعر' : ''}\n${extra}`;
       page.querySelector('#wa-confirm').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
       page.querySelector('#track-link').href = '/track?code=' + encodeURIComponent(result.code);
       showStep(3);

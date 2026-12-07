@@ -578,6 +578,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
             self.send_header("Content-Type", mime + ("; charset=utf-8" if mime.startswith("text/") else ""))
+            # Static assets are versioned by deploy, so browsers may cache
+            # them: photos a week, the app shell an hour.
+            cache = "public, max-age=604800" if path.startswith("/assets/") else "public, max-age=3600"
+            self.send_header("Cache-Control", cache)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
