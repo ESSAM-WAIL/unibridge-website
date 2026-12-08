@@ -638,6 +638,14 @@ def assistant_instructions(lang="ar"):
 # moving alias (currently gemini-3.5-flash-lite) kept as a last resort.
 GEMINI_DEFAULT_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash")
 GEMINI_FALLBACK_ALIAS = "gemini-flash-lite-latest"
+# Retry budget per user question. The free host reaches Google through a slow
+# proxy (live: generateContent timed out at 10s), so each call gets 30s; the
+# total is capped at 3 attempts so a user never waits ~2 minutes for a reply.
+# The frontend has no fetch timeout, and the server is threaded, so a long
+# Gemini wait blocks only that one chat request.
+GEMINI_ATTEMPT_TIMEOUT = 30
+GEMINI_MAX_ATTEMPTS = 3
+GEMINI_MAX_OUTPUT_TOKENS = 400
 
 
 def _gemini_log(message):
@@ -652,15 +660,17 @@ def _gemini_log(message):
 def _gemini_attempts():
     """Ordered (model, api_version) pairs to try. A GEMINI_MODEL override is
     tried first (v1beta then v1); then the current models that work for new
-    free keys, ending with the moving lite alias."""
+    free keys. The lite model comes second — it is the lightest/fastest, so
+    under overload (503) or a slow proxy (timeout) it is the best next try;
+    the v1 version fallback and the moving lite alias come last."""
     attempts = []
     env_model = (os.getenv("GEMINI_MODEL") or "").strip()
     if env_model:
         attempts += [(env_model, "v1beta"), (env_model, "v1")]
     attempts += [("gemini-3.5-flash", "v1beta"),
-                 ("gemini-3.5-flash", "v1"),
                  ("gemini-3.5-flash-lite", "v1beta"),
                  ("gemini-3.8-flash", "v1beta"),
+                 ("gemini-3.5-flash", "v1"),
                  (GEMINI_FALLBACK_ALIAS, "v1beta")]
     seen = set()
     unique = []
@@ -671,11 +681,19 @@ def _gemini_attempts():
     return unique
 
 
-def _gemini_attempt(key, model, version, data, timeout=10):
-    """One generateContent call. Returns (payload_or_None, try_next_bool).
-    Only a 404 (model not served for this key/version) advances to the next
-    candidate; quota, auth, network and payload errors stop the chain so the
-    caller falls through to the next provider."""
+# Outcomes a single attempt can return to the retry loop.
+_GEMINI_NEXT = "next"   # try the next candidate in the chain
+_GEMINI_LITE = "lite"   # quota hit: try one lite candidate, then stop
+_GEMINI_STOP = "stop"   # stop the chain (auth/request/network/payload error)
+
+
+def _gemini_attempt(key, model, version, data, timeout=GEMINI_ATTEMPT_TIMEOUT):
+    """One generateContent call. Returns (payload_or_None, outcome).
+    The chain advances on transient failures — 404 (model not served for
+    this key/version), any 5xx (the model is overloaded/unavailable) and a
+    timeout (the free proxy is slow). A 429 tries one lite model then stops.
+    Auth/request errors (400/403), network errors and unusable payloads stop
+    the chain at once so the caller falls through to the next provider."""
     url = (f"https://generativelanguage.googleapis.com/{version}/models/"
            f"{quote(model, safe='')}:generateContent")
     req = Request(url, data=json.dumps(data).encode(),
@@ -690,10 +708,17 @@ def _gemini_attempt(key, model, version, data, timeout=10):
         except Exception:
             pass
         _gemini_log(f"generateContent failed: model={model} version={version} status={err.code} detail={detail}")
-        return None, err.code == 404
-    except (URLError, TimeoutError) as err:
+        if err.code == 404 or 500 <= err.code < 600:
+            return None, _GEMINI_NEXT
+        if err.code == 429:
+            return None, _GEMINI_LITE
+        return None, _GEMINI_STOP
+    except TimeoutError as err:
         _gemini_log(f"generateContent failed: model={model} version={version} error={type(err).__name__}")
-        return None, False
+        return None, _GEMINI_NEXT
+    except URLError as err:
+        _gemini_log(f"generateContent failed: model={model} version={version} error={type(err).__name__}")
+        return None, _GEMINI_STOP
     try:
         parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
         output = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
@@ -704,19 +729,22 @@ def _gemini_attempt(key, model, version, data, timeout=10):
                 output = output[4:].strip()
         parsed = json.loads(output)
         if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
-            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "gemini", "followUps": []}, False
+            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "gemini", "followUps": []}, _GEMINI_STOP
         _gemini_log(f"generateContent bad payload: model={model} version={version} (no usable reply)")
     except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
         _gemini_log(f"generateContent bad payload: model={model} version={version} error={type(err).__name__}")
-    return None, False
+    return None, _GEMINI_STOP
 
 
 def gemini_reply(question, history, lang="ar"):
     """Free Gemini path (GEMINI_API_KEY). Returns the assistant payload or
     None on any failure so the caller falls through to the next provider,
-    never to an error page. Tries the model/version chain in order; only a
-    404 advances to the next candidate, and every failure is logged to the
-    server log (status, model, version — never the key)."""
+    never to an error page. Tries the model/version chain in order, at most
+    GEMINI_MAX_ATTEMPTS calls in total: transient failures (404, 5xx,
+    timeout) advance to the next candidate, a 429 gets one lite attempt and
+    then stops, and auth/request/network/payload failures stop at once.
+    Every failure is logged to the server log (status, model, version —
+    never the key)."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         return None
@@ -736,12 +764,29 @@ def gemini_reply(question, history, lang="ar"):
         return None
     data = {"systemInstruction": {"parts": [{"text": assistant_instructions(lang)}]},
             "contents": contents,
-            "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 600}}
-    for model, version in _gemini_attempts():
-        payload, try_next = _gemini_attempt(key, model, version, data)
+            "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS}}
+    chain = _gemini_attempts()
+    tried = set()
+    tries = 0
+    for model, version in chain:
+        if tries >= GEMINI_MAX_ATTEMPTS:
+            break
+        payload, outcome = _gemini_attempt(key, model, version, data)
+        tried.add((model, version))
+        tries += 1
         if payload:
             return payload
-        if not try_next:
+        if outcome == _GEMINI_STOP:
+            break
+        if outcome == _GEMINI_LITE:
+            lite = next(((m, v) for (m, v) in chain if "lite" in m and (m, v) not in tried), None)
+            if lite is None or tries >= GEMINI_MAX_ATTEMPTS:
+                break
+            payload, _ = _gemini_attempt(key, lite[0], lite[1], data)
+            tried.add(lite)
+            tries += 1
+            if payload:
+                return payload
             break
     return None
 
