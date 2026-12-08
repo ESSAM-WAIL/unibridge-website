@@ -38,6 +38,7 @@ def load_local_settings():
     if not config.is_file():
         return
     names = {"OPENAI_API_KEY", "OPENAI_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
+             "GROQ_API_KEY", "GROQ_MODEL",
              "UNIBRIDGE_ADMIN_PASSWORD",
              "UNIBRIDGE_DATA", "HOST", "PORT", "DATABASE_URL"}
     for line in config.read_text(encoding="utf-8-sig").splitlines():
@@ -784,7 +785,7 @@ GEMINI_ATTEMPT_TIMEOUT = 30
 GEMINI_MAX_ATTEMPTS = 3
 GEMINI_MAX_OUTPUT_TOKENS = 400
 # Total wall-clock budget for the AI phase of one assistant call (all
-# Gemini attempts + the OpenAI fallback). The free host's proxy cuts long
+# Gemini attempts + Groq + the OpenAI fallback). The free host's proxy cuts long
 # requests, so a question must always come back with a reply (guided in
 # the worst case) instead of the frontend's send failing after a ~90s
 # Gemini chain plus an 18s OpenAI call.
@@ -950,6 +951,89 @@ def gemini_reply(question, history, lang="ar", deadline=None):
             break
     return None
 
+
+# Free Groq path (GROQ_API_KEY), fallback after Gemini. Groq's free tier is
+# fast and answers when Google's free models are overloaded (live: 503
+# "high demand" on gemini-3.5-flash and -lite). It uses the OpenAI-compatible
+# chat completions endpoint, so the request shape mirrors the OpenAI path.
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_MAX_TOKENS = 400
+GROQ_ATTEMPT_TIMEOUT = 30
+
+
+def _groq_log(message):
+    """Server-side diagnostics for the Groq path. The API key is never
+    written here (error bodies are scrubbed of it before logging)."""
+    try:
+        print(f"[groq] {message}", file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
+def groq_reply(question, history, lang="ar", deadline=None):
+    """Free Groq fallback (GROQ_API_KEY), tried after Gemini and before
+    OpenAI. Returns the assistant payload or None on any failure so the
+    caller falls through to the next provider, never to an error page.
+    One attempt only: the caller already spent most of the AI budget on
+    Gemini, so a Groq failure must not add retries of its own. No single
+    call may run past `deadline` (when given)."""
+    key = os.getenv("GROQ_API_KEY")
+    if not key:
+        return None
+    if deadline is not None and deadline - time.monotonic() <= 0:
+        return None
+    model = (os.getenv("GROQ_MODEL") or "").strip() or GROQ_DEFAULT_MODEL
+    messages = [{"role": "system", "content": assistant_instructions(lang)}]
+    for item in (history or []) + [{"role": "user", "content": question}]:
+        role = "assistant" if item.get("role") == "assistant" else "user"
+        text = (item.get("content") or "").strip()
+        if text:
+            messages.append({"role": role, "content": text})
+    if not any(msg["role"] == "user" for msg in messages):
+        return None
+    data = {"model": model, "messages": messages,
+            "response_format": {"type": "json_object"}, "max_tokens": GROQ_MAX_TOKENS}
+    if deadline is not None:
+        timeout = min(GROQ_ATTEMPT_TIMEOUT, deadline - time.monotonic())
+    else:
+        timeout = GROQ_ATTEMPT_TIMEOUT
+    req = Request(GROQ_URL, data=json.dumps(data).encode(),
+                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            result = json.load(response)
+    except HTTPError as err:
+        detail = ""
+        try:
+            detail = err.read().decode("utf-8", "replace")[:300].replace(key, "[key]")
+        except Exception:
+            pass
+        _groq_log(f"chat completions failed: model={model} status={err.code} detail={detail}")
+        return None
+    except (TimeoutError, URLError) as err:
+        _groq_log(f"chat completions failed: model={model} error={type(err).__name__}")
+        return None
+    except ValueError as err:
+        # HTTP 200 with a body that is not JSON at all (truncated/proxied
+        # reply): log it and fall through, never crash the assistant call.
+        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
+        return None
+    try:
+        content = (((result.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        if content.startswith("```"):
+            content = content.strip("`").strip()
+            if content.lower().startswith("json"):
+                content = content[4:].strip()
+        parsed = json.loads(content)
+        if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "groq", "followUps": []}
+        _groq_log(f"chat completions bad payload: model={model} (no usable reply)")
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
+        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
+    return None
+
+
 def assistant(question, history, lang="ar"):
     found = knowledge_reply(question, lang)
     if found:
@@ -959,6 +1043,10 @@ def assistant(question, history, lang="ar"):
     gemini = gemini_reply(question, history, lang, deadline)
     if gemini:
         return gemini
+    if time.monotonic() < deadline:
+        groq = groq_reply(question, history, lang, deadline)
+        if groq:
+            return groq
     key = os.getenv("OPENAI_API_KEY")
     if key and time.monotonic() < deadline:
         instructions = assistant_instructions(lang)
