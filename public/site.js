@@ -69,6 +69,40 @@ function uniName(u) { return isEn() ? ((u && u.en && u.en.name) || (u && u.name)
 function uniCity(u) { return isEn() ? ((u && u.en && u.en.city) || (u && u.city) || '') : ((u && u.city) || ''); }
 function uniLangText(u) { return isEn() ? ((u && u.en && u.en.language) || (u && u.language) || '') : ((u && u.language) || ''); }
 function uniTuition(u) { return isEn() ? ((u && u.en && u.en.tuition) || (u && u.tuition) || '') : ((u && u.tuition) || ''); }
+
+/* نطاق الرسوم السنوية مشتق من نص الرسوم المخزّن فقط (لا أرقام مخترعة):
+   - "free": النص يقول بلا رسوم دراسية أو رسوم حكومية رمزية/منخفضة.
+   - غير ذلك: الحد الأدنى السنوي من أول رقم في النص؛ رقم الفصل يُضرب في 2؛
+     العملات المقبولة: يورو/دولار/جنيه/يوان/رينغيت/روبل/ليرة/دينار.
+   النطاقات (بالعملة الظاهرة في البيانات): حتى 3,000 / 3,001–10,000 / أكثر من 10,000.
+   تُحسب دائمًا من النص العربي الأصلي حتى تتطابق النتيجة في اللغتين. */
+const TUITION_FREE_MARKERS = ['من غير رسوم', 'بدون رسوم', 'لا توجد رسوم', 'رسوم حكومية رمزية', 'رسوم حكومية منخفضة', 'رسوم رمزية'];
+const TUITION_CURRENCIES = 'يورو|دولار|جنيه|يوان|رينغيت|روبل|ليرة|دينار';
+function tuitionBucket(u) {
+  const raw = (u && u.tuition) || '';
+  if (!raw) return 'unknown';
+  const s = String(raw).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (TUITION_FREE_MARKERS.some(m => s.includes(m))) return 'free';
+  const cur = TUITION_CURRENCIES;
+  // The gap between the amount and the annual/semester marker must not cross
+  // a per-credit-hour clause (e.g. AUC: "700–1,000 $ per credit hour — full
+  // program ≈ 13,000–20,000 $ per year" must bucket by 13,000, not 700).
+  const gap = '(?:(?!ساعة معتمدة).){0,80}?';
+  const annRange = new RegExp('(\\d[\\d,٬]*)\\s*(?:–|-|—)\\s*(\\d[\\d,٬]*)\\s*(?:' + cur + ')' + gap + '(?:سنويًا|سنويا|للسنة|في السنة)');
+  const annOne = new RegExp('(\\d[\\d,٬]*)\\s*(?:' + cur + ')' + gap + '(?:سنويًا|سنويا|للسنة|في السنة)');
+  const semRange = new RegExp('(\\d[\\d,٬]*)\\s*(?:–|-|—)\\s*(\\d[\\d,٬]*)\\s*(?:' + cur + ')' + gap + '(?:للفصل|في الفصل|فصليًا)');
+  const semOne = new RegExp('(\\d[\\d,٬]*)\\s*(?:' + cur + ')' + gap + '(?:للفصل|في الفصل|فصليًا)');
+  const toInt = x => parseInt(String(x).replace(/[,٬]/g, ''), 10);
+  let m = s.match(annRange);
+  let annual = m ? toInt(m[1]) : null;
+  if (annual === null) { m = s.match(annOne); annual = m ? toInt(m[1]) : null; }
+  if (annual === null) { m = s.match(semRange); annual = m ? toInt(m[1]) * 2 : null; }
+  if (annual === null) { m = s.match(semOne); annual = m ? toInt(m[1]) * 2 : null; }
+  if (annual === null || Number.isNaN(annual)) return 'unknown';
+  if (annual <= 3000) return 'low';
+  if (annual <= 10000) return 'mid';
+  return 'high';
+}
 function uniFee(u) { return isEn() ? ((u && u.en && u.en.applicationFee) || (u && u.applicationFee) || '') : ((u && u.applicationFee) || ''); }
 function uniPrograms(u) { return isEn() ? ((u && u.en && u.en.programs) || (u && u.programs) || []) : ((u && u.programs) || []); }
 function uniReqs(u) { return isEn() ? ((u && u.en && u.en.requirements) || (u && u.requirements) || []) : ((u && u.requirements) || []); }
@@ -173,7 +207,7 @@ ar: {
 'uni.topDest': 'أبرز الوجهات:', 'uni.countBig': 'جامعة', 'uni.filtersMore': 'فلاتر إضافية',
 'uni.compareAdd': 'أضف للمقارنة', 'uni.compareRemove': 'أزيل من المقارنة', 'uni.compareTitle': 'قارن بين الجامعتين', 'uni.compareGo': 'قارن الجامعتين', 'uni.compareClear': 'مسح الاختيار', 'uni.comparePickOne': 'اختار جامعة كمان للمقارنة', 'uni.compareReady': 'جامعتين جاهزين للمقارنة', 'uni.compareOnly2': 'اختار جامعتين بس للمقارنة.',
 'uni.compareCols.country': 'الدولة', 'uni.compareCols.city': 'المدينة', 'uni.compareCols.kind': 'النوع', 'uni.compareCols.lang': 'لغة الدراسة', 'uni.compareCols.tuition': 'الرسوم الدراسية', 'uni.compareCols.levels': 'المستويات', 'uni.compareCols.appFee': 'رسوم التقديم',
-'uni.f.q': 'بحث بالاسم أو المدينة', 'uni.f.qPh': 'مثال: سابينزا، ميلانو…', 'uni.f.country': 'الدولة', 'uni.f.allCountries': 'كل الدول', 'uni.f.major': 'التخصص', 'uni.f.allMajors': 'كل التخصصات', 'uni.f.scope': 'نوع الوجهة', 'uni.f.allScopes': 'الكل', 'uni.f.local': 'محلية', 'uni.f.intl': 'دولية', 'uni.f.lang': 'لغة الدراسة', 'uni.f.allLang': 'الكل', 'uni.f.kind': 'نوع الجامعة', 'uni.f.public': 'حكومية', 'uni.f.private': 'خاصة', 'uni.f.stage': 'المرحلة', 'uni.f.allStages': 'الكل', 'uni.f.nolang': 'قبول من غير شهادة لغة / بـ MOI', 'uni.f.prep': 'فيها سنة تحضيرية',
+'uni.f.q': 'بحث بالاسم أو المدينة', 'uni.f.qPh': 'مثال: سابينزا، ميلانو…', 'uni.f.country': 'الدولة', 'uni.f.allCountries': 'كل الدول', 'uni.f.major': 'التخصص', 'uni.f.allMajors': 'كل التخصصات', 'uni.f.scope': 'نوع الوجهة', 'uni.f.allScopes': 'الكل', 'uni.f.local': 'محلية', 'uni.f.intl': 'دولية', 'uni.f.lang': 'لغة الدراسة', 'uni.f.allLang': 'الكل', 'uni.f.kind': 'نوع الجامعة', 'uni.f.public': 'حكومية', 'uni.f.private': 'خاصة', 'uni.f.stage': 'المرحلة', 'uni.f.allStages': 'الكل', 'uni.f.nolang': 'قبول من غير شهادة لغة / بـ MOI', 'uni.f.prep': 'فيها سنة تحضيرية', 'uni.f.fee': 'الرسوم الدراسية (سنويًا، تقريبية)', 'uni.f.allFees': 'كل النطاقات', 'uni.f.feeFree': 'بدون رسوم / رمزية', 'uni.f.feeLow': 'حتى 3,000', 'uni.f.feeMid': '3,000 – 10,000', 'uni.f.feeHigh': 'أكثر من 10,000',
 'uni.count': 'ظهر {n} جامعة من أصل {t}.', 'uni.more': 'عرض المزيد', 'uni.noResults': 'لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.',
 'uni.worldTitle': 'دول العالم خارج الكتالوج', 'uni.worldSub': 'المساعد عنده معلومات موثقة عن الدراسة والتوثيقات والمعادلات والترجمة المعتمدة لدول تانية كتير — اسأله عن أي دولة.',
 'uni.askAbout': 'اسأل المساعد عن {name}', 'uni.tuition': 'الرسوم الدراسية:', 'uni.studyLang': 'لغة الدراسة:', 
@@ -309,7 +343,7 @@ en: {
 'uni.topDest': 'Top destinations:', 'uni.countBig': 'universities', 'uni.filtersMore': 'More filters',
 'uni.compareAdd': 'Add to compare', 'uni.compareRemove': 'Remove from compare', 'uni.compareTitle': 'Compare the two universities', 'uni.compareGo': 'Compare the two', 'uni.compareClear': 'Clear selection', 'uni.comparePickOne': 'Pick one more university to compare', 'uni.compareReady': 'Two universities ready to compare', 'uni.compareOnly2': 'Choose only two universities to compare.',
 'uni.compareCols.country': 'Country', 'uni.compareCols.city': 'City', 'uni.compareCols.kind': 'Type', 'uni.compareCols.lang': 'Study language', 'uni.compareCols.tuition': 'Tuition fees', 'uni.compareCols.levels': 'Degree levels', 'uni.compareCols.appFee': 'Application fee',
-'uni.f.q': 'Search by name or city', 'uni.f.qPh': 'e.g. Sapienza, Milan…', 'uni.f.country': 'Country', 'uni.f.allCountries': 'All countries', 'uni.f.major': 'Major', 'uni.f.allMajors': 'All majors', 'uni.f.scope': 'Destination type', 'uni.f.allScopes': 'All', 'uni.f.local': 'Local', 'uni.f.intl': 'International', 'uni.f.lang': 'Study language', 'uni.f.allLang': 'All', 'uni.f.kind': 'University type', 'uni.f.public': 'Public', 'uni.f.private': 'Private', 'uni.f.stage': 'Degree level', 'uni.f.allStages': 'All', 'uni.f.nolang': 'Admission without a language certificate / with MOI', 'uni.f.prep': 'Has a preparatory year',
+'uni.f.q': 'Search by name or city', 'uni.f.qPh': 'e.g. Sapienza, Milan…', 'uni.f.country': 'Country', 'uni.f.allCountries': 'All countries', 'uni.f.major': 'Major', 'uni.f.allMajors': 'All majors', 'uni.f.scope': 'Destination type', 'uni.f.allScopes': 'All', 'uni.f.local': 'Local', 'uni.f.intl': 'International', 'uni.f.lang': 'Study language', 'uni.f.allLang': 'All', 'uni.f.kind': 'University type', 'uni.f.public': 'Public', 'uni.f.private': 'Private', 'uni.f.stage': 'Degree level', 'uni.f.allStages': 'All', 'uni.f.nolang': 'Admission without a language certificate / with MOI', 'uni.f.prep': 'Has a preparatory year', 'uni.f.fee': 'Tuition fees (per year, approximate)', 'uni.f.allFees': 'All ranges', 'uni.f.feeFree': 'No tuition / nominal', 'uni.f.feeLow': 'Up to 3,000', 'uni.f.feeMid': '3,000 – 10,000', 'uni.f.feeHigh': 'More than 10,000',
 'uni.count': 'Showing {n} of {t} universities.', 'uni.more': 'Show more', 'uni.noResults': 'No matching results — try loosening the filters or ask the assistant about the country or major.',
 'uni.worldTitle': 'World countries outside the catalog', 'uni.worldSub': 'The assistant has verified information about study, authentication, equivalency and certified translation for many other countries — ask it about any country.',
 'uni.askAbout': 'Ask the assistant about {name}', 'uni.tuition': 'Tuition fees:', 'uni.studyLang': 'Study language:', 
@@ -616,6 +650,7 @@ function home(version) {
   main.innerHTML = `<div class="view">
   <div class="eb-announce" id="home-announce" hidden><div class="eb-announce-in"><span class="eb-announce-label">${svgCal}${t('home.announceLabel')}</span><a id="home-announce-link" href="/closing-soon"></a></div></div>
   <section class="eb-hero"><div class="eb-hero-panel"><h1>${t('home.heroTitle1')} <span class="gold-text">${t('home.heroTitle2')}</span></h1>
+  <span class="eb-hero-underline" aria-hidden="true"></span>
   <p>${t('home.heroSub')}</p>
   <div class="eb-hero-search"><input id="hero-q" placeholder="${esc(t('home.searchPh'))}" aria-label="${esc(t('home.searchPh'))}"><button class="button gold" id="hero-search-btn" type="button">${t('home.searchBtn')}</button></div></div>
   <div class="eb-hero-photo" style="background-image:url('/assets/hero-home.jpg')"></div></section>
@@ -808,15 +843,16 @@ function universities(version) {
     <label class="field">${t('uni.f.country')}<select id="f-country"><option value="">${t('uni.f.allCountries')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${params.get('country') === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(countryName(c))}</option>`).join('')}</select></label>
     <label class="field">${t('uni.f.major')}<select id="f-major"><option value="">${t('uni.f.allMajors')}</option>${majors.map(m => `<option value="${esc(m)}" ${params.get('major') === m ? 'selected' : ''}>${esc(majorName(m))}</option>`).join('')}</select></label>
     <label class="field">${t('uni.f.lang')}<select id="f-language"><option value="">${t('uni.f.allLang')}</option>${languages.map(l => `<option value="${esc(l)}">${esc(studyLangName(l))}</option>`).join('')}</select></label>
-    <label class="field">${t('uni.f.stage')}<select id="f-stage"><option value="">${t('uni.f.allStages')}</option>${stages.map(s => `<option value="${esc(s)}">${esc(levelName(s))}</option>`).join('')}</select></label>
+    <label class="field">${t('uni.f.fee')}<select id="f-fee"><option value="">${t('uni.f.allFees')}</option><option value="free">${t('uni.f.feeFree')}</option><option value="low">${t('uni.f.feeLow')}</option><option value="mid">${t('uni.f.feeMid')}</option><option value="high">${t('uni.f.feeHigh')}</option></select></label>
   </div><div class="eb-filters-more"><p class="small muted" style="margin:0 0 8px"><strong>${t('uni.filtersMore')}</strong></p><div class="form-grid">
+    <label class="field">${t('uni.f.stage')}<select id="f-stage"><option value="">${t('uni.f.allStages')}</option>${stages.map(s => `<option value="${esc(s)}">${esc(levelName(s))}</option>`).join('')}</select></label>
     <label class="field">${t('uni.f.scope')}<select id="f-scope"><option value="">${t('uni.f.allScopes')}</option><option value="local" ${params.get('scope') === 'local' ? 'selected' : ''}>${t('uni.f.local')}</option><option value="international" ${params.get('scope') === 'international' ? 'selected' : ''}>${t('uni.f.intl')}</option></select></label>
     <label class="field">${t('uni.f.kind')}<select id="f-kind"><option value="">${t('uni.f.allStages')}</option><option value="حكومية">${t('uni.f.public')}</option><option value="خاصة">${t('uni.f.private')}</option></select></label>
   </div><div class="filters check-filters">
     <label><input type="checkbox" id="f-nolang"> ${t('uni.f.nolang')}</label>
     <label><input type="checkbox" id="f-prep"> ${t('uni.f.prep')}</label>
   </div></div><p id="f-count" class="small muted"></p></div>
-  <div class="eb-dest"><span class="eb-dest-label">${t('uni.topDest')}</span>${['italy', 'germany', 'turkey', 'belarus'].map(id => { const cc = countries.find(c => c.id === id); return cc ? `<button class="eb-dest-chip" type="button" data-dest="${esc(id)}">${svgPin}${esc(countryName(cc))}</button>` : ''; }).join('')}</div>
+  <div class="eb-dest"><span class="eb-dest-label">${t('uni.topDest')}</span>${['italy', 'germany', 'turkey', 'belarus'].map(id => { const cc = countries.find(c => c.id === id); const flag = { italy: 'it', germany: 'de', turkey: 'tr', belarus: 'by' }[id]; return cc ? `<button class="eb-dest-chip" type="button" data-dest="${esc(id)}"><img class="eb-flag" src="/assets/flags/${flag}.svg" alt="" loading="lazy">${svgPin}${esc(countryName(cc))}</button>` : ''; }).join('')}</div>
   <p class="eb-count"><b>${totalUnis}</b> ${t('uni.countBig')}</p>
   <div id="uni-results" class="grid three"></div>
   <div class="center"><button id="more-unis" class="button ghost">${t('uni.more')}</button></div>
@@ -837,6 +873,7 @@ function universities(version) {
       if (els('#f-language').value && !(u.studyLanguages || []).includes(els('#f-language').value)) return false;
       if (els('#f-kind').value && u.kind !== els('#f-kind').value) return false;
       if (els('#f-stage').value && !(u.stages || []).includes(els('#f-stage').value)) return false;
+      if (els('#f-fee').value && tuitionBucket(u) !== els('#f-fee').value) return false;
       if (els('#f-nolang').checked && !c.noLangCert && !u.moiAccepted) return false;
       if (els('#f-prep').checked && !c.prepYear) return false;
       if (major && !(u.programs || []).some(p => matchMajor(p, major))) return false;
@@ -852,7 +889,7 @@ function universities(version) {
     preloadImgs(results.slice(shown, shown + 24).map(({ uni }) => uniThumb(uni)));
     renderUniCompareBar();
   }
-  ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-nolang', '#f-prep']
+  ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-fee', '#f-nolang', '#f-prep']
     .forEach(id => els(id).addEventListener('input', () => { shown = 24; update(); }));
   main.querySelectorAll('[data-dest]').forEach(btn => btn.addEventListener('click', () => {
     const sel = els('#f-country');
@@ -2158,7 +2195,10 @@ async function render() {
   }
 }
 window.addEventListener('popstate', render);
-api('/api/integrations').then(config => Object.assign(integrations, config)).catch(() => {}).finally(render);
+// First paint must not wait for the API: render immediately, and refresh the
+// request page if the integrations config arrives with payment enabled.
+api('/api/integrations').then(config => { const hadPayment = integrations.payment; Object.assign(integrations, config); if (config.payment !== hadPayment && location.pathname === '/request') render(); }).catch(() => {});
+render();
 
 /* ترجمة الهيدر والتذييل الثابتين وربط مبدّلَي اللغة والسمة (ظاهران في كل الصفحات) */
 function applyChrome() {
