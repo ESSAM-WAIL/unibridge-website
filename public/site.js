@@ -239,9 +239,8 @@ ar: {
 'sch.guidesTitle': 'أدلة حسب مرحلة الرحلة', 'sch.guidesSub': 'ابحث ← جهّز ← قدّم ← سافر — خطوة بخطوة.',
 'sch.guide1t': 'خطاب الدافع (Motivation Letter)', 'sch.guide2t': 'خطابات التوصية', 'sch.guide3t': 'كيف تتحقق من مصداقية المنحة', 'sch.guide4t': 'تقويم التقديم (مواعيد عادة — راجع الصفحة الرسمية)',
 'sch.alertsTitle': 'التنبيهات والنشرة الأسبوعية', 'sch.alertsSub': 'ميفوتكش أي موعد تقديم.',
-'sch.alertTg': 'قناة تيليجرام', 'sch.alertTgB': 'أهم مواعيد المنح والأخبار أول بأول على قناة يوني بريدج.', 'sch.alertTgC': 'تابع القناة',
 'sch.alertWa': 'واتساب يوني بريدج', 'sch.alertWaB': 'اسأل عن أي منحة أو موعد — الفريق بيرد عليك على واتساب.', 'sch.alertWaC': 'كلمنا واتساب · 01067389849',
-'sch.alertNews': 'النشرة الأسبوعية', 'sch.alertNewsB': 'بنجهز نشرة أسبوعية بأهم مواعيد المنح — تابع قناة تيليجرام عشان توصلك أول ما تبدأ.', 'sch.alertNewsC': 'شوف المواعيد القريبة',
+'sch.alertNews': 'النشرة الأسبوعية', 'sch.alertNewsB': 'بنجهز نشرة أسبوعية بأهم مواعيد المنح.', 'sch.alertNewsC': 'شوف المواعيد القريبة',
 'sch.closingTitle': 'تقترب مواعيدها', 'sch.rowDeadline': 'آخر موعد للتقديم', 'sch.rowKindSch': 'منحة', 'sch.rowKindNews': 'خبر', 'sch.closingSub': 'كل المواعيد الموثقة مرتبة بالأقرب أولًا — من أخبار الموجز وكتالوج المنح. العد التنازلي حي وبيتحدث كل دقيقة.',
 'sch.closingEmpty': 'لا توجد مواعيد موثقة قريبة حاليًا.', 'sch.seasonalTitle': 'مواعيد موسمية (عادة — بدون تاريخ محدد)', 'sch.seasonalSub': 'المنح دي مواعيدها موسمية تقريبية من المصادر الرسمية — الموعد الدقيق بيتأكد من الصفحة الرسمية قبل التقديم.',
 'sch.myTitle': 'مساحتي', 'sch.mySub': 'المنح اللي حفظتها، وحالة كل طلب، ومواعيدك النهائية — محفوظة على جهازك بس، من غير حساب أو تسجيل دخول.',
@@ -375,9 +374,8 @@ en: {
 'sch.guidesTitle': 'Guides by journey stage', 'sch.guidesSub': 'Search → Prepare → Apply → Travel — step by step.',
 'sch.guide1t': 'Motivation Letter', 'sch.guide2t': 'Recommendation Letters', 'sch.guide3t': 'How to Verify a Scholarship’s Credibility', 'sch.guide4t': 'Application Calendar (usual dates — check the official page)',
 'sch.alertsTitle': 'Alerts & weekly digest', 'sch.alertsSub': 'Never miss an application deadline.',
-'sch.alertTg': 'Telegram channel', 'sch.alertTgB': 'The most important scholarship dates and news first on the UniBridge channel.', 'sch.alertTgC': 'Follow the channel',
 'sch.alertWa': 'UniBridge WhatsApp', 'sch.alertWaB': 'Ask about any scholarship or deadline — the team replies on WhatsApp.', 'sch.alertWaC': 'Chat on WhatsApp · 01067389849',
-'sch.alertNews': 'Weekly digest', 'sch.alertNewsB': 'We’re preparing a weekly digest of key scholarship dates — follow the Telegram channel to get it first.', 'sch.alertNewsC': 'See upcoming deadlines',
+'sch.alertNews': 'Weekly digest', 'sch.alertNewsB': 'We’re preparing a weekly digest of key scholarship dates.', 'sch.alertNewsC': 'See upcoming deadlines',
 'sch.closingTitle': 'Closing soon', 'sch.rowDeadline': 'Application deadline', 'sch.rowKindSch': 'Scholarship', 'sch.rowKindNews': 'News', 'sch.closingSub': 'All verified deadlines, nearest first — from the news digest and the scholarship catalog. The countdown is live and updates every minute.',
 'sch.closingEmpty': 'No verified deadlines coming up right now.', 'sch.seasonalTitle': 'Seasonal dates (usual — no fixed date)', 'sch.seasonalSub': 'These scholarships have approximate seasonal dates from official sources — the exact date is confirmed on the official page before applying.',
 'sch.myTitle': 'My Space', 'sch.mySub': 'Your saved scholarships, each request’s status, and your final deadlines — stored on your device only, no account or login needed.',
@@ -1070,7 +1068,6 @@ function shareLinks(item) {
   return {
     wa: `https://wa.me/?text=${encodeURIComponent(text)}`,
     fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
-    tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(schTitle(item))}`,
     tag: `https://wa.me/?text=${encodeURIComponent(t('sch.tagText', { title: schTitle(item), url }))}`
   };
 }
@@ -1193,7 +1190,6 @@ function faqSection() {
 function alertsSection() {
   return `<section class="alerts"><div class="section-title"><h2>${t('sch.alertsTitle')}</h2><p class="muted">${t('sch.alertsSub')}</p></div>
   <div class="grid three">
-  <article class="card"><h3>${t('sch.alertTg')}</h3><p class="muted">${t('sch.alertTgB')}</p><a class="button" href="https://t.me/unibridgee1" target="_blank" rel="noopener">${t('sch.alertTgC')}</a></article>
   <article class="card"><h3>${t('sch.alertWa')}</h3><p class="muted">${t('sch.alertWaB')}</p><a class="button" href="https://wa.me/201067389849" target="_blank" rel="noopener">${t('sch.alertWaC')}</a></article>
   <article class="card"><h3>${t('sch.alertNews')}</h3><p class="muted">${t('sch.alertNewsB')}</p><a class="button ghost" href="/closing-soon">${t('sch.alertNewsC')}</a></article>
   </div></section>`;
@@ -1376,7 +1372,6 @@ function scholarshipDetail(item, all, updatedAt, version) {
       <div class="detail-block"><h3>${t('sch.detail.share')}</h3><p class="muted">${t('sch.detail.shareSub')}</p>
       <div class="actions start"><a class="button" href="${links.wa}" target="_blank" rel="noopener">${isEn() ? 'WhatsApp' : 'واتساب'}</a>
       <a class="button ghost" href="${links.fb}" target="_blank" rel="noopener">${isEn() ? 'Facebook' : 'فيسبوك'}</a>
-      <a class="button ghost" href="${links.tg}" target="_blank" rel="noopener">${isEn() ? 'Telegram' : 'تيليجرام'}</a>
       <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">${t('sch.detail.tag')}</a></div>
       <p class="small muted">${t('sch.detail.tagNote')}</p></div>
       <div class="detail-block"><h3>${t('sch.detail.saveCompare')}</h3><p class="muted">${t('sch.detail.saveCompareSub')}</p>
