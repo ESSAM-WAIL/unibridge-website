@@ -863,6 +863,11 @@ def _gemini_attempt(key, model, version, data, timeout=GEMINI_ATTEMPT_TIMEOUT):
     except URLError as err:
         _gemini_log(f"generateContent failed: model={model} version={version} error={type(err).__name__}")
         return None, _GEMINI_STOP
+    except ValueError as err:
+        # HTTP 200 with a non-JSON body (e.g. a proxy error page): not a
+        # retryable model failure — log it and stop this chain at once.
+        _gemini_log(f"generateContent bad payload: model={model} version={version} error={type(err).__name__}")
+        return None, _GEMINI_STOP
     try:
         parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
         output = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
