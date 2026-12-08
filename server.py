@@ -22,7 +22,7 @@ from contextlib import closing
 from datetime import date, time as clock_time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -33,7 +33,8 @@ def load_local_settings():
     config = ROOT / ".env"
     if not config.is_file():
         return
-    names = {"OPENAI_API_KEY", "OPENAI_MODEL", "UNIBRIDGE_ADMIN_PASSWORD",
+    names = {"OPENAI_API_KEY", "OPENAI_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
+             "UNIBRIDGE_ADMIN_PASSWORD",
              "UNIBRIDGE_DATA", "HOST", "PORT", "DATABASE_URL"}
     for line in config.read_text(encoding="utf-8-sig").splitlines():
         name, separator, value = line.partition("=")
@@ -612,26 +613,78 @@ def knowledge_reply(question, lang="ar"):
         return reply, "knowledge", True, follow
     return None
 
+def assistant_instructions(lang="ar"):
+    return (
+        "You are UniBridge's university admissions assistant. Help the student for free in clear English. "
+        "Ask for missing information one step at a time. Help compare local and international universities and arrange documents. "
+        "Do not invent university fees, requirements, links or deadlines and do not include HTML. "
+        "Do not ask for identity documents or contact details. Suggest a human consultation only when there is a real difficulty and after giving a free step. "
+        "Output JSON only with the key reply as clear text and the key offer as a boolean."
+        if lang == "en" else
+        "أنت مساعد القبول الجامعي ليوني بريدج. ساعد الطالب مجانًا باللهجة المصرية الواضحة. "
+        "اسأل عن البيانات الناقصة خطوة واحدة في كل رد. ساعد في مقارنة الجامعات المحلية والدولية وترتيب المستندات. "
+        "لا تخترع رسوم الجامعات أو شروطها أو روابطها أو المواعيد ولا تضمّن HTML. "
+        "لا تطلب وثائق هوية أو بيانات اتصال. اقترح استشارة بشرية فقط عند صعوبة حقيقية وبعد تقديم خطوة مجانية. "
+        "أخرج JSON فقط بالمفتاح reply بنص واضح والمفتاح offer بقيمة منطقية."
+    )
+
+
+def gemini_reply(question, history, lang="ar"):
+    """Free Gemini path (GEMINI_API_KEY). Returns the assistant payload or
+    None on any failure (missing key, quota, timeout, bad response) so the
+    caller falls through to the next provider, never to an error page."""
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        return None
+    model = quote(os.getenv("GEMINI_MODEL", "gemini-2.5-flash"), safe="")
+    contents = []
+    for item in (history or []) + [{"role": "user", "content": question}]:
+        role = "model" if item.get("role") == "assistant" else "user"
+        text = (item.get("content") or "").strip()
+        if not text:
+            continue
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"].append({"text": text})
+        else:
+            contents.append({"role": role, "parts": [{"text": text}]})
+    while contents and contents[0]["role"] != "user":
+        contents.pop(0)
+    if not contents:
+        return None
+    data = {"systemInstruction": {"parts": [{"text": assistant_instructions(lang)}]},
+            "contents": contents,
+            "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 600}}
+    req = Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                  data=json.dumps(data).encode(),
+                  headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+    try:
+        with urlopen(req, timeout=18) as response:
+            result = json.load(response)
+        parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
+        output = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+        output = output.strip()
+        if output.startswith("```"):
+            output = output.strip("`").strip()
+            if output.lower().startswith("json"):
+                output = output[4:].strip()
+        parsed = json.loads(output)
+        if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "gemini", "followUps": []}
+    except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        pass
+    return None
+
 def assistant(question, history, lang="ar"):
     found = knowledge_reply(question, lang)
     if found:
         reply, mode, offer, follow = found
         return {"reply": reply, "offer": offer, "mode": mode, "followUps": follow}
+    gemini = gemini_reply(question, history, lang)
+    if gemini:
+        return gemini
     key = os.getenv("OPENAI_API_KEY")
     if key:
-        instructions = (
-            "You are UniBridge's university admissions assistant. Help the student for free in clear English. "
-            "Ask for missing information one step at a time. Help compare local and international universities and arrange documents. "
-            "Do not invent university fees, requirements, links or deadlines and do not include HTML. "
-            "Do not ask for identity documents or contact details. Suggest a human consultation only when there is a real difficulty and after giving a free step. "
-            "Output JSON only with the key reply as clear text and the key offer as a boolean."
-            if lang == "en" else
-            "أنت مساعد القبول الجامعي ليوني بريدج. ساعد الطالب مجانًا باللهجة المصرية الواضحة. "
-            "اسأل عن البيانات الناقصة خطوة واحدة في كل رد. ساعد في مقارنة الجامعات المحلية والدولية وترتيب المستندات. "
-            "لا تخترع رسوم الجامعات أو شروطها أو روابطها أو المواعيد ولا تضمّن HTML. "
-            "لا تطلب وثائق هوية أو بيانات اتصال. اقترح استشارة بشرية فقط عند صعوبة حقيقية وبعد تقديم خطوة مجانية. "
-            "أخرج JSON فقط بالمفتاح reply بنص واضح والمفتاح offer بقيمة منطقية."
-        )
+        instructions = assistant_instructions(lang)
         data = {"model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
                 "store": False, "instructions": instructions,
                 "input": history + [{"role": "user", "content": question}],
