@@ -233,3 +233,206 @@ input,textarea,select{min-width:0;width:100%;padding:9px 10px;border:1px solid v
 .closing-copy h3{font-size:1.1rem;margin:6px 0}
 .closing-copy p{margin:0}
 @media(max-width:700px){.closing-row{grid-template-columns:1fr;gap:10px}.closing-date{text-align:start}.page-hero{min-height:300px}.page-hero--compact{min-height:170px}}
+
+/* ============================================================================
+   طبقة تصميم عصام (2026-12-08) — نفس التأثير البصري للتصميمات الأربع المعتمدة:
+   هيدر كحلي + ذهبي، خلفية كريمي دافئة، بطاقات بيضاء مدورة، تبويبات تركوازية.
+   كل القواعد هنا إلحاق وتجاوز فوق النظام القديم؛ لا كلاس قديم حُذف.
+   ============================================================================ */
+:root{
+  --paper:#faf6ef; --line:#e7dfcc; --cream:#f6f1e5; --eb-navy:#0f2740;
+  --eb-teal-dark:#0d5c52; --eb-teal-deep:#0a3f39;
+  --eb-shadow:0 10px 30px rgba(16,35,58,.08);
+  --eb-shadow-lg:0 18px 44px rgba(16,35,58,.13);
+}
+html[data-theme="dark"]{ --paper:#0b1526; --line:#26385a; --cream:#101d33; }
+
+/* --- الهيدر: كحلي أغمق، رابط نشط بخط ذهبي، زر ذهبي --- */
+.header{background:#0f2740f2;border-bottom:1px solid #1d3a5c}
+.nav{min-height:66px}
+.nav nav a{font-size:.95rem;padding:6px 2px}
+.nav nav a[aria-current],.nav nav a:hover{color:var(--gold-soft);text-decoration:none;box-shadow:inset 0 -3px 0 var(--gold)}
+footer{background:#0f2740;border-top:1px solid #1d3a5c}
+.footer-links{border-top-color:#1d3a5c}
+
+/* --- البطاقات والأزرار والعناوين: زوايا أكبر وظل دافئ --- */
+.card,.form-card,.detail-block{border-color:var(--line);border-radius:18px;box-shadow:var(--eb-shadow)}
+.button{border-radius:12px}
+.section-title h2{color:var(--heading)}
+.page-hero{border-radius:22px;box-shadow:var(--eb-shadow-lg)}
+.page-hero--compact{border-radius:20px}
+
+/* --- شريط الإعلان الذهبي (الرئيسية فقط، بعرض الصفحة كاملًا) --- */
+.eb-announce{width:100vw;margin-inline:calc(50% - 50vw);background:linear-gradient(90deg,#eec95f,#d9ad2e);color:#10233a;padding:10px 0;font-weight:700}
+.eb-announce-in{width:min(1280px,calc(100% - 64px));margin-inline:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.eb-announce-label{display:inline-flex;align-items:center;gap:7px;background:var(--navy);color:var(--gold-soft);border-radius:999px;padding:5px 14px;font-size:.86rem;white-space:nowrap}
+.eb-announce a{color:#10233a;text-decoration:none}
+.eb-announce a:hover{text-decoration:underline}
+
+/* --- هيرو الرئيسية المنقسم: لوحة كحلية + صورة --- */
+.eb-hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);border-radius:24px;overflow:hidden;background:var(--navy);box-shadow:var(--eb-shadow-lg);min-height:430px}
+.eb-hero-panel{padding:clamp(28px,4vw,52px);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.eb-hero-panel h1{color:#fff;font-size:clamp(2.3rem,4.6vw,3.9rem);margin-bottom:6px;line-height:1.25}
+.eb-hero-panel h1 .gold-text{color:var(--gold-soft)}
+.eb-hero-panel p{color:#dbe4f0;max-width:520px;font-size:1.08rem}
+.eb-hero-search{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px 6px 6px 16px;max-width:520px;margin:14px 0 4px}
+.eb-hero-search input{flex:1;border:0;background:transparent;color:var(--ink);padding:6px 2px}
+.eb-hero-search input:focus-visible{outline:none}
+.eb-hero-search .button{border-radius:999px;padding:10px 26px}
+.eb-hero-photo{position:relative;background-size:cover;background-position:center;min-height:280px}
+.eb-hero-photo::after{content:"";position:absolute;inset-block:0;inset-inline-start:-3px;width:6px;background:var(--gold);transform:skewX(-9deg);transform-origin:top}
+/* ملاحظة: ترتيب DOM لوحة ثم صورة — في RTL اللوحة يمين والصورة يسار (مثل التصميم) */
+
+/* --- بطاقات الإحصائيات المتداخلة مع الهيرو --- */
+.eb-stats{width:min(920px,94%);margin:-38px auto 0;position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.eb-stat{display:flex;align-items:center;gap:14px;padding:16px 20px}
+.eb-stat-icon{flex:none;width:52px;height:52px;border-radius:50%;background:var(--mint);color:var(--teal);display:grid;place-items:center}
+.eb-stat-icon svg{width:26px;height:26px}
+.eb-stat b{display:block;font-size:1.45rem;color:var(--heading);line-height:1.2}
+.eb-stat span{color:var(--muted2);font-size:.92rem}
+
+/* --- عناوين الأقسام بنمط التصميم --- */
+.eb-sec-title{text-align:center;margin:46px 0 22px}
+.eb-sec-title h2{display:flex;align-items:center;justify-content:center;gap:18px;margin:0}
+.eb-sec-title h2::before,.eb-sec-title h2::after{content:"";height:2px;width:74px;background:var(--gold);border-radius:2px}
+.eb-sec-side{text-align:start;margin:40px 0 18px}
+.eb-sec-side h2{margin:0}
+.eb-sec-side h2::before{content:"";display:block;width:52px;height:4px;border-radius:4px;background:var(--gold);margin-bottom:10px}
+
+/* --- "اختار طريقك": 3 بطاقات --- */
+.eb-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.eb-path-card{padding:26px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.eb-path-icon{width:58px;height:58px;border-radius:50%;background:var(--mint);color:var(--teal);display:grid;place-items:center;margin-bottom:4px}
+.eb-path-icon svg{width:28px;height:28px}
+.eb-path-card h3{font-size:1.3rem;margin:0}
+.eb-path-card p{margin:0;color:var(--muted2);flex:1}
+.eb-path-go{align-self:flex-end;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center;text-decoration:none;transition:background .2s,color .2s}
+.eb-path-go:hover{background:var(--gold);color:var(--navy)}
+.eb-path-go svg{width:20px;height:20px}
+html[dir="rtl"] .eb-path-go svg{transform:scaleX(-1)}
+
+/* --- شريط "جامعات مميزة": بلاطات صور حقيقية --- */
+.eb-featured-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.eb-featured-tile{text-decoration:none;color:var(--text);display:block}
+.eb-featured-tile .uni-photo{border-radius:14px;aspect-ratio:16/10;box-shadow:var(--eb-shadow)}
+.eb-featured-tile h3{font-size:1rem;margin:10px 2px 0}
+.eb-featured-tile p{margin:0 2px;color:var(--muted2);font-size:.86rem}
+.eb-featured-tile:hover h3{color:var(--accent)}
+
+/* --- هيرو صفحات القوائم: كريمي + صورة باهتة (صفحة الجامعات) --- */
+.eb-list-hero{position:relative;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(30px,4vw,50px) clamp(20px,4vw,44px);margin-bottom:26px;text-align:center;box-shadow:var(--eb-shadow)}
+.eb-list-hero::before{content:"";position:absolute;inset:0;background:url('/assets/campus.jpg') center 32%/cover;opacity:.10}
+.eb-list-hero>*{position:relative;z-index:1}
+.eb-list-hero h1{color:var(--heading);font-size:clamp(2rem,4.4vw,3.3rem);margin-bottom:8px}
+.eb-list-hero h1::after{content:"";display:block;width:92px;height:5px;background:var(--gold);border-radius:5px;margin:12px auto 0;transform:rotate(-1deg)}
+.eb-list-hero p{color:var(--muted2);max-width:660px;margin:0 auto;font-size:1.06rem}
+
+/* --- فلاتر الجامعات: بطاقة واحدة، بحث + قوائم منسدلة --- */
+.eb-filters{padding:20px 22px;margin-bottom:20px}
+.eb-filters-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:12px}
+.eb-filters-grid .field{font-size:.9rem}
+.eb-filters-grid input,.eb-filters-grid select{border-radius:10px}
+.eb-filters-more{margin-top:14px;border-top:1px dashed var(--border);padding-top:14px}
+.eb-filters-more .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eb-filters-more .check-filters{margin-top:12px}
+
+/* --- شرائح أبرز الوجهات + عدّاد الجامعات --- */
+.eb-dest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 20px}
+.eb-dest-label{font-weight:800;color:var(--heading)}
+.eb-dest-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:var(--mint);color:#21564f;border-radius:999px;padding:7px 15px;font-weight:700;font-size:.9rem;cursor:pointer}
+.eb-dest-chip svg{width:14px;height:14px}
+.eb-dest-chip.active{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.eb-count{font-size:1.05rem;color:var(--heading);font-weight:700}
+.eb-count b{color:var(--gold);font-size:1.7rem;margin-inline-end:4px}
+
+/* --- بطاقة جامعة بنمط التصميم: صورة + صفوف معلومات + زر ذهبي --- */
+.eb-uni-card .copy{padding:16px 18px 18px}
+.eb-uni-card h3{font-size:1.14rem;margin-bottom:4px}
+.eb-uni-meta{font-size:.88rem;color:var(--muted2);margin-bottom:6px}
+.eb-uni-rows{display:grid;gap:0;margin:8px 0 14px}
+.eb-uni-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px dashed var(--border);padding-block:6px;font-size:.9rem}
+.eb-uni-row:last-child{border-bottom:0}
+.eb-uni-row .k{color:var(--muted2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.eb-uni-row .k svg{width:15px;height:15px;color:var(--gold)}
+.eb-uni-row .v{font-weight:700;text-align:end}
+.eb-uni-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eb-uni-actions .button{flex:1}
+.eb-uni-details{font-weight:800;color:var(--accent);text-decoration:none;white-space:nowrap}
+.eb-uni-details:hover{text-decoration:underline}
+
+/* --- شريط مقارنة الجامعات --- */
+.eb-compare-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;margin:18px 0}
+.eb-compare-bar strong{font-size:1.05rem}
+
+/* --- هيرو صفحات التفاصيل: محتوى + صورة --- */
+.eb-detail-hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:28px;align-items:start;margin-bottom:22px}
+.eb-detail-photo{border-radius:18px;overflow:hidden;box-shadow:var(--eb-shadow-lg);aspect-ratio:1.5;background:var(--photo-bg)}
+.eb-detail-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.eb-detail-hero h1{font-size:clamp(1.7rem,3.4vw,2.5rem);margin:10px 0 8px}
+.eb-detail-sub{color:var(--muted2);font-size:1.05rem}
+.eb-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.eb-chip{background:var(--mint);color:#21564f;padding:5px 13px;border-radius:999px;font-weight:700;font-size:.86rem;display:inline-flex;align-items:center;gap:6px}
+.eb-chip svg{width:13px;height:13px}
+.eb-mini-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0;padding:14px 0;border-block:1px solid var(--border)}
+.eb-mini-info .k{font-size:.84rem;color:var(--muted2);font-weight:700;display:flex;align-items:center;gap:6px}
+.eb-mini-info .k svg{width:15px;height:15px;color:var(--gold)}
+.eb-mini-info .v{font-weight:700;margin-top:2px}
+
+/* --- بطاقات المعلومات الأربع --- */
+.eb-info-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:8px}
+.eb-info-card{padding:16px 18px}
+.eb-info-card .k{font-size:.86rem;color:var(--muted2);font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.eb-info-card .k svg{width:16px;height:16px;color:var(--gold)}
+.eb-info-card .v{font-weight:700;font-size:.96rem;line-height:1.55}
+
+/* --- تبويبات التفاصيل: زر نشط تركوازي --- */
+.eb-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--border);margin:26px 0 20px;padding-bottom:10px}
+.eb-tab{background:transparent;border:0;padding:10px 20px;font-weight:800;font-size:.98rem;color:var(--muted2);border-radius:999px;cursor:pointer;white-space:nowrap}
+.eb-tab:hover{color:var(--heading)}
+.eb-tab.active{background:var(--teal);color:#fff}
+.eb-tab-panel[hidden]{display:none}
+
+/* --- الشريط الجانبي التركوازي (تفاصيل المنحة) --- */
+.eb-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.eb-side{background:linear-gradient(160deg,var(--eb-teal-dark),var(--eb-teal-deep));color:#fff;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:var(--eb-shadow-lg)}
+.eb-side-avatar{width:76px;height:76px;margin:0 auto 12px;border:3px solid #ffffff55;border-radius:50%;background:url('/assets/avatar.jpg') 0 0/200% 200%}
+.eb-side h3{color:#fff;font-size:1.3rem;margin-bottom:6px}
+.eb-side p{color:#cfe8e2;margin-bottom:16px}
+.eb-side .button{width:100%}
+
+/* --- الشريط السفلي: زر رسمي + تنبيه ذهبي --- */
+.eb-bottom-bar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fdf6d8;border:1px solid #e3c96a;border-radius:14px;padding:14px 18px;margin-top:28px}
+.eb-bottom-note{display:flex;align-items:center;gap:9px;color:#6d5610;font-weight:700;font-size:.94rem}
+.eb-bottom-note .info-dot{flex:none;width:22px;height:22px;border-radius:50%;background:#c9a227;color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem}
+
+/* --- تجاوزات الوضع الداكن للطبقة الجديدة --- */
+html[data-theme="dark"] .eb-list-hero{background:var(--surface)}
+html[data-theme="dark"] .eb-list-hero::before{opacity:.06}
+html[data-theme="dark"] .eb-dest-chip{background:#1a2c47;color:#a9b8cf}
+html[data-theme="dark"] .eb-dest-chip.active{background:var(--gold);color:var(--navy)}
+html[data-theme="dark"] .eb-bottom-bar{background:#3a2f10;border-color:#8a6d1f}
+html[data-theme="dark"] .eb-bottom-note{color:#f4e8bd}
+html[data-theme="dark"] .eb-announce{color:#10233a}
+html[data-theme="dark"] .eb-stat-icon,html[data-theme="dark"] .eb-path-icon{background:#1a2c47}
+
+/* --- استجابة الشاشات الصغيرة --- */
+@media(max-width:900px){
+  .eb-hero{grid-template-columns:1fr;min-height:0}
+  .eb-hero-photo{order:-1;min-height:240px}
+  .eb-stats{grid-template-columns:1fr;margin-top:-20px}
+  .eb-path{grid-template-columns:1fr}
+  .eb-featured-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eb-filters-grid{grid-template-columns:1fr}
+  .eb-filters-more .form-grid{grid-template-columns:1fr}
+  .eb-detail-hero{grid-template-columns:1fr}
+  .eb-detail-photo{order:-1}
+  .eb-info-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eb-detail-grid{grid-template-columns:1fr}
+  .eb-mini-info{grid-template-columns:1fr;gap:8px}
+  .eb-sec-title h2::before,.eb-sec-title h2::after{width:34px}
+}
+@media(max-width:570px){
+  .eb-info-cards{grid-template-columns:1fr}
+  .eb-featured-strip{grid-template-columns:1fr 1fr}
+  .eb-announce-in{width:calc(100% - 25px)}
+}
