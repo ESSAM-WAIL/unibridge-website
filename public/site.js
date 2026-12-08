@@ -190,6 +190,9 @@ ar: {
 'home.schTitle': 'المنح الدراسية', 'home.schSub': 'منح حكومية بتمويل كامل — مواعيدها من مصادر رسمية.', 'home.allSch': 'كل المنح والبحث المتقدم',
 'home.offersTitle': 'عروض يوني بريدج', 'home.offersSub': 'عروض لفترة محدودة — لحقها قبل ما تخلص.',
 'home.offerContestBadge': 'مسابقة · الفائز 23 ديسمبر', 'home.offerContestTitle': 'مراجعة ملف تقديمك كاملة مجانًا', 'home.offerContestBody': 'تابع الصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها.', 'home.offerContestCta': 'شارك في المسابقة',
+'contest.title': 'مسابقة يوني بريدج', 'contest.sub': 'مراجعة كاملة مجانية لملف التقديم — الفائز يُعلن يوم 23 ديسمبر 2026.', 'contest.prizeTitle': 'الجائزة', 'contest.prizeBody': 'مراجعة كاملة مجانية لملف التقديم الخاص بك، من فريق يوني بريدج.', 'contest.stepsTitle': 'خطوات الاشتراك', 'contest.step1': 'املأ بياناتك', 'contest.step1B': 'الاسم ورقم الواتساب والدولة اللي نفسك تدرس فيها.', 'contest.step2': 'تابع صفحاتنا', 'contest.step2B': 'اعمل متابعة لصفحات يوني بريدج على فيسبوك وإنستجرام وتيك توك ويوتيوب.', 'contest.step3': 'اكتب الدولة ومنشن صحابك', 'contest.step3B': 'اكتب اسم الدولة في تعليق على منشور المسابقة على فيسبوك، ومنشن 3 من صحابك في نفس التعليق.', 'contest.fbPost': 'منشور المسابقة على فيسبوك',
+'contest.f.name': 'الاسم الكامل', 'contest.f.phone': 'رقم الواتساب / الهاتف', 'contest.f.country': 'الدولة اللي نفسك تدرس فيها (التعليق)', 'contest.f.countryPh': 'مثال: إيطاليا', 'contest.f.friends': 'أسماء الـ 3 أصدقاء اللي منشنتهم (اختياري)', 'contest.f.friendsPh': 'مثال: أحمد، سارة، محمد', 'contest.submit': 'اشترك في المسابقة', 'contest.sending': 'جارٍ إرسال مشاركتك…', 'contest.successTitle': 'تم اشتراكك في المسابقة!', 'contest.successNote': 'مشاركتك اتسجلت. احتفظ بكود المشاركة، وخلّيك متابع صفحاتنا، واستنّى إعلان الفائز يوم 23 ديسمبر 2026.', 'contest.code': 'كود المشاركة', 'contest.wa': 'تواصل معنا واتساب', 'contest.waText': 'أهلًا، أنا {name} واشتركت في مسابقة يوني بريدج. كود المشاركة: {code}. الدولة: {country}.',
+'adm.contest': 'مشاركات المسابقة', 'adm.noContest': 'لسه مفيش مشاركات في المسابقة.',
 'home.offerConsultBadge': 'استشارة · 50 جنيه بس', 'home.offerConsultTitle': 'استشارة دراسة بالخارج', 'home.offerConsultBody': 'اسأل عن أي دولة أو جامعة، واعرف شروطها وتكاليفها ومواعيدها.', 'home.offerConsultCta': 'احجز استشارتك',
 'home.svcTitle': 'خدماتنا وأسعارنا', 'home.svcSub': 'أسعار واضحة من أول يوم — بدون مفاجآت.', 'home.allSvc': 'كل الخدمات والأسعار', 'home.askFree': 'اسأل المساعد مجانًا',
 'home.urgencyToday': 'آخر يوم النهاردة', 'home.urgencyDays': 'باقي {n} يوم', 'home.allDeadlines': 'شوف كل المواعيد القريبة',
@@ -325,6 +328,9 @@ en: {
 'home.schTitle': 'Scholarships', 'home.schSub': 'Government scholarships with full funding — dates from official sources.', 'home.allSch': 'All scholarships & advanced search',
 'home.offersTitle': 'UniBridge offers', 'home.offersSub': 'Limited-time offers — catch them before they end.',
 'home.offerContestBadge': 'Contest · Winner 23 December', 'home.offerContestTitle': 'A full review of your application file — free', 'home.offerContestBody': 'Follow the page, mention 3 friends, and write the country you want to study in.', 'home.offerContestCta': 'Join the contest',
+'contest.title': 'UniBridge Contest', 'contest.sub': 'A full review of your application file — free. The winner will be announced on 23 December 2026.', 'contest.prizeTitle': 'The prize', 'contest.prizeBody': 'A full review of your application file, completely free, from the UniBridge team.', 'contest.stepsTitle': 'How to join', 'contest.step1': 'Fill in your details', 'contest.step1B': 'Your name, WhatsApp number, and the country you dream of studying in.', 'contest.step2': 'Follow our pages', 'contest.step2B': 'Follow UniBridge on Facebook, Instagram, TikTok, and YouTube.', 'contest.step3': 'Write the country and mention your friends', 'contest.step3B': 'Write the country name in a comment on the contest post on Facebook, and mention 3 friends in the same comment.', 'contest.fbPost': 'Contest post on Facebook',
+'contest.f.name': 'Full name', 'contest.f.phone': 'WhatsApp / phone number', 'contest.f.country': 'The country you dream of studying in (your comment)', 'contest.f.countryPh': 'Example: Italy', 'contest.f.friends': 'Names of the 3 friends you mentioned (optional)', 'contest.f.friendsPh': 'Example: Ahmed, Sara, Mohamed', 'contest.submit': 'Join the contest', 'contest.sending': 'Sending your entry…', 'contest.successTitle': 'You are in the contest!', 'contest.successNote': 'Your entry is registered. Keep your entry code, stay following our pages, and wait for the winner announcement on 23 December 2026.', 'contest.code': 'Entry code', 'contest.wa': 'Chat with us on WhatsApp', 'contest.waText': 'Hello, I am {name} and I joined the UniBridge contest. Entry code: {code}. Country: {country}.',
+'adm.contest': 'Contest entries', 'adm.noContest': 'No contest entries yet.',
 'home.offerConsultBadge': 'Consultation · only 50 EGP', 'home.offerConsultTitle': 'Study-abroad consultation', 'home.offerConsultBody': 'Ask about any country or university — requirements, costs and deadlines.', 'home.offerConsultCta': 'Book your consultation',
 'home.svcTitle': 'Our services & prices', 'home.svcSub': 'Clear prices from day one — no surprises.', 'home.allSvc': 'All services & prices', 'home.askFree': 'Ask the assistant for free',
 'home.urgencyToday': 'Last day today', 'home.urgencyDays': '{n} days left', 'home.allDeadlines': 'See all upcoming deadlines',
@@ -667,7 +673,7 @@ function home(version) {
   <section class="home-section"><div class="section-title"><h2>${t('home.newsTitle')}</h2><p class="muted">${t('home.newsSub')}</p></div><div id="home-news-list"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/news">${t('home.allNews')}</a></div></section>
   <section class="home-section"><div class="section-title"><h2>${t('home.schTitle')}</h2><p class="muted">${t('home.schSub')}</p></div><div id="home-scholarships-list" class="grid three"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/scholarships">${t('home.allSch')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a> <a class="button ghost" href="/my-space">${t('nav.myspace')}</a></div></section>
   <section class="home-section"><div class="section-title"><h2>${t('home.offersTitle')}</h2><p class="muted">${t('home.offersSub')}</p></div><div class="grid two">
-  <article class="card offer-card offer-gold"><span class="badge gold-badge">${t('home.offerContestBadge')}</span><h3>${t('home.offerContestTitle')}</h3><p class="muted">${t('home.offerContestBody')}</p><a class="button gold" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">${t('home.offerContestCta')}</a></article>
+  <article class="card offer-card offer-gold"><span class="badge gold-badge">${t('home.offerContestBadge')}</span><h3>${t('home.offerContestTitle')}</h3><p class="muted">${t('home.offerContestBody')}</p><a class="button gold" href="/contest">${t('home.offerContestCta')}</a></article>
   <article class="card offer-card"><span class="badge">${t('home.offerConsultBadge')}</span><h3>${t('home.offerConsultTitle')}</h3><p class="muted">${t('home.offerConsultBody')}</p><a class="button" href="/request?service=consult">${t('home.offerConsultCta')}</a></article>
   </div></section>
   <section class="home-section"><div class="section-title"><h2>${t('home.svcTitle')}</h2><p class="muted">${t('home.svcSub')}</p></div><div id="home-services-list" class="service-rows"><p class="muted">${t('common.loading')}</p></div><div class="center"><a class="button gold" href="/services">${t('home.allSvc')}</a> <a class="button ghost" href="/assistant">${t('home.askFree')}</a></div></section>
@@ -1913,11 +1919,12 @@ function memberDetails(r) {
 }
 async function admin(version) {
   if (!token) return login();
-  let me, queue, svc, notif, catalogStatus;
+  let me, queue, svc, notif, catalogStatus, contestData;
   try {
-    [me, queue, svc, notif, catalogStatus] = await Promise.all([
+    [me, queue, svc, notif, catalogStatus, contestData] = await Promise.all([
       api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
-      loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true)
+      loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true),
+      api('/api/admin/contest', undefined, true)
     ]);
   } catch (error) {
     if (error.status !== 401) throw error;
@@ -1962,6 +1969,10 @@ async function admin(version) {
     <button class="button ghost danger delete-request" type="button" data-code="${esc(r.id)}">${t('adm.deleteReq')}</button></div><p class="notice" role="status"></p></form>
     ${(r.documents || []).map(f => `<button class="button ghost download" type="button" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join('')}
   </article>`).join('') || `<p class="muted">${t('adm.noRequests')}</p>`}</section>
+  <section class="card"><h2>${t('adm.contest')}</h2>
+  ${contestData.entries.map(e => `<article class="admin-item"><div class="row"><h3>${esc(e.name)}</h3><span class="small muted">${esc(e.created)}</span></div>
+  <p class="small"><bdi dir="ltr">${esc(e.phone)}</bdi> · ${esc(e.country)}${e.friends ? ' · ' + esc(e.friends) : ''}</p>
+  <p class="small muted">${t('contest.code')}: <bdi>${esc(e.id)}</bdi></p></article>`).join('') || `<p class="muted">${t('adm.noContest')}</p>`}</section>
   <div class="workspace-grid"><section class="card"><h2>${t('adm.svcTitle')}</h2>
   ${isAdmin ? `<form id="service-editor"><div class="form-grid">
     ${field('name', t('adm.ed.name'), 'required maxlength="90"')}
@@ -2171,9 +2182,72 @@ async function admin(version) {
 }
 
 
+/* ================= 11 — المسابقة ================= */
+/* ---------------- contest ---------------- */
+function contestPage(version) {
+  const follow = [
+    { href: 'https://www.facebook.com/unibridgee', img: '/assets/facebook.svg?v=3', label: t('footer.fb') },
+    { href: 'https://www.instagram.com/unibridgee/', img: '/assets/instagram.svg?v=3', label: t('footer.ig') },
+    { href: 'https://www.tiktok.com/@unibridgee', img: '/assets/tiktok.svg?v=3', label: t('footer.tiktok') },
+    { href: 'https://www.youtube.com/@unibridgee', img: '/assets/youtube.svg?v=3', label: t('footer.yt') }
+  ];
+  const steps = [
+    { n: 1, title: t('contest.step1'), body: t('contest.step1B') },
+    { n: 2, title: t('contest.step2'), body: t('contest.step2B') },
+    { n: 3, title: t('contest.step3'), body: t('contest.step3B') }
+  ];
+  main.innerHTML = `<section class="view">
+  ${pageHeader({ title: t('contest.title'), sub: t('contest.sub'), photo: '/assets/campus.jpg?v=2' })}
+  <div class="card offer-card offer-gold contest-prize"><span class="badge gold-badge">${t('home.offerContestBadge')}</span><h3>${t('contest.prizeTitle')}</h3><p>${t('contest.prizeBody')}</p></div>
+  <section class="home-section"><div class="section-title"><h2>${t('contest.stepsTitle')}</h2></div>
+  <div class="contest-steps">${steps.map(s => `<article class="card"><span class="contest-num">${s.n}</span><h3>${esc(s.title)}</h3><p class="muted">${esc(s.body)}</p></article>`).join('')}</div>
+  <div class="contest-follow">${follow.map(f => `<a class="button ghost" href="${f.href}" target="_blank" rel="noopener"><img src="${f.img}" alt="">${esc(f.label)}</a>`).join('')}</div>
+  <div class="center" style="margin-top:12px"><a class="button" href="https://www.facebook.com/unibridgee" target="_blank" rel="noopener">${t('contest.fbPost')}</a></div></section>
+  <section class="home-section"><div class="section-title"><h2>${t('contest.submit')}</h2></div>
+  <form id="contest-form" class="form-card"><div class="form-grid">
+    ${field('name', t('contest.f.name'), 'required maxlength="90" autocomplete="name"')}
+    ${field('phone', t('contest.f.phone'), 'type="tel" required maxlength="24" autocomplete="tel" dir="ltr"')}
+    ${field('country', t('contest.f.country'), 'required maxlength="80" placeholder="' + esc(t('contest.f.countryPh')) + '"')}
+    <label class="field full">${t('contest.f.friends')}<input name="friends" maxlength="300" placeholder="${esc(t('contest.f.friendsPh'))}"></label>
+  </div><p id="contest-status" class="notice" role="status"></p>
+  <div class="actions start"><button class="button gold">${t('contest.submit')}</button></div></form>
+  <div id="contest-success" hidden><span class="request-check" aria-hidden="true">✓</span><h2>${t('contest.successTitle')}</h2>
+  <p>${t('contest.successNote')}</p>
+  <p class="request-code"><span>${t('contest.code')}</span><bdi id="contest-code"></bdi></p>
+  <div class="actions start"><a id="contest-wa" class="button" target="_blank" rel="noopener">${t('contest.wa')}</a>
+  <a class="button ghost" href="/">${t('nav.home')}</a></div></div></section></section>`;
+  const form = document.querySelector('#contest-form');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    const status = document.querySelector('#contest-status');
+    message(status, t('contest.sending'));
+    const data = Object.fromEntries(new FormData(form));
+    const payload = {
+      name: String(data.name || '').trim(), phone: String(data.phone || '').trim(),
+      country: String(data.country || '').trim(), friends: String(data.friends || '').trim(),
+      submission_key: crypto.randomUUID?.()
+    };
+    try {
+      const result = await api('/api/contest', payload);
+      document.querySelector('#contest-code').textContent = result.code;
+      const text = t('contest.waText', { name: payload.name, code: result.code, country: payload.country });
+      document.querySelector('#contest-wa').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+      form.hidden = true;
+      document.querySelector('#contest-success').hidden = false;
+    } catch (error) {
+      button.disabled = false;
+      message(status, error.message, true);
+    }
+  });
+}
+
+
 /* ================= 12 — الموجّه ================= */
 /* ---------------- router ---------------- */
-const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage };
+const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage, '/contest': contestPage };
 async function render() {
   const version = ++routeVersion;
   if (window.__ubTimer) { clearInterval(window.__ubTimer); window.__ubTimer = null; }

@@ -488,3 +488,12 @@ html[data-theme="dark"] .boot-skeleton .boot-logo-dark{display:block}
 
 /* --- 5) الفلاتر الإضافية: 3 أعمدة على الشاشات الكبيرة --- */
 @media(min-width:901px){.eb-filters-more .form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* --- صفحة المسابقة --- */
+.contest-prize{margin-bottom:20px}
+.contest-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.contest-num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-weight:800;margin-bottom:8px}
+.contest-follow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.contest-follow a{display:flex;align-items:center;gap:8px}
+.contest-follow img{width:20px;height:20px;flex:none}
+@media(max-width:700px){.contest-steps{grid-template-columns:1fr}}

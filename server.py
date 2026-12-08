@@ -232,10 +232,15 @@ def init_db():
                 id TEXT PRIMARY KEY, item_type TEXT NOT NULL, item_id TEXT NOT NULL, item_label TEXT NOT NULL,
                 old_price INTEGER, new_price INTEGER, changed_by TEXT NOT NULL,
                 created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            """CREATE TABLE IF NOT EXISTS contest_entries (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL,
+                country TEXT NOT NULL, friends TEXT NOT NULL DEFAULT '',
+                submission_key TEXT, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
         ]
         for statement in statements:
             db.execute(statement)
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS requests_submission_key ON requests(submission_key)")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS contest_submission_key ON contest_entries(submission_key)")
         for table in ("services", "translation_prices"):
             if "sort" not in table_columns(db, table):
                 db.execute(f"ALTER TABLE {table} ADD COLUMN sort INTEGER NOT NULL DEFAULT 999")
@@ -748,7 +753,7 @@ class Handler(BaseHTTPRequestHandler):
             # Tools: /assistant, /request, /track
             # Team: /admin
             SPA_ROUTES = ("/", "/universities", "/scholarships", "/closing-soon",
-                          "/my-space", "/news", "/services",
+                          "/my-space", "/news", "/services", "/contest",
                           "/assistant", "/request", "/track", "/admin")
             if path in SPA_ROUTES:
                 filename = PUBLIC / "index.html"
@@ -818,6 +823,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(assistant(question, history, lang))
         if path == "/api/requests" and method == "POST":
             return self.create_request()
+        if path == "/api/contest" and method == "POST":
+            return self.create_contest_entry()
         tracking = re.fullmatch(r"/api/track/([\w-]{24})(/documents)?", path, re.ASCII)
         if tracking:
             return self.track(tracking)
@@ -884,6 +891,30 @@ class Handler(BaseHTTPRequestHandler):
                "حجز موعد استشارة جديد" if is_consult else "طلب جديد",
                f"{field(body, 'name', 90)} — {names}", code)
         return self.json({"code": code, "total": total, "hasQuote": has_quote}, 201)
+
+    def create_contest_entry(self):
+        body = self.body()
+        submission_key = field(body, "submission_key", 40, False)
+        if submission_key and not re.fullmatch(r"[a-f0-9-]{36}", submission_key):
+            raise Invalid("تعذر تأكيد المشاركة. ارجع وحاول مرة تانية.")
+        if submission_key:
+            existing = db_one("SELECT id FROM contest_entries WHERE submission_key=?", (submission_key,))
+            if existing:
+                return self.json({"code": existing["id"]})
+        name = field(body, "name", 90)
+        phone = field(body, "phone", 24)
+        if not re.fullmatch(r"[+0-9٠-٩ ()-]{7,24}", phone) or sum(c.isdecimal() for c in phone) < 7:
+            raise Invalid("اكتب رقم هاتف صحيح.")
+        country = field(body, "country", 80)
+        friends = field(body, "friends", 300, False)
+        code = secrets.token_urlsafe(18)
+        with closing(connect()) as db:
+            db.execute("""INSERT INTO contest_entries (id, name, phone, country, friends, submission_key)
+                         VALUES (?, ?, ?, ?, ?, ?)""",
+                       (code, name, phone, country, friends, submission_key or None))
+            db.commit()
+        notify("contest", "مشاركة جديدة في المسابقة", f"{name} — {country}", code)
+        return self.json({"code": code}, 201)
 
     def track(self, tracking):
         code, upload = tracking.groups()
@@ -961,6 +992,11 @@ class Handler(BaseHTTPRequestHandler):
                 row["items"] = json.loads(row["items"])
                 row["documents"] = db_all("SELECT id, name FROM documents WHERE request_id=?", (row["id"],))
             return self.json({"requests": requests, "statuses": STATUSES})
+        if path == "/api/admin/contest" and method == "GET":
+            entries = db_all("SELECT * FROM contest_entries ORDER BY created DESC, id DESC")
+            for row in entries:
+                row.pop("submission_key", None)
+            return self.json({"entries": entries})
         document = re.fullmatch(r"/api/admin/documents/([\w-]{24})", path, re.ASCII)
         if document and method == "GET":
             file = db_one("SELECT mime, data FROM documents WHERE id=?", (document[1],))

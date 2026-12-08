@@ -4,8 +4,8 @@
       "country": "unibridge",
       "date": "2026-12-07",
       "id": "contest-dec23",
-      "link": "/request",
-      "linkLabel": "قدّم طلبك",
+      "link": "/contest",
+      "linkLabel": "شارك في المسابقة",
       "photo": null,
       "summary": "اعمل متابعة للصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها — والفائز هياخد مراجعة كاملة لملف التقديم بتاعه مجانًا. الإعلان عن الفائز يوم 23 ديسمبر.",
       "tag": "يوني بريدج",
@@ -13,7 +13,7 @@
       "titleEn": "UniBridge Contest: A Full Review of Your Application File — Free",
       "summaryEn": "Follow the page, mention 3 friends, and write the name of the country you dream of studying in — the winner gets a full review of their application file for free. The winner will be announced on 23 December.",
       "tagEn": "UniBridge",
-      "linkLabelEn": "Submit your request"
+      "linkLabelEn": "Join the contest"
     },
     {
       "country": "italy",
