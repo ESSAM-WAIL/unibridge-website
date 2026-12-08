@@ -210,6 +210,11 @@ ar: {
 'uni.topDest': 'أبرز الوجهات:', 'uni.countBig': 'جامعة', 'uni.filtersMore': 'فلاتر إضافية',
 'uni.compareAdd': 'أضف للمقارنة', 'uni.compareRemove': 'أزيل من المقارنة', 'uni.compareTitle': 'قارن بين الجامعتين', 'uni.compareGo': 'قارن الجامعتين', 'uni.compareClear': 'مسح الاختيار', 'uni.comparePickOne': 'اختار جامعة كمان للمقارنة', 'uni.compareReady': 'جامعتين جاهزين للمقارنة', 'uni.compareOnly2': 'اختار جامعتين بس للمقارنة.',
 'uni.compareCols.country': 'الدولة', 'uni.compareCols.city': 'المدينة', 'uni.compareCols.kind': 'النوع', 'uni.compareCols.lang': 'لغة الدراسة', 'uni.compareCols.tuition': 'الرسوم الدراسية', 'uni.compareCols.levels': 'المستويات', 'uni.compareCols.appFee': 'رسوم التقديم',
+'cmp.title': 'المقارنة', 'cmp.close': 'إغلاق', 'cmp.remove': 'إزالة', 'cmp.unis': 'الجامعات', 'cmp.schs': 'المنح الدراسية', 'cmp.countries': 'الدول',
+'cmp.countriesTitle': 'قارن بين دولتين', 'cmp.countriesSub': 'اختار دولتين من دول الكتالوج وقارن بينهما في اللغة والرسوم وفترات التقديم.', 'cmp.countryA': 'الدولة الأولى', 'cmp.countryB': 'الدولة الثانية', 'cmp.pickCountry': 'اختار دولة', 'cmp.compareCountries': 'قارن الدولتين', 'cmp.pickBoth': 'اختار الدولتين الأول.', 'cmp.sameCountry': 'اختار دولتين مختلفتين.',
+'cmp.countriesPickOne': 'اختار دولة كمان للمقارنة', 'cmp.countriesReady': 'دولتين جاهزين للمقارنة', 'cmp.countriesOnly2': 'اختار دولتين بس للمقارنة.', 'cmp.countriesHint': 'أضفها للمقارنة وقارنها بدولة تانية من شريط المقارنة.',
+'cmp.cols.langRule': 'قاعدة اللغة', 'cmp.cols.noLang': 'القبول بدون شهادة لغة', 'cmp.cols.prep': 'السنة التحضيرية', 'cmp.cols.periods': 'فترات التقديم', 'cmp.cols.unis': 'عدد الجامعات', 'cmp.cols.tuition': 'نطاق الرسوم الدراسية (سنويًا، تقريبية)', 'cmp.cols.levels': 'المستويات المتاحة', 'cmp.cols.langs': 'لغات الدراسة',
+'cmp.noLangYes': 'يقبل بدون شهادة لغة رسمية', 'cmp.noLangMoi': 'يقبل بإفادة MOI', 'cmp.noLangNo': 'شهادة لغة رسمية مطلوبة', 'cmp.noPrep': 'لا توجد سنة تحضيرية',
 'uni.f.q': 'بحث بالاسم أو المدينة', 'uni.f.qPh': 'مثال: سابينزا، ميلانو…', 'uni.f.country': 'الدولة', 'uni.f.allCountries': 'كل الدول', 'uni.f.major': 'التخصص', 'uni.f.allMajors': 'كل التخصصات', 'uni.f.scope': 'نوع الوجهة', 'uni.f.allScopes': 'الكل', 'uni.f.local': 'محلية', 'uni.f.intl': 'دولية', 'uni.f.lang': 'لغة الدراسة', 'uni.f.allLang': 'الكل', 'uni.f.kind': 'نوع الجامعة', 'uni.f.public': 'حكومية', 'uni.f.private': 'خاصة', 'uni.f.stage': 'المرحلة', 'uni.f.allStages': 'الكل', 'uni.f.nolang': 'قبول من غير شهادة لغة / بـ MOI', 'uni.f.prep': 'فيها سنة تحضيرية', 'uni.f.fee': 'الرسوم الدراسية (سنويًا، تقريبية)', 'uni.f.allFees': 'كل النطاقات', 'uni.f.feeFree': 'بدون رسوم / رمزية', 'uni.f.feeLow': 'حتى 3,000', 'uni.f.feeMid': '3,000 – 10,000', 'uni.f.feeHigh': 'أكثر من 10,000',
 'uni.count': 'ظهر {n} جامعة من أصل {t}.', 'uni.more': 'عرض المزيد', 'uni.noResults': 'لا توجد نتائج مطابقة — جرّب تخفيف الفلاتر أو اسأل المساعد عن الدولة أو التخصص.',
 'uni.worldTitle': 'دول العالم خارج الكتالوج', 'uni.worldSub': 'المساعد عنده معلومات موثقة عن الدراسة والتوثيقات والمعادلات والترجمة المعتمدة لدول تانية كتير — اسأله عن أي دولة.',
@@ -348,6 +353,11 @@ en: {
 'uni.topDest': 'Top destinations:', 'uni.countBig': 'universities', 'uni.filtersMore': 'More filters',
 'uni.compareAdd': 'Add to compare', 'uni.compareRemove': 'Remove from compare', 'uni.compareTitle': 'Compare the two universities', 'uni.compareGo': 'Compare the two', 'uni.compareClear': 'Clear selection', 'uni.comparePickOne': 'Pick one more university to compare', 'uni.compareReady': 'Two universities ready to compare', 'uni.compareOnly2': 'Choose only two universities to compare.',
 'uni.compareCols.country': 'Country', 'uni.compareCols.city': 'City', 'uni.compareCols.kind': 'Type', 'uni.compareCols.lang': 'Study language', 'uni.compareCols.tuition': 'Tuition fees', 'uni.compareCols.levels': 'Degree levels', 'uni.compareCols.appFee': 'Application fee',
+'cmp.title': 'Compare', 'cmp.close': 'Close', 'cmp.remove': 'Remove', 'cmp.unis': 'Universities', 'cmp.schs': 'Scholarships', 'cmp.countries': 'Countries',
+'cmp.countriesTitle': 'Compare two countries', 'cmp.countriesSub': 'Pick two catalog countries and compare them on language, tuition and application periods.', 'cmp.countryA': 'First country', 'cmp.countryB': 'Second country', 'cmp.pickCountry': 'Choose a country', 'cmp.compareCountries': 'Compare the two countries', 'cmp.pickBoth': 'Choose both countries first.', 'cmp.sameCountry': 'Choose two different countries.',
+'cmp.countriesPickOne': 'Pick one more country to compare', 'cmp.countriesReady': 'Two countries ready to compare', 'cmp.countriesOnly2': 'Choose only two countries to compare.', 'cmp.countriesHint': 'Add it to compare and compare it with another country from the compare bar.',
+'cmp.cols.langRule': 'Language rule', 'cmp.cols.noLang': 'Admission without a language certificate', 'cmp.cols.prep': 'Preparatory year', 'cmp.cols.periods': 'Application periods', 'cmp.cols.unis': 'Number of universities', 'cmp.cols.tuition': 'Tuition range (per year, approximate)', 'cmp.cols.levels': 'Available levels', 'cmp.cols.langs': 'Study languages',
+'cmp.noLangYes': 'Accepted without an official language certificate', 'cmp.noLangMoi': 'Accepted with an MOI letter', 'cmp.noLangNo': 'An official language certificate is required', 'cmp.noPrep': 'No preparatory year',
 'uni.f.q': 'Search by name or city', 'uni.f.qPh': 'e.g. Sapienza, Milan…', 'uni.f.country': 'Country', 'uni.f.allCountries': 'All countries', 'uni.f.major': 'Major', 'uni.f.allMajors': 'All majors', 'uni.f.scope': 'Destination type', 'uni.f.allScopes': 'All', 'uni.f.local': 'Local', 'uni.f.intl': 'International', 'uni.f.lang': 'Study language', 'uni.f.allLang': 'All', 'uni.f.kind': 'University type', 'uni.f.public': 'Public', 'uni.f.private': 'Private', 'uni.f.stage': 'Degree level', 'uni.f.allStages': 'All', 'uni.f.nolang': 'Admission without a language certificate / with MOI', 'uni.f.prep': 'Has a preparatory year', 'uni.f.fee': 'Tuition fees (per year, approximate)', 'uni.f.allFees': 'All ranges', 'uni.f.feeFree': 'No tuition / nominal', 'uni.f.feeLow': 'Up to 3,000', 'uni.f.feeMid': '3,000 – 10,000', 'uni.f.feeHigh': 'More than 10,000',
 'uni.count': 'Showing {n} of {t} universities.', 'uni.more': 'Show more', 'uni.noResults': 'No matching results — try loosening the filters or ask the assistant about the country or major.',
 'uni.worldTitle': 'World countries outside the catalog', 'uni.worldSub': 'The assistant has verified information about study, authentication, equivalency and certified translation for many other countries — ask it about any country.',
@@ -702,7 +712,7 @@ function home(version) {
       const tiles = [];
       countries.forEach(c => (c.universities || []).forEach(u => { if (picks.includes(u.photo)) tiles.push({ country: c, uni: u }); }));
       tiles.sort((a, b) => picks.indexOf(a.uni.photo) - picks.indexOf(b.uni.photo));
-      featured.innerHTML = tiles.map(({ country: c, uni: u }) => `<a class="eb-featured-tile" href="/universities?country=${encodeURIComponent(c.id)}&university=${encodeURIComponent(uniName(u))}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniThumb(u)}" alt="" decoding="async" data-fb="/assets/campus.jpg?v=2"></div><h3>${esc(uniName(u))}</h3><p>${esc(countryName(c))} · ${esc(uniCity(u))}</p></a>`).join('');
+      featured.innerHTML = tiles.map(({ country: c, uni: u }) => { const key = uniKey(c, u); return `<article class="eb-featured-tile"><a href="/universities?country=${encodeURIComponent(c.id)}&university=${encodeURIComponent(uniName(u))}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniThumb(u)}" alt="" decoding="async" data-fb="/assets/campus.jpg?v=2"></div><h3>${esc(uniName(u))}</h3><p>${esc(countryName(c))} · ${esc(uniCity(u))}</p></a><button class="button ghost cmp-tile-btn" type="button" data-uni-compare="${esc(key)}" data-cmp-name="${esc(uniName(u))}">${uniCompareSet.has(key) ? t('uni.compareRemove') : t('uni.compareAdd')}</button></article>`; }).join('');
       watchImgs(main);
     }
   }).catch(() => {});
@@ -776,26 +786,161 @@ function uniCard(country, uni) {
     <div class="eb-uni-row"><span class="k">${svgCoins}${t('uni.tuition')}</span><span class="v">${esc(uniTuition(uni))}</span></div>
     <div class="eb-uni-row"><span class="k">${svgBars}${t('ud.stages')}</span><span class="v">${esc(joinList((uni.stages || []).map(levelName)))}</span></div>
   </div>
-  <div class="eb-uni-actions"><button class="button gold" type="button" data-uni-compare="${esc(uniKey(country, uni))}">${compared ? t('uni.compareRemove') : t('uni.compareAdd')}</button>
+  <div class="eb-uni-actions"><button class="button gold" type="button" data-uni-compare="${esc(uniKey(country, uni))}" data-cmp-name="${esc(uniName(uni))}">${compared ? t('uni.compareRemove') : t('uni.compareAdd')}</button>
   <a class="eb-uni-details" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uniName(uni))}">${t('common.details')} ←</a></div>`
   });
 }
 /* مقارنة الجامعات (حد أقصى جامعتين — نفس نمط مقارنة المنح) */
-const uniCompareSet = new Set();
+/* اختيارات المقارنة محفوظة في localStorage فتبقى بعد إعادة التحميل والتنقل */
+const UB_CMP_UNIS = 'ub-compare-unis-v1';
+const UB_CMP_SCH = 'ub-compare-sch-v1';
+const UB_CMP_COUNTRIES = 'ub-compare-countries-v1';
+const UB_CMP_NAMES = 'ub-compare-names-v1';
+function loadCmpSet(key) { try { const v = JSON.parse(localStorage.getItem(key)); return new Set(Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 2) : []); } catch { return new Set(); } }
+function saveCmpSet(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* storage unavailable */ } }
+function cmpNames() { try { return JSON.parse(localStorage.getItem(UB_CMP_NAMES)) || {}; } catch { return {}; } }
+function cmpSetName(key, name) { if (!name) return; try { const m = cmpNames(); m[key] = name; localStorage.setItem(UB_CMP_NAMES, JSON.stringify(m)); } catch { /* storage unavailable */ } }
+const uniCompareSet = loadCmpSet(UB_CMP_UNIS);
+const countryCompareSet = loadCmpSet(UB_CMP_COUNTRIES);
 function uniKey(country, uni) { return country.id + '::' + (uni.name || ''); }
 function uniCompareItems(all) { return [...uniCompareSet].map(key => all.find(({ country: c, uni: u }) => uniKey(c, u) === key)).filter(Boolean); }
-function renderUniCompareBar() {
-  const bar = document.querySelector('#uni-compare-bar');
-  if (!bar) return;
-  const n = uniCompareSet.size;
-  bar.hidden = n === 0;
-  const count = bar.querySelector('#uni-compare-count');
-  if (count) count.textContent = n === 1 ? t('uni.comparePickOne') : t('uni.compareReady');
-  const go = bar.querySelector('#uni-compare-go');
-  if (go) go.disabled = n !== 2;
-  const table = document.querySelector('#uni-compare-table');
-  if (table && n !== 2) table.innerHTML = '';
+/* ---------- نظام المقارنة الموحّد: شريط عائم + نافذة نتيجة ---------- */
+function cmpUniName(key) {
+  if (catalogData) {
+    const [cid, uname] = key.split('::');
+    const c = (catalogData.countries || []).find(x => x.id === cid);
+    const u = c && (c.universities || []).find(x => x.name === uname);
+    if (u) return uniName(u);
+  }
+  return cmpNames()[key] || key.split('::')[1] || key;
 }
+function cmpSchName(id) {
+  if (scholarshipsData) { const it = (scholarshipsData.items || []).find(x => x.id === id); if (it) return schTitle(it); }
+  return cmpNames()[id] || id;
+}
+function renderCompareFloat() {
+  const total = uniCompareSet.size + compareSet.size + countryCompareSet.size;
+  let el = document.querySelector('#compare-float');
+  if (!total) { if (el) el.remove(); document.body.classList.remove('has-cmp-float'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'compare-float'; document.body.appendChild(el); }
+  document.body.classList.add('has-cmp-float');
+  const group = (kind, title, entries, pickOne, ready, goLabel) => {
+    const chips = entries.map(([key, name]) => `<span class="cmp-chip"><span>${esc(name)}</span><button type="button" data-cmp-remove="${kind}:${esc(key)}" aria-label="${esc(t('cmp.remove'))}">✕</button></span>`).join('');
+    return `<div class="cmp-group"><strong>${esc(title)}</strong><span class="cmp-chips">${chips}</span><span class="small muted">${entries.length === 1 ? esc(pickOne) : esc(ready)}</span><button class="button gold cmp-go" type="button" data-cmp-go="${kind}" ${entries.length !== 2 ? 'disabled' : ''}>${esc(goLabel)}</button><button class="button ghost" type="button" data-cmp-clear="${kind}">${esc(t('uni.compareClear'))}</button></div>`;
+  };
+  el.innerHTML = `<div class="cmp-float card">${[
+    uniCompareSet.size ? group('uni', t('cmp.unis'), [...uniCompareSet].map(k => [k, cmpUniName(k)]), t('uni.comparePickOne'), t('uni.compareReady'), t('uni.compareGo')) : '',
+    compareSet.size ? group('sch', t('cmp.schs'), [...compareSet].map(k => [k, cmpSchName(k)]), t('sch.comparePickOne'), t('sch.compareReady'), t('sch.compareGo')) : '',
+    countryCompareSet.size ? group('country', t('cmp.countries'), [...countryCompareSet].map(k => [k, countryName(k)]), t('cmp.countriesPickOne'), t('cmp.countriesReady'), t('cmp.compareCountries')) : ''
+  ].join('')}</div>`;
+}
+function syncCompareControls() {
+  document.querySelectorAll('[data-uni-compare]').forEach(btn => { btn.textContent = uniCompareSet.has(btn.dataset.uniCompare) ? t('uni.compareRemove') : t('uni.compareAdd'); });
+  document.querySelectorAll('[data-compare]').forEach(box => { box.checked = compareSet.has(box.dataset.compare); });
+  document.querySelectorAll('[data-country-compare]').forEach(btn => { btn.textContent = countryCompareSet.has(btn.dataset.countryCompare) ? t('uni.compareRemove') : t('uni.compareAdd'); });
+  renderCompareFloat();
+}
+function openCompareModal(title, tableHtml) {
+  closeCompareModal();
+  const overlay = document.createElement('div');
+  overlay.id = 'compare-modal';
+  overlay.className = 'cmp-modal';
+  overlay.innerHTML = `<div class="cmp-modal-backdrop" data-cmp-close></div><div class="cmp-modal-card" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="cmp-modal-head"><h3>${esc(title)}</h3><button class="button ghost cmp-modal-x" type="button" data-cmp-close aria-label="${esc(t('cmp.close'))}">✕</button></div><div class="cmp-modal-body">${tableHtml}</div><div class="actions start"><button class="button ghost" type="button" data-cmp-close>${t('cmp.close')}</button></div></div>`;
+  document.body.appendChild(overlay);
+  document.body.classList.add('cmp-modal-open');
+  overlay.addEventListener('click', event => { if (event.target.closest('[data-cmp-close]')) closeCompareModal(); });
+  overlay.querySelectorAll('a[href]').forEach(a => a.addEventListener('click', closeCompareModal));
+  const x = overlay.querySelector('.cmp-modal-x'); if (x) x.focus();
+}
+function closeCompareModal() { const m = document.querySelector('#compare-modal'); if (m) m.remove(); document.body.classList.remove('cmp-modal-open'); }
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeCompareModal(); });
+async function showUniCompare() {
+  const data = await loadCatalog().catch(() => null);
+  if (!data) return;
+  const flat = (data.countries || []).flatMap(c => (c.universities || []).map(u => ({ country: c, uni: u })));
+  const items = uniCompareItems(flat);
+  if (items.length !== 2) { syncCompareControls(); return; }
+  openCompareModal(t('uni.compareTitle'), uniCompareTable(items));
+}
+async function showSchCompare() {
+  const data = await loadScholarships().catch(() => ({ items: [] }));
+  const items = compareItems(data.items || []);
+  if (items.length !== 2) { syncCompareControls(); return; }
+  openCompareModal(t('sch.compareTitle'), compareTable(items));
+}
+async function showCountryCompare() {
+  const data = await loadCatalog().catch(() => null);
+  if (!data) return;
+  const [a, b] = [...countryCompareSet].map(id => (data.countries || []).find(c => c.id === id)).filter(Boolean);
+  if (!a || !b) { syncCompareControls(); return; }
+  openCompareModal(t('cmp.countriesTitle'), countryCompareTable(a, b));
+}
+function countryNoLangText(c) {
+  if (c.noLangCert) return t('cmp.noLangYes');
+  if (c.moiAccepted) return t('cmp.noLangMoi');
+  return t('cmp.noLangNo');
+}
+function prepYearSummary(c) {
+  const p = L(c, 'prepYear');
+  if (!p) return t('cmp.noPrep');
+  if (typeof p === 'string') return p;
+  return [L(p, 'name'), L(p, 'duration')].filter(Boolean).join(' — ') || t('cmp.noPrep');
+}
+function countryTuitionRange(c) {
+  const order = ['free', 'low', 'mid', 'high'];
+  const labels = { free: t('uni.f.feeFree'), low: t('uni.f.feeLow'), mid: t('uni.f.feeMid'), high: t('uni.f.feeHigh') };
+  const buckets = [...new Set((c.universities || []).map(u => tuitionBucket(u)).filter(b => b !== 'unknown'))];
+  return buckets.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(b => labels[b]).join('، ') || '—';
+}
+function countryCompareTable(a, b) {
+  const rows = c => ([
+    [t('cmp.cols.unis'), esc(String((c.universities || []).length))],
+    [t('cmp.cols.langs'), esc(joinList([...new Set((c.universities || []).flatMap(u => u.studyLanguages || []))].map(studyLangName)))],
+    [t('cmp.cols.langRule'), esc(L(c, 'languageRule') || '—')],
+    [t('cmp.cols.noLang'), esc(countryNoLangText(c))],
+    [t('cmp.cols.prep'), esc(prepYearSummary(c))],
+    [t('cmp.cols.periods'), LArr(c, 'applicationPeriods').map(p => esc(`${levelName(L(p, 'stage'))}: ${L(p, 'window')}`)).join('<br>') || '—'],
+    [t('cmp.cols.tuition'), esc(countryTuitionRange(c))],
+    [t('cmp.cols.levels'), esc(joinList([...new Set((c.universities || []).flatMap(u => u.stages || []))].map(levelName)))]
+  ]);
+  const ra = rows(a), rb = rows(b);
+  return `<div class="card"><h3>${t('cmp.countriesTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc((a.flag || '') + ' ' + countryName(a))}</th><th>${esc((b.flag || '') + ' ' + countryName(b))}</th></tr></thead>
+  <tbody>${ra.map(([label, x], i) => `<tr><td><strong>${esc(label)}</strong></td><td>${x}</td><td>${rb[i][1]}</td></tr>`).join('')}</tbody></table>
+  <div class="actions start"><a class="button" href="/universities?country=${encodeURIComponent(a.id)}">${t('cd.title', { name: countryName(a) })}</a><a class="button ghost" href="/universities?country=${encodeURIComponent(b.id)}">${t('cd.title', { name: countryName(b) })}</a></div></div>`;
+}
+/* أزرار شريط المقارنة العائم + زر مقارنة الدولة */
+document.addEventListener('click', event => {
+  const go = event.target.closest('[data-cmp-go]');
+  if (go) { if (go.disabled) return; if (go.dataset.cmpGo === 'uni') showUniCompare(); else if (go.dataset.cmpGo === 'sch') showSchCompare(); else if (go.dataset.cmpGo === 'country') showCountryCompare(); return; }
+  const clear = event.target.closest('[data-cmp-clear]');
+  if (clear) {
+    if (clear.dataset.cmpClear === 'uni') { uniCompareSet.clear(); saveCmpSet(UB_CMP_UNIS, uniCompareSet); }
+    else if (clear.dataset.cmpClear === 'sch') { compareSet.clear(); saveCmpSet(UB_CMP_SCH, compareSet); }
+    else { countryCompareSet.clear(); saveCmpSet(UB_CMP_COUNTRIES, countryCompareSet); }
+    syncCompareControls(); return;
+  }
+  const rm = event.target.closest('[data-cmp-remove]');
+  if (rm) {
+    const [kind, ...rest] = rm.dataset.cmpRemove.split(':');
+    const key = rest.join(':');
+    if (kind === 'uni') { uniCompareSet.delete(key); saveCmpSet(UB_CMP_UNIS, uniCompareSet); }
+    else if (kind === 'sch') { compareSet.delete(key); saveCmpSet(UB_CMP_SCH, compareSet); }
+    else { countryCompareSet.delete(key); saveCmpSet(UB_CMP_COUNTRIES, countryCompareSet); }
+    syncCompareControls(); return;
+  }
+  const cbtn = event.target.closest('[data-country-compare]');
+  if (cbtn) {
+    const key = cbtn.dataset.countryCompare;
+    if (countryCompareSet.has(key)) countryCompareSet.delete(key);
+    else {
+      if (countryCompareSet.size >= 2) { alert(t('cmp.countriesOnly2')); return; }
+      countryCompareSet.add(key);
+      cmpSetName(key, cbtn.dataset.cmpName);
+    }
+    saveCmpSet(UB_CMP_COUNTRIES, countryCompareSet);
+    syncCompareControls();
+  }
+});
 function uniCompareTable(items) {
   if (items.length !== 2) return '';
   const [a, b] = items;
@@ -822,7 +967,9 @@ document.addEventListener('click', event => {
     uniCompareSet.add(key);
   }
   btn.textContent = uniCompareSet.has(key) ? t('uni.compareRemove') : t('uni.compareAdd');
-  renderUniCompareBar();
+  saveCmpSet(UB_CMP_UNIS, uniCompareSet);
+  cmpSetName(key, btn.dataset.cmpName);
+  renderCompareFloat();
 });
 function universities(version) {
   main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
@@ -841,6 +988,8 @@ function universities(version) {
   const languages = [...new Set(countries.flatMap(c => (c.universities || []).flatMap(u => u.studyLanguages || [])))];
   const stages = ['بكالوريوس', 'ماجستير', 'دكتوراه'];
   const totalUnis = countries.reduce((n, c) => n + (c.universities || []).length, 0);
+  const cmpPicked = [...countryCompareSet];
+  const selA = cmpPicked[0] || '', selB = cmpPicked[1] || '';
   main.innerHTML = `<section class="view"><div class="eb-list-hero"><h1>${t('uni.title')}</h1><p>${t('uni.sub')}</p></div>
   <div class="card eb-filters"><div class="eb-filters-grid">
     <label class="field">${t('uni.f.q')}<input id="f-q" value="${esc(params.get('q') || '')}" placeholder="${esc(t('uni.f.qPh'))}"></label>
@@ -858,10 +1007,13 @@ function universities(version) {
   </div></div><p id="f-count" class="small muted"></p></div>
   <div class="eb-dest"><span class="eb-dest-label">${t('uni.topDest')}</span>${['italy', 'germany', 'turkey', 'belarus'].map(id => { const cc = countries.find(c => c.id === id); const flag = { italy: 'it', germany: 'de', turkey: 'tr', belarus: 'by' }[id]; return cc ? `<button class="eb-dest-chip" type="button" data-dest="${esc(id)}"><img class="eb-flag" src="/assets/flags/${flag}.svg?v=2" alt="" loading="lazy">${svgPin}${esc(countryName(cc))}</button>` : ''; }).join('')}</div>
   <p class="eb-count"><b>${totalUnis}</b> ${t('uni.countBig')}</p>
+  <div class="card cmp-countries-card"><h3>${t('cmp.countriesTitle')}</h3><p class="muted">${t('cmp.countriesSub')}</p>
+  <div class="form-grid"><label class="field">${t('cmp.countryA')}<select id="cmp-country-a"><option value="">${t('cmp.pickCountry')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${selA === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(countryName(c))}</option>`).join('')}</select></label>
+  <label class="field">${t('cmp.countryB')}<select id="cmp-country-b"><option value="">${t('cmp.pickCountry')}</option>${countries.map(c => `<option value="${esc(c.id)}" ${selB === c.id ? 'selected' : ''}>${esc(c.flag || '')} ${esc(countryName(c))}</option>`).join('')}</select></label></div>
+  <div class="actions start"><button class="button gold" id="cmp-countries-go" type="button">${t('cmp.compareCountries')}</button></div>
+  <p id="cmp-countries-status" class="small muted" style="margin:8px 0 0"></p></div>
   <div id="uni-results" class="grid three"></div>
   <div class="center"><button id="more-unis" class="button ghost">${t('uni.more')}</button></div>
-  <div id="uni-compare-bar" class="card eb-compare-bar" hidden><strong>${t('uni.compareTitle')}</strong><span id="uni-compare-count" class="small muted"></span><div class="actions start"><button class="button" id="uni-compare-go" type="button">${t('uni.compareGo')}</button><button class="button ghost" id="uni-compare-clear" type="button">${t('uni.compareClear')}</button></div></div>
-  <div id="uni-compare-table" class="compare-wrap"></div>
   <div class="section-title world-title"><h2>${t('uni.worldTitle')}</h2><p class="muted">${t('uni.worldSub')}</p></div>
   <div class="grid three">${(catalog.world || []).map(w => `<article class="card"><h3>${esc(worldName(w))}</h3><p class="small muted">${t('uni.worldTags')}</p><a class="button ghost" href="/assistant?q=${encodeURIComponent(t('uni.askStudy', { name: worldName(w) }))}">${t('uni.askAbout', { name: worldName(w) })}</a></article>`).join('')}</div>
   </section>`;
@@ -891,7 +1043,7 @@ function universities(version) {
     if (more) more.style.display = results.length > shown ? '' : 'none';
     watchImgs(main);
     preloadImgs(results.slice(shown, shown + 24).map(({ uni }) => uniThumb(uni)));
-    renderUniCompareBar();
+    renderCompareFloat();
   }
   ['#f-q', '#f-country', '#f-major', '#f-scope', '#f-language', '#f-kind', '#f-stage', '#f-fee', '#f-nolang', '#f-prep']
     .forEach(id => els(id).addEventListener('input', () => { shown = 24; update(); }));
@@ -904,13 +1056,17 @@ function universities(version) {
     update();
   }));
   els('#more-unis').addEventListener('click', () => { shown += 24; update(); });
-  els('#uni-compare-go').addEventListener('click', () => {
-    const table = els('#uni-compare-table');
-    if (!table) return;
-    table.innerHTML = uniCompareTable(uniCompareItems(flat));
-    table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  els('#cmp-countries-go').addEventListener('click', () => {
+    const a = els('#cmp-country-a').value, b = els('#cmp-country-b').value;
+    const status = els('#cmp-countries-status');
+    if (!a || !b) { if (status) status.textContent = t('cmp.pickBoth'); return; }
+    if (a === b) { if (status) status.textContent = t('cmp.sameCountry'); return; }
+    if (status) status.textContent = '';
+    countryCompareSet.clear(); countryCompareSet.add(a); countryCompareSet.add(b);
+    saveCmpSet(UB_CMP_COUNTRIES, countryCompareSet);
+    renderCompareFloat(); syncCompareControls();
+    showCountryCompare();
   });
-  els('#uni-compare-clear').addEventListener('click', () => { uniCompareSet.clear(); update(); });
   update();
   }).catch(() => {});
 }
@@ -924,6 +1080,7 @@ function prepYearSection(c) {
 }
 function countryDetail(c, catalog) {
   main.innerHTML = `<section class="view">${crumb([{ label: t('cd.back'), href: '/universities' }, { label: t('cd.title', { name: countryName(c) }) }])}${pageHeader({ title: (c.flag ? c.flag + ' ' : '') + t('cd.title', { name: countryName(c) }), sub: t('cd.meta', { dest: c.local ? t('uni.localDest') : t('uni.intlDest'), n: (c.universities || []).length, date: catalog.dataUpdatedAt || '' }), photo: uniPhoto((c.universities || [])[0]) })}
+  <div class="actions start cmp-country-actions"><button class="button gold" type="button" data-country-compare="${esc(c.id)}" data-cmp-name="${esc(countryName(c))}">${countryCompareSet.has(c.id) ? t('uni.compareRemove') : t('uni.compareAdd')}</button><span class="small muted">${t('cmp.countriesHint')}</span></div>
   <div class="grid two">
     ${listSection(t('cd.advantages'), LArr(c, 'advantages'))}
     ${textSection(t('cd.langRule'), L(c, 'languageRule'))}
@@ -978,7 +1135,8 @@ function universityDetail(c, uni) {
       <div><div class="k">${svgBank}${t('ud.bodyCol')}</div><div class="v">${esc(kindName(uni.kind || ''))}</div></div>
     </div>
     <div class="actions start"><a class="button gold" href="/request?country=${encodeURIComponent(countryName(c))}&university=${encodeURIComponent(uniName(uni))}">${t('ud.apply')}</a>
-    <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uniName(uni) }))}">${t('ud.ask')}</a></div></div>
+    <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uniName(uni) }))}">${t('ud.ask')}</a>
+    <button class="button ghost" type="button" data-uni-compare="${esc(uniKey(c, uni))}" data-cmp-name="${esc(uniName(uni))}">${uniCompareSet.has(uniKey(c, uni)) ? t('uni.compareRemove') : t('uni.compareAdd')}</button></div></div>
     <div class="eb-detail-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg?v=2"></div></div>
   <div class="eb-info-cards">
     <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoTuition')}</div><div class="v">${esc(uniTuition(uni))}</div></div>
@@ -1023,7 +1181,7 @@ function universityDetail(c, uni) {
 /* ---------------- scholarships hub (ScholarshipSpace-inspired) ---------------- */
 const COUNTRY_FLAGS = { egypt: '🇪🇬', italy: '🇮🇹', germany: '🇩🇪', turkey: '🇹🇷', russia: '🇷🇺', belarus: '🇧🇾', spain: '🇪🇸', france: '🇫🇷', china: '🇨🇳', malaysia: '🇲🇾', canada: '🇨🇦', uk: '🇬🇧', usa: '🇺🇸', hungary: '🇭🇺', poland: '🇵🇱', romania: '🇷🇴', albania: '🇦🇱', eu: '🇪🇺', netherlands: '🇳🇱' };
 const MY_SPACE_KEY = 'ub-my-space-v1';
-const compareSet = new Set();
+const compareSet = loadCmpSet(UB_CMP_SCH);
 function mySpace() { try { return JSON.parse(localStorage.getItem(MY_SPACE_KEY)) || {}; } catch { return {}; } }
 function saveMySpace(state) { try { localStorage.setItem(MY_SPACE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }
 function schPhoto(item) { return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2'; }
@@ -1111,7 +1269,7 @@ function scholarshipCard(item, opts = {}) {
   <div class="actions start sch-actions"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(item.id)}">${t('sch.details')}</a>
   <button class="button ghost save-btn${saved ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${saved ? t('sch.saved') : t('sch.save')}</button>
   <a class="button ghost" href="${links.wa}" target="_blank" rel="noopener">${t('sch.shareWa')}</a>
-  ${opts.compare === false ? '' : `<label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.compare')}</label>`}</div>`
+  ${opts.compare === false ? '' : `<label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" data-cmp-name="${esc(schTitle(item))}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.compare')}</label>`}</div>`
   });
 }
 
@@ -1124,19 +1282,11 @@ document.addEventListener('change', event => {
   if (!box) return;
   if (box.checked) { if (compareSet.size >= 2) { box.checked = false; alert(t('sch.compareOnly2')); return; } compareSet.add(box.dataset.compare); }
   else compareSet.delete(box.dataset.compare);
-  renderCompareBar();
+  saveCmpSet(UB_CMP_SCH, compareSet);
+  cmpSetName(box.dataset.compare, box.dataset.cmpName);
+  syncCompareControls();
 });
 function compareItems(all) { return [...compareSet].map(id => all.find(i => i.id === id)).filter(Boolean); }
-function renderCompareBar() {
-  const bar = document.querySelector('#compare-bar');
-  if (!bar) return;
-  const n = compareSet.size;
-  bar.hidden = n === 0;
-  bar.querySelector('.compare-count').textContent = n === 1 ? t('sch.comparePickOne') : t('sch.compareReady');
-  bar.querySelector('#compare-go').disabled = n !== 2;
-  const table = document.querySelector('#compare-table');
-  if (table && n !== 2) table.innerHTML = '';
-}
 function compareTable(items) {
   if (items.length !== 2) return '';
   const [a, b] = items;
@@ -1245,8 +1395,6 @@ function scholarshipsPage(version) {
     <button class="chip-btn" type="button" data-quick="noielts">${t('sch.q.noielts')}</button>
   </div><p id="s-count" class="small muted">${t('common.loading')}</p></div>
   <div id="sch-results" class="grid three"></div>
-  <div id="compare-bar" class="card compare-bar" hidden><div class="row"><strong>${t('sch.compareTitle')}</strong><span id="compare-count" class="small muted"></span></div><div id="compare-picks" class="chips"></div><div class="actions start"><button class="button" id="compare-go" type="button">${t('sch.compareGo')}</button><button class="button ghost" id="compare-clear" type="button">${t('sch.compareClear')}</button></div></div>
-  <div id="compare-table" class="compare-wrap"></div>
   <div class="center"><a class="button gold" href="/my-space">${t('nav.myspace')}</a> <a class="button ghost" href="/closing-soon">${t('nav.closing')}</a></div>
   ${howItWorksSection()}${faqSection()}
   ${guidesSection()}
@@ -1286,7 +1434,7 @@ function scholarshipsPage(version) {
     if (!box) return;
     box.innerHTML = list.length ? list.map(i => scholarshipCard(i)).join('') : `<p class="muted">${t('sch.noResults')}</p>`;
     watchImgs(main);
-    renderCompareBar();
+    renderCompareFloat();
     startCountdowns();
   }
   ['#s-q', '#s-country', '#s-level', '#s-funding', '#s-deadline', '#s-sort'].forEach(sel => els(sel).addEventListener('input', update));
@@ -1295,13 +1443,6 @@ function scholarshipsPage(version) {
     main.querySelectorAll('[data-quick]').forEach(b => b.classList.toggle('active', b === btn));
     update();
   }));
-  els('#compare-go').addEventListener('click', () => {
-    const table = els('#compare-table');
-    if (!table) return;
-    table.innerHTML = compareTable(compareItems(items));
-    table.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  els('#compare-clear').addEventListener('click', () => { compareSet.clear(); update(); });
   loadScholarships().then(data => {
     if (version !== routeVersion) return;
     items = data.items || [];
@@ -1381,7 +1522,7 @@ function scholarshipDetail(item, all, updatedAt, version) {
       <a class="button gold" href="${links.tag}" target="_blank" rel="noopener">${t('sch.detail.tag')}</a></div>
       <p class="small muted">${t('sch.detail.tagNote')}</p></div>
       <div class="detail-block"><h3>${t('sch.detail.saveCompare')}</h3><p class="muted">${t('sch.detail.saveCompareSub')}</p>
-      <div class="actions start"><label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.detail.compareThis')}</label>
+      <div class="actions start"><label class="check-line"><input type="checkbox" data-compare="${esc(item.id)}" data-cmp-name="${esc(schTitle(item))}" ${compareSet.has(item.id) ? 'checked' : ''}> ${t('sch.detail.compareThis')}</label>
       <a class="button ghost" href="/scholarships">${t('sch.detail.compareFromPage')}</a></div></div>
     </div>
     <div class="section-title world-title"><h2>${t('sch.detail.qaTitle')}</h2><p class="muted">${t('sch.detail.qaSub')}</p></div>
@@ -2268,6 +2409,7 @@ window.addEventListener('popstate', render);
 // request page if the integrations config arrives with payment enabled.
 api('/api/integrations').then(config => { const hadPayment = integrations.payment; Object.assign(integrations, config); if (config.payment !== hadPayment && location.pathname === '/request') render(); }).catch(() => {});
 render();
+renderCompareFloat();
 
 /* ترجمة الهيدر والتذييل الثابتين وربط مبدّلَي اللغة والسمة (ظاهران في كل الصفحات) */
 function applyChrome() {

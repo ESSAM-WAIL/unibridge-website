@@ -497,3 +497,29 @@ html[data-theme="dark"] .boot-skeleton .boot-logo-dark{display:block}
 .contest-follow a{display:flex;align-items:center;gap:8px}
 .contest-follow img{width:20px;height:20px;flex:none}
 @media(max-width:700px){.contest-steps{grid-template-columns:1fr}}
+
+/* --- شريط المقارنة العائم + نافذة نتيجة المقارنة --- */
+#compare-float{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:40;width:min(980px,calc(100% - 24px))}
+.cmp-float{display:flex;flex-direction:column;gap:10px;padding:12px 16px;box-shadow:0 14px 44px #0e1b3345}
+.cmp-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cmp-group>strong{font-size:.98rem;white-space:nowrap}
+.cmp-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cmp-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 5px 3px 11px;font-size:.85rem;font-weight:700;max-width:230px}
+.cmp-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-chip button{border:0;background:transparent;color:var(--muted2);font-weight:800;padding:2px 6px;border-radius:50%;line-height:1}
+.cmp-chip button:hover{background:var(--surface-2);color:var(--text)}
+.cmp-group .button{padding:8px 13px}
+body.has-cmp-float footer{padding-bottom:120px}
+.cmp-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.cmp-modal-backdrop{position:absolute;inset:0;background:#0e1b33b8}
+.cmp-modal-card{position:relative;width:min(980px,100%);max-height:88vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 24px 70px #0009}
+.cmp-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.cmp-modal-head h3{margin:0}
+.cmp-modal-body{overflow-x:auto}
+.cmp-modal-body>.card{border:0;padding:0}
+.cmp-modal-body .compare-table{min-width:620px}
+body.cmp-modal-open{overflow:hidden}
+.eb-featured-tile>a{display:block;text-decoration:none;color:var(--text)}
+.cmp-tile-btn{width:100%;margin-top:10px}
+.cmp-country-actions{margin:0 0 18px}
+.cmp-countries-card{margin-bottom:18px}
