@@ -6,7 +6,7 @@
       "id": "contest-dec23",
       "link": "/contest",
       "linkLabel": "شارك في المسابقة",
-      "photo": null,
+      "photo": "contest-celebration",
       "summary": "اعمل متابعة للصفحة، ومنشن 3 من صحابك، واكتب اسم الدولة اللي نفسك تدرس فيها — والفائز هياخد مراجعة كاملة لملف التقديم بتاعه مجانًا. الإعلان عن الفائز يوم 23 ديسمبر.",
       "tag": "يوني بريدج",
       "title": "مسابقة يوني بريدج: مراجعة ملف تقديمك كاملة مجانًا",
@@ -22,13 +22,13 @@
       "link": "https://apply.unimib.it",
       "linkLabel": "بوابة التقديم الرسمية",
       "photo": "bicocca",
-      "summary": "آخر موعد للتقديم على ماجستير جامعة ميلانو بيكوكا 22 ديسمبر 2026 الساعة 11:59 مساءً بتوقيت روما. الموعد الآمن عمليًا هو 15 ديسمبر، لأن اللي بيقدم في آخر 7 أيام مش هيقدر يضيف أو يعدّل مستندات.",
+      "summary": "آخر موعد للتقديم على ماجستير جامعة ميلانو بيكوكا (برامج الأماكن غير المحدودة فقط) 22 ديسمبر 2026 الساعة 11:59 مساءً بتوقيت روما. برامج الأماكن المحدودة لها جولة منفصلة 11 يناير – 8 مارس 2027. الموعد الآمن عمليًا هو 15 ديسمبر، لأن اللي بيقدم في آخر 7 أيام مش هيقدر يضيف أو يعدّل مستندات.",
       "tag": "إيطاليا · مواعيد",
-      "title": "بيكوكا ميلانو: الجولة الأولى للماجستير بتقفل 22 ديسمبر",
+      "title": "بيكوكا ميلانو: الجولة الأولى لماجستير الأماكن غير المحدودة بتقفل 22 ديسمبر",
       "deadline": "2026-12-22",
       "deadlineLabel": "آخر موعد للتقديم",
-      "titleEn": "Bicocca Milan: First Master's Call Closes 22 December",
-      "summaryEn": "The deadline to apply for a Master's at the University of Milano-Bicocca is 22 December 2026 at 11:59 PM Rome time. The practical safe deadline is 15 December, because applicants in the last 7 days cannot add or edit documents.",
+      "titleEn": "Bicocca Milan: First Master's Call for Unlimited-Place Programmes Closes 22 December",
+      "summaryEn": "The deadline to apply for a Master's at the University of Milano-Bicocca (unlimited-place programmes only) is 22 December 2026 at 11:59 PM Rome time. Limited-place programmes have a separate call, 11 January – 8 March 2027. The practical safe deadline is 15 December, because applicants in the last 7 days cannot add or edit documents.",
       "tagEn": "Italy · Deadlines",
       "linkLabelEn": "Official application portal",
       "deadlineLabelEn": "Application deadline"
@@ -171,5 +171,5 @@
       "linkLabelEn": "Universities in Russia"
     }
   ],
-  "updatedAt": "2026-12-07"
+  "updatedAt": "2026-12-08"
 }

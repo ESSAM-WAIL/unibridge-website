@@ -1,5 +1,5 @@
 {
-  "dataUpdatedAt": "2026-12-05",
+  "dataUpdatedAt": "2026-12-08",
   "countries": [
     {
       "advantages": [
@@ -2365,7 +2365,7 @@
         },
         {
           "label": "شهادات CIMEA للمقارنة والتحقق من المؤهلات — صفحة الشهادات الرسمية",
-          "url": "https://www.cimea.it/EN/pagina-attestati-di-comparabilita-e-verifica-dei-titoli"
+          "url": "https://www.cimea.it/pagina-attestati-di-comparabilita-e-verifica-dei-titoli"
         },
         {
           "label": "ARDI — بيان المراسلة المجاني لشهادات دول اتفاقية لشبونة (CIMEA)",
@@ -2393,7 +2393,7 @@
         },
         {
           "label": "شهادات اللغة الإيطالية المعتمدة CILS وCELI وPLIDA وCERT.IT — نظرة رسمية (جامعة ترينتو)",
-          "url": "https://www.cla.unitn.it/alfresco/download/workspace/SpacesStore/e5fcbb44-675b-4579-bcbb-44675bb5795c/Italiano L2 - Italian Certifications Overview.pdf"
+          "url": "https://www.cla.unitn.it/alfresco/download/workspace/SpacesStore/e5fcbb44-675b-4579-bcbb-44675bb5795c/Italiano%20L2%20-%20Italian%20Certifications%20Overview.pdf"
         },
         {
           "label": "اختبار IELTS الرسمي — الحجز والنتائج",
@@ -2567,7 +2567,8 @@
           }
         },
         {
-          "applicationFee": "للماجستير: 30 يورو لحد 3 برامج، غير قابلة للاسترداد — الجولة الأولى بتقفل 22 ديسمبر 2026 عبر apply.unimib.it. للبكالوريوس: لا رسوم تقديم — اختبار TOLC أو CEnT-S",
+          "applicationFee": "للماجستير (برامج الأماكن غير المحدودة فقط): 30 يورو لحد 3 برامج، غير قابلة للاسترداد — الجولة الأولى بتقفل 22 ديسمبر 2026 عبر apply.unimib.it. برامج الأماكن المحدودة لها جولة منفصلة 11 يناير – 8 مارس 2027. للبكالوريوس: لا رسوم تقديم — اختبار TOLC أو CEnT-S",
+          "applicationFeeVerified": true,
           "city": "ميلانو",
           "kind": "حكومية",
           "language": "البرامج الإنجليزية تقبل MOI في الغالب، وبرنامج الطب بالإنجليزية بيشترط اجتياز اختبار القبول الوطني.",
@@ -2577,9 +2578,9 @@
           "programWindows": [
             {
               "note": "موثقة من بوابة تقديم جامعة ميلانو بيكوكا؛ البكالوريوس من غير رسوم تقديم (القبول بـTOLC أو CEnT-S)",
-              "program": "كل برامج الماجستير",
+              "program": "برامج الماجستير (الأماكن غير المحدودة)",
               "stage": "ماجستير",
-              "window": "الجولة الأولى بتقفل 22 ديسمبر 2026 عبر بوابة apply.unimib.it — ورسوم التقديم 30 يورو لحد 3 برامج (غير قابلة للاسترداد)"
+              "window": "الجولة الأولى لبرامج الأماكن غير المحدودة بتقفل 22 ديسمبر 2026 عبر بوابة apply.unimib.it — ورسوم التقديم 30 يورو لحد 3 برامج (غير قابلة للاسترداد). برامج الأماكن المحدودة: جولة منفصلة 11 يناير – 8 مارس 2027"
             },
             {
               "program": "الطب البشري (بالإنجليزية)",
@@ -2623,7 +2624,8 @@
           ],
           "tuition": "حوالي 400–1,600 يورو سنويًا حسب ISEE والبرنامج (تقريبية)",
           "en": {
-            "applicationFee": "For the master's: 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. For the bachelor's: no application fees — TOLC or CEnT-S test",
+            "applicationFee": "For the master's (unlimited-place programmes only): 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. Limited-place programmes have a separate call, 11 January – 8 March 2027. For the bachelor's: no application fees — TOLC or CEnT-S test",
+            "applicationFeeVerified": true,
             "city": "Milan",
             "kind": "Public",
             "language": "English-taught programmes usually accept MOI, and the English-taught Medicine programme requires passing the national entrance exam.",
@@ -2633,9 +2635,9 @@
             "programWindows": [
               {
                 "note": "Documented from the University of Milan-Bicocca's application portal; the bachelor's has no application fees (admission by TOLC or CEnT-S)",
-                "program": "All master's programs",
+                "program": "Master's programmes (unlimited places)",
                 "stage": "Master's",
-                "window": "The first round closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable)"
+                "window": "The first round for unlimited-place programmes closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable). Limited-place programmes: separate call, 11 January – 8 March 2027"
               },
               {
                 "program": "Human Medicine (in English)",
@@ -2682,6 +2684,7 @@
         },
         {
           "applicationFee": "للماجستير: 150 يورو حاليًا، غير قابلة للاسترداد (الجولة الثانية 12 يناير–25 فبراير 2027؛ نافذة الـ Early Bird بـ50 يورو قفلت 1 ديسمبر 2026). للبكالوريوس: لا رسوم تقديم — القبول عبر اختبار TOL ‏(35 يورو) أو TOLC-I أو CEnT-S أو SAT",
+          "applicationFeeVerified": true,
           "city": "ميلانو",
           "kind": "حكومية",
           "language": "لبرامج الماجستير بالإنجليزية تُطلب شهادة لغة رسمية غالبًا (IELTS 6.0 أو ما يعادلها) — لا تكتفي بـ MOI في معظم برامجها.",
@@ -2736,6 +2739,7 @@
           "tuition": "حوالي 900–3,900 يورو سنويًا حسب البرنامج ودخل الأسرة (تقريبية)",
           "en": {
             "applicationFee": "For master's: 150 euros currently, non-refundable (second round 12 January–25 February 2027; the 50-euro Early Bird window closed 1 December 2026). For bachelor's: no application fee — admission via the TOL test (35 euros), TOLC-I, CEnT-S or SAT",
+            "applicationFeeVerified": true,
             "city": "Milan",
             "kind": "Public",
             "language": "For English-language master's programs, an official language certificate is usually required (IELTS 6.0 or equivalent) — MOI is not enough for most of its programs.",
@@ -3012,6 +3016,7 @@
         },
         {
           "applicationFee": "60 يورو لحد برنامجين، غير قابلة للاسترداد (الجولة الثانية 1 ديسمبر 2026–1 مارس 2027)؛ برامج اختبار CEnT-S بتدفع رسوم الاختبار 55 يورو عبر CISIA بدل رسوم التقديم",
+          "applicationFeeVerified": true,
           "city": "بادوفا",
           "kind": "حكومية",
           "language": "الطب بالإنجليزية عبر IMAT؛ برامج إنجليزية تانية تقبل MOI غالبًا، والإيطالية B2 للبرامج الإيطالية.",
@@ -3070,6 +3075,7 @@
           "tuition": "حوالي 2,500–2,900 يورو سنويًا رسوم ثابتة تقريبًا للطلاب الدوليين (تقريبية)",
           "en": {
             "applicationFee": "60 euros for up to two programs, non-refundable (second round 1 December 2026–1 March 2027); CEnT-S test programs pay the 55-euro test fee via CISIA instead of the application fee",
+            "applicationFeeVerified": true,
             "city": "Padua",
             "kind": "Public",
             "language": "Medicine in English via IMAT; other English-language programs usually accept MOI, and Italian B2 for Italian-language programs.",
@@ -4095,7 +4101,7 @@
           },
           {
             "label": "CIMEA certificates for qualification comparison and verification — the official certificates page",
-            "url": "https://www.cimea.it/EN/pagina-attestati-di-comparabilita-e-verifica-dei-titoli"
+            "url": "https://www.cimea.it/pagina-attestati-di-comparabilita-e-verifica-dei-titoli"
           },
           {
             "label": "ARDI — the free correspondence statement for certificates from Lisbon Convention countries (CIMEA)",
@@ -4123,7 +4129,7 @@
           },
           {
             "label": "Officially recognized Italian language certificates CILS, CELI, PLIDA, and CERT.IT — official overview (University of Trento)",
-            "url": "https://www.cla.unitn.it/alfresco/download/workspace/SpacesStore/e5fcbb44-675b-4579-bcbb-44675bb5795c/Italiano L2 - Italian Certifications Overview.pdf"
+            "url": "https://www.cla.unitn.it/alfresco/download/workspace/SpacesStore/e5fcbb44-675b-4579-bcbb-44675bb5795c/Italiano%20L2%20-%20Italian%20Certifications%20Overview.pdf"
           },
           {
             "label": "The official IELTS test — booking and results",
@@ -4297,7 +4303,8 @@
             }
           },
           {
-            "applicationFee": "For the master's: 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. For the bachelor's: no application fees — TOLC or CEnT-S test",
+            "applicationFee": "For the master's (unlimited-place programmes only): 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. Limited-place programmes have a separate call, 11 January – 8 March 2027. For the bachelor's: no application fees — TOLC or CEnT-S test",
+            "applicationFeeVerified": true,
             "city": "Milan",
             "kind": "Public",
             "language": "English-taught programmes usually accept MOI, and the English-taught Medicine programme requires passing the national entrance exam.",
@@ -4307,9 +4314,9 @@
             "programWindows": [
               {
                 "note": "Documented from the University of Milan-Bicocca's application portal; the bachelor's has no application fees (admission by TOLC or CEnT-S)",
-                "program": "All master's programs",
+                "program": "Master's programmes (unlimited places)",
                 "stage": "Master's",
-                "window": "The first round closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable)"
+                "window": "The first round for unlimited-place programmes closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable). Limited-place programmes: separate call, 11 January – 8 March 2027"
               },
               {
                 "program": "Human Medicine (in English)",
@@ -4353,7 +4360,8 @@
             ],
             "tuition": "About 400–1,600 euros per year depending on ISEE and the program (approximate)",
             "en": {
-              "applicationFee": "For the master's: 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. For the bachelor's: no application fees — TOLC or CEnT-S test",
+              "applicationFee": "For the master's (unlimited-place programmes only): 30 euros for up to 3 programs, non-refundable — the first round closes 22 December 2026 via apply.unimib.it. Limited-place programmes have a separate call, 11 January – 8 March 2027. For the bachelor's: no application fees — TOLC or CEnT-S test",
+              "applicationFeeVerified": true,
               "city": "Milan",
               "kind": "Public",
               "language": "English-taught programmes usually accept MOI, and the English-taught Medicine programme requires passing the national entrance exam.",
@@ -4363,9 +4371,9 @@
               "programWindows": [
                 {
                   "note": "Documented from the University of Milan-Bicocca's application portal; the bachelor's has no application fees (admission by TOLC or CEnT-S)",
-                  "program": "All master's programs",
+                  "program": "Master's programmes (unlimited places)",
                   "stage": "Master's",
-                  "window": "The first round closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable)"
+                  "window": "The first round for unlimited-place programmes closes 22 December 2026 via the apply.unimib.it portal — and the application fee is 30 euros for up to 3 programs (non-refundable). Limited-place programmes: separate call, 11 January – 8 March 2027"
                 },
                 {
                   "program": "Human Medicine (in English)",
@@ -4412,6 +4420,7 @@
           },
           {
             "applicationFee": "For master's: 150 euros currently, non-refundable (second round 12 January–25 February 2027; the 50-euro Early Bird window closed 1 December 2026). For bachelor's: no application fee — admission via the TOL test (35 euros), TOLC-I, CEnT-S or SAT",
+            "applicationFeeVerified": true,
             "city": "Milan",
             "kind": "Public",
             "language": "For English-language master's programs, an official language certificate is usually required (IELTS 6.0 or equivalent) — MOI is not enough for most of its programs.",
@@ -4466,6 +4475,7 @@
             "tuition": "About 900–3,900 euros per year depending on the program and family income (approximate)",
             "en": {
               "applicationFee": "For master's: 150 euros currently, non-refundable (second round 12 January–25 February 2027; the 50-euro Early Bird window closed 1 December 2026). For bachelor's: no application fee — admission via the TOL test (35 euros), TOLC-I, CEnT-S or SAT",
+              "applicationFeeVerified": true,
               "city": "Milan",
               "kind": "Public",
               "language": "For English-language master's programs, an official language certificate is usually required (IELTS 6.0 or equivalent) — MOI is not enough for most of its programs.",
@@ -4742,6 +4752,7 @@
           },
           {
             "applicationFee": "60 euros for up to two programs, non-refundable (second round 1 December 2026–1 March 2027); CEnT-S test programs pay the 55-euro test fee via CISIA instead of the application fee",
+            "applicationFeeVerified": true,
             "city": "Padua",
             "kind": "Public",
             "language": "Medicine in English via IMAT; other English-language programs usually accept MOI, and Italian B2 for Italian-language programs.",
@@ -4800,6 +4811,7 @@
             "tuition": "Around 2,500–2,900 euros per year in almost fixed fees for international students (approximate)",
             "en": {
               "applicationFee": "60 euros for up to two programs, non-refundable (second round 1 December 2026–1 March 2027); CEnT-S test programs pay the 55-euro test fee via CISIA instead of the application fee",
+              "applicationFeeVerified": true,
               "city": "Padua",
               "kind": "Public",
               "language": "Medicine in English via IMAT; other English-language programs usually accept MOI, and Italian B2 for Italian-language programs.",

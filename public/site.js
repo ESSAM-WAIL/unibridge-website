@@ -104,6 +104,13 @@ function tuitionBucket(u) {
   return 'high';
 }
 function uniFee(u) { return isEn() ? ((u && u.en && u.en.applicationFee) || (u && u.applicationFee) || '') : ((u && u.applicationFee) || ''); }
+// Show the exact fee text only when the catalog marks the fee verified
+// (applicationFeeVerified, on the university object or its EN mirror);
+// otherwise the fee is unconfirmed at this point.
+function uniFeeDisplay(u) {
+  const verified = !!(u && (u.applicationFeeVerified || (u.en && u.en.applicationFeeVerified)));
+  return verified ? uniFee(u) : t('uni.feeUnverified');
+}
 function uniPrograms(u) { return isEn() ? ((u && u.en && u.en.programs) || (u && u.programs) || []) : ((u && u.programs) || []); }
 function uniReqs(u) { return isEn() ? ((u && u.en && u.en.requirements) || (u && u.requirements) || []) : ((u && u.requirements) || []); }
 function newsTitle(i) { return isEn() ? (i.titleEn || i.title) : i.title; }
@@ -209,8 +216,8 @@ ar: {
 'uni.title': 'الجامعات والوجهات', 'uni.sub': 'قارن بين الجامعات حسب الدولة والتخصص والتكلفة، وافتح صفحة أي جامعة لعرض شروطها وفترات تقديمها.',
 'uni.topDest': 'أبرز الوجهات:', 'uni.countBig': 'جامعة', 'uni.filtersMore': 'فلاتر إضافية',
 'uni.compareAdd': 'أضف للمقارنة', 'uni.compareRemove': 'أزيل من المقارنة', 'uni.compareTitle': 'قارن بين الجامعتين', 'uni.compareGo': 'قارن الجامعتين', 'uni.compareClear': 'مسح الاختيار', 'uni.comparePickOne': 'اختار جامعة كمان للمقارنة', 'uni.compareReady': 'جامعتين جاهزين للمقارنة', 'uni.compareOnly2': 'اختار جامعتين بس للمقارنة.',
-'uni.compareCols.country': 'الدولة', 'uni.compareCols.city': 'المدينة', 'uni.compareCols.kind': 'النوع', 'uni.compareCols.lang': 'لغة الدراسة', 'uni.compareCols.tuition': 'الرسوم الدراسية', 'uni.compareCols.levels': 'المستويات', 'uni.compareCols.appFee': 'رسوم التقديم',
-'cmp.title': 'المقارنة', 'cmp.close': 'إغلاق', 'cmp.remove': 'إزالة', 'cmp.unis': 'الجامعات', 'cmp.schs': 'المنح الدراسية', 'cmp.countries': 'الدول',
+'uni.compareCols.country': 'الدولة', 'uni.compareCols.city': 'المدينة', 'uni.compareCols.kind': 'النوع', 'uni.compareCols.lang': 'لغة الدراسة', 'uni.compareCols.tuition': 'الرسوم الدراسية', 'uni.compareCols.levels': 'المستويات', 'uni.compareCols.appFee': 'رسوم التقديم', 'uni.feeUnverified': 'رسوم التقديم تُحدد عند التقديم — راجع الصفحة الرسمية للجامعة',
+'cmp.close': 'إغلاق', 'cmp.remove': 'إزالة', 'cmp.unis': 'الجامعات', 'cmp.schs': 'المنح الدراسية', 'cmp.countries': 'الدول',
 'cmp.countriesTitle': 'قارن بين دولتين', 'cmp.countriesSub': 'اختار دولتين من دول الكتالوج وقارن بينهما في اللغة والرسوم وفترات التقديم.', 'cmp.countryA': 'الدولة الأولى', 'cmp.countryB': 'الدولة الثانية', 'cmp.pickCountry': 'اختار دولة', 'cmp.compareCountries': 'قارن الدولتين', 'cmp.pickBoth': 'اختار الدولتين الأول.', 'cmp.sameCountry': 'اختار دولتين مختلفتين.',
 'cmp.countriesPickOne': 'اختار دولة كمان للمقارنة', 'cmp.countriesReady': 'دولتين جاهزين للمقارنة', 'cmp.countriesOnly2': 'اختار دولتين بس للمقارنة.', 'cmp.countriesHint': 'أضفها للمقارنة وقارنها بدولة تانية من شريط المقارنة.',
 'cmp.cols.langRule': 'قاعدة اللغة', 'cmp.cols.noLang': 'القبول بدون شهادة لغة', 'cmp.cols.prep': 'السنة التحضيرية', 'cmp.cols.periods': 'فترات التقديم', 'cmp.cols.unis': 'عدد الجامعات', 'cmp.cols.tuition': 'نطاق الرسوم الدراسية (سنويًا، تقريبية)', 'cmp.cols.levels': 'المستويات المتاحة', 'cmp.cols.langs': 'لغات الدراسة',
@@ -235,7 +242,7 @@ ar: {
 'sch.searchPh': 'مثال: تركيا، ماجستير، إيراسموس…', 'sch.f.search': 'ابحث في المنح', 'sch.f.country': 'الدولة', 'sch.f.allCountries': 'كل الدول', 'sch.f.level': 'الدرجة', 'sch.f.allLevels': 'كل الدرجات', 'sch.f.funding': 'التمويل', 'sch.f.allFunding': 'الكل', 'sch.f.full': 'ممولة بالكامل', 'sch.f.partial': 'دعم جزئي', 'sch.f.deadline': 'الموعد', 'sch.f.allDeadlines': 'كل المواعيد', 'sch.f.d7': 'بتقفل خلال 7 أيام', 'sch.f.d30': 'بتقفل خلال 30 يوم', 'sch.f.open': 'تفتح قريبًا', 'sch.f.sort': 'الترتيب', 'sch.f.sortDeadline': 'الأقرب موعدًا', 'sch.f.sortLatest': 'الأحدث (حسب فتح التقديم)', 'sch.f.sortName': 'الاسم',
 'sch.q.all': 'الكل', 'sch.q.full': 'ممولة بالكامل', 'sch.q.d7': 'بتقفل خلال 7 أيام', 'sch.q.d30': 'بتقفل خلال 30 يوم', 'sch.q.noielts': 'بدون IELTS / بسنة تحضيرية',
 'sch.count': 'ظهر {n} منحة من أصل {t}.', 'sch.noResults': 'لا توجد منح مطابقة — جرّب تخفيف الفلاتر.',
-'sch.compareGo': 'قارن المنحتين', 'sch.compareClear': 'مسح الاختيار', 'sch.comparePickOne': 'اختار منحة كمان للمقارنة', 'sch.compareReady': 'منحتين جاهزين للمقارنة', 'sch.compareTitle': 'مقارنة بين المنحتين', 'sch.compareOnly2': 'اختار منحتين بس للمقارنة.', 'sch.compareCols.funding': 'التمويل', 'sch.compareCols.country': 'الدولة', 'sch.compareCols.level': 'الدرجة', 'sch.compareCols.coverage': 'التغطية', 'sch.compareCols.deadline': 'الموعد', 'sch.compareCols.status': 'الحالة', 'sch.detailsOf': 'تفاصيل {title}',
+'sch.compareGo': 'قارن المنحتين', 'sch.comparePickOne': 'اختار منحة كمان للمقارنة', 'sch.compareReady': 'منحتين جاهزين للمقارنة', 'sch.compareTitle': 'مقارنة بين المنحتين', 'sch.compareOnly2': 'اختار منحتين بس للمقارنة.', 'sch.compareCols.funding': 'التمويل', 'sch.compareCols.country': 'الدولة', 'sch.compareCols.level': 'الدرجة', 'sch.compareCols.coverage': 'التغطية', 'sch.compareCols.deadline': 'الموعد', 'sch.compareCols.status': 'الحالة', 'sch.detailsOf': 'تفاصيل {title}',
 'sch.coverage': 'التغطية:', 'sch.details': 'التفاصيل', 'sch.save': 'حفظ في مساحتي', 'sch.saved': 'محفوظة ✓', 'sch.shareWa': 'مشاركة واتساب', 'sch.compare': 'قارن',
 'sch.status.seasonal': 'موعد موسمي', 'sch.status.closed': 'انتهى الموعد', 'sch.status.today': 'آخر يوم للتقديم', 'sch.status.passed': 'انتهى موعد التقديم — تابع الجولة الجاية', 'sch.status.seasonalWord': 'الموعد موسمي',
 'sch.countdown': '{label} · آخر موعد {date}', 'sch.remaining': 'متبقية',
@@ -294,7 +301,7 @@ ar: {
 'tr.total': 'الإجمالي:', 'tr.prefDate': 'الموعد المفضل:', 'tr.noteDefault': 'يراجع فريق يوني بريدج الطلب ويحدث حالته هنا.',
 'tr.docs': 'المستندات', 'tr.noDocs': 'لسه مفيش مستندات مرفوعة.', 'tr.uploadLabel': 'ملف PDF أو صورة JPG أو PNG، حتى 4 ميجابايت',
 'tr.upload': 'ارفع الملف', 'tr.fileSize': 'اختار ملف بحجم 4 ميجابايت أو أقل.', 'tr.uploadFail': 'تعذر رفع الملف.',
-'tr.pages': ' — {lang} × {pages} صفحة', 'tr.quote': 'حسب عرض السعر',
+'tr.pages': ' — {lang} × {pages} صفحة', 'tr.quote': 'حسب عرض السعر', 'tr.ownerName': 'الاسم', 'tr.ownerPhone': 'الهاتف',
 'adm.loginTitle': 'دخول الفريق', 'adm.loginSub': 'كل عضو في الفريق ليه حسابه الخاص. المسؤول يقدر يدخل بالبريد وكلمة السر، أو بكلمة سر المسؤول فقط.',
 'adm.emailOpt': 'البريد الإلكتروني (اختياري للمسؤول)', 'adm.password': 'كلمة السر', 'adm.login': 'دخول',
 'adm.dashboard': 'لوحة الفريق', 'adm.admin': 'مسؤول', 'adm.staff': 'موظف', 'adm.logout': 'خروج',
@@ -310,7 +317,8 @@ ar: {
 'adm.account': 'حسابي', 'adm.pf.name': 'الاسم', 'adm.pf.email': 'البريد الإلكتروني', 'adm.pf.save': 'احفظ بياناتي', 'adm.pf.saved': 'تم حفظ بيانات حسابك.',
 'adm.pw.current': 'كلمة السر الحالية', 'adm.pw.next': 'كلمة السر الجديدة (6 أحرف على الأقل)', 'adm.pw.change': 'غيّر كلمة السر', 'adm.pw.changed': 'تم تغيير كلمة السر.',
 'adm.members': 'أعضاء الفريق', 'adm.m.name': 'اسم العضو', 'adm.m.email': 'البريد الإلكتروني', 'adm.m.role': 'الدور', 'adm.m.staff': 'موظف', 'adm.m.admin': 'مسؤول', 'adm.m.password': 'كلمة السر (إلزامية للحساب الجديد)', 'adm.m.active': 'الحساب مفعّل', 'adm.m.add': 'أضف عضوًا', 'adm.m.cancel': 'إلغاء التعديل', 'adm.m.save': 'احفظ التعديل', 'adm.m.edit': 'تعديل', 'adm.m.delete': 'حذف', 'adm.m.activeWord': 'مفعّل', 'adm.m.suspended': 'موقوف', 'adm.m.deleteConfirm': 'حذف حساب العضو نهائيًا؟',
-'adm.downloadFail': 'تعذر تنزيل الملف.'
+'adm.downloadFail': 'تعذر تنزيل الملف.',
+'adm.partialFail': 'تعذّر تحميل بعض الأقسام: {sections} — الأقسام الأخرى معروضة بالأسفل.', 'adm.sectionFail': 'تعذّر تحميل هذا القسم.', 'adm.retry': 'إعادة المحاولة', 'adm.loadFail': 'تعذّر تحميل لوحة الفريق.', 'adm.catalog': 'الكتالوج'
 },
 en: {
 'header.themeDark': 'Dark mode', 'header.themeLight': 'Light mode',
@@ -352,8 +360,8 @@ en: {
 'uni.title': 'Universities & destinations', 'uni.sub': 'Compare universities by country, major and cost, and open any university to see its requirements and application windows.',
 'uni.topDest': 'Top destinations:', 'uni.countBig': 'universities', 'uni.filtersMore': 'More filters',
 'uni.compareAdd': 'Add to compare', 'uni.compareRemove': 'Remove from compare', 'uni.compareTitle': 'Compare the two universities', 'uni.compareGo': 'Compare the two', 'uni.compareClear': 'Clear selection', 'uni.comparePickOne': 'Pick one more university to compare', 'uni.compareReady': 'Two universities ready to compare', 'uni.compareOnly2': 'Choose only two universities to compare.',
-'uni.compareCols.country': 'Country', 'uni.compareCols.city': 'City', 'uni.compareCols.kind': 'Type', 'uni.compareCols.lang': 'Study language', 'uni.compareCols.tuition': 'Tuition fees', 'uni.compareCols.levels': 'Degree levels', 'uni.compareCols.appFee': 'Application fee',
-'cmp.title': 'Compare', 'cmp.close': 'Close', 'cmp.remove': 'Remove', 'cmp.unis': 'Universities', 'cmp.schs': 'Scholarships', 'cmp.countries': 'Countries',
+'uni.compareCols.country': 'Country', 'uni.compareCols.city': 'City', 'uni.compareCols.kind': 'Type', 'uni.compareCols.lang': 'Study language', 'uni.compareCols.tuition': 'Tuition fees', 'uni.compareCols.levels': 'Degree levels', 'uni.compareCols.appFee': 'Application fee', 'uni.feeUnverified': 'Application fees are confirmed at application time — check the university’s official page',
+'cmp.close': 'Close', 'cmp.remove': 'Remove', 'cmp.unis': 'Universities', 'cmp.schs': 'Scholarships', 'cmp.countries': 'Countries',
 'cmp.countriesTitle': 'Compare two countries', 'cmp.countriesSub': 'Pick two catalog countries and compare them on language, tuition and application periods.', 'cmp.countryA': 'First country', 'cmp.countryB': 'Second country', 'cmp.pickCountry': 'Choose a country', 'cmp.compareCountries': 'Compare the two countries', 'cmp.pickBoth': 'Choose both countries first.', 'cmp.sameCountry': 'Choose two different countries.',
 'cmp.countriesPickOne': 'Pick one more country to compare', 'cmp.countriesReady': 'Two countries ready to compare', 'cmp.countriesOnly2': 'Choose only two countries to compare.', 'cmp.countriesHint': 'Add it to compare and compare it with another country from the compare bar.',
 'cmp.cols.langRule': 'Language rule', 'cmp.cols.noLang': 'Admission without a language certificate', 'cmp.cols.prep': 'Preparatory year', 'cmp.cols.periods': 'Application periods', 'cmp.cols.unis': 'Number of universities', 'cmp.cols.tuition': 'Tuition range (per year, approximate)', 'cmp.cols.levels': 'Available levels', 'cmp.cols.langs': 'Study languages',
@@ -378,7 +386,7 @@ en: {
 'sch.searchPh': 'e.g. Turkey, Master’s, Erasmus…', 'sch.f.search': 'Search scholarships', 'sch.f.country': 'Country', 'sch.f.allCountries': 'All countries', 'sch.f.level': 'Degree level', 'sch.f.allLevels': 'All levels', 'sch.f.funding': 'Funding', 'sch.f.allFunding': 'All', 'sch.f.full': 'Fully funded', 'sch.f.partial': 'Partial support', 'sch.f.deadline': 'Deadline', 'sch.f.allDeadlines': 'All deadlines', 'sch.f.d7': 'Closing within 7 days', 'sch.f.d30': 'Closing within 30 days', 'sch.f.open': 'Opening soon', 'sch.f.sort': 'Sort', 'sch.f.sortDeadline': 'Nearest deadline', 'sch.f.sortLatest': 'Latest (by opening date)', 'sch.f.sortName': 'Name',
 'sch.q.all': 'All', 'sch.q.full': 'Fully funded', 'sch.q.d7': 'Closing within 7 days', 'sch.q.d30': 'Closing within 30 days', 'sch.q.noielts': 'No IELTS / with a preparatory year',
 'sch.count': 'Showing {n} of {t} scholarships.', 'sch.noResults': 'No matching scholarships — try loosening the filters.',
-'sch.compareGo': 'Compare the two scholarships', 'sch.compareClear': 'Clear selection', 'sch.comparePickOne': 'Pick one more scholarship to compare', 'sch.compareReady': 'Two scholarships ready to compare', 'sch.compareTitle': 'Compare the two scholarships', 'sch.compareOnly2': 'Choose only two scholarships to compare.', 'sch.compareCols.funding': 'Funding', 'sch.compareCols.country': 'Country', 'sch.compareCols.level': 'Degree', 'sch.compareCols.coverage': 'Coverage', 'sch.compareCols.deadline': 'Deadline', 'sch.compareCols.status': 'Status', 'sch.detailsOf': 'Details of {title}',
+'sch.compareGo': 'Compare the two scholarships', 'sch.comparePickOne': 'Pick one more scholarship to compare', 'sch.compareReady': 'Two scholarships ready to compare', 'sch.compareTitle': 'Compare the two scholarships', 'sch.compareOnly2': 'Choose only two scholarships to compare.', 'sch.compareCols.funding': 'Funding', 'sch.compareCols.country': 'Country', 'sch.compareCols.level': 'Degree', 'sch.compareCols.coverage': 'Coverage', 'sch.compareCols.deadline': 'Deadline', 'sch.compareCols.status': 'Status', 'sch.detailsOf': 'Details of {title}',
 'sch.coverage': 'Coverage:', 'sch.details': 'Details', 'sch.save': 'Save to My Space', 'sch.saved': 'Saved ✓', 'sch.shareWa': 'Share on WhatsApp', 'sch.compare': 'Compare',
 'sch.status.seasonal': 'Seasonal date', 'sch.status.closed': 'Deadline passed', 'sch.status.today': 'Last day to apply', 'sch.status.passed': 'The application deadline has passed — follow the next round', 'sch.status.seasonalWord': 'Seasonal date',
 'sch.countdown': '{label} · Last date {date}', 'sch.remaining': 'remaining',
@@ -437,7 +445,7 @@ en: {
 'tr.total': 'Total:', 'tr.prefDate': 'Preferred appointment:', 'tr.noteDefault': 'The UniBridge team reviews the request and updates its status here.',
 'tr.docs': 'Documents', 'tr.noDocs': 'No documents uploaded yet.', 'tr.uploadLabel': 'A PDF file or JPG/PNG image, up to 4 MB',
 'tr.upload': 'Upload the file', 'tr.fileSize': 'Choose a file of 4 MB or less.', 'tr.uploadFail': 'Could not upload the file.',
-'tr.pages': ' — {lang} × {pages} pages', 'tr.quote': 'Per quote',
+'tr.pages': ' — {lang} × {pages} pages', 'tr.quote': 'Per quote', 'tr.ownerName': 'Name', 'tr.ownerPhone': 'Phone',
 'adm.loginTitle': 'Team login', 'adm.loginSub': 'Every team member has their own account. An admin can log in with email and password, or with the admin password only.',
 'adm.emailOpt': 'Email (optional for admin)', 'adm.password': 'Password', 'adm.login': 'Log in',
 'adm.dashboard': 'Team dashboard', 'adm.admin': 'Admin', 'adm.staff': 'Staff', 'adm.logout': 'Log out',
@@ -453,7 +461,8 @@ en: {
 'adm.account': 'My account', 'adm.pf.name': 'Name', 'adm.pf.email': 'Email', 'adm.pf.save': 'Save my details', 'adm.pf.saved': 'Your account details were saved.',
 'adm.pw.current': 'Current password', 'adm.pw.next': 'New password (at least 6 characters)', 'adm.pw.change': 'Change password', 'adm.pw.changed': 'Your password was changed.',
 'adm.members': 'Team members', 'adm.m.name': 'Member name', 'adm.m.email': 'Email', 'adm.m.role': 'Role', 'adm.m.staff': 'Staff', 'adm.m.admin': 'Admin', 'adm.m.password': 'Password (required for a new account)', 'adm.m.active': 'Account active', 'adm.m.add': 'Add member', 'adm.m.cancel': 'Cancel editing', 'adm.m.save': 'Save changes', 'adm.m.edit': 'Edit', 'adm.m.delete': 'Delete', 'adm.m.activeWord': 'Active', 'adm.m.suspended': 'Suspended', 'adm.m.deleteConfirm': 'Delete the member’s account permanently?',
-'adm.downloadFail': 'Could not download the file.'
+'adm.downloadFail': 'Could not download the file.',
+'adm.partialFail': 'Some sections failed to load: {sections} — the other sections are shown below.', 'adm.sectionFail': 'This section failed to load.', 'adm.retry': 'Retry', 'adm.loadFail': 'Could not load the team dashboard.', 'adm.catalog': 'Catalog'
 }
 };
 function t(key, vars) {
@@ -474,7 +483,6 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 })[char]);
 const priceLabel = (price, mode) => mode === 'quote' ? t('common.perQuote') : (mode === 'from' ? t('common.from') + ' ' : '') + (price === 0 ? t('common.free') : money(price));
 const field = (name, label, attributes = '') => `<label class="field">${label}<input name="${name}" ${attributes}></label>`;
-let token = sessionStorage.getItem('ub-beta-admin') || '';
 let currentMember = null;
 let routeVersion = 0;
 let servicesData = null;
@@ -523,11 +531,13 @@ function preloadImgs(urls) {
 }
 
 async function api(path, body, authenticated = false) {
+  // Team auth is a server-set HttpOnly cookie (ub-admin): the browser sends
+  // it automatically via credentials below. The `authenticated` flag is kept
+  // for call-site compatibility only — no token is stored or sent from JS.
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (authenticated) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST', headers,
+    method: body === undefined ? 'GET' : 'POST', headers, credentials: 'same-origin',
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json();
@@ -890,7 +900,7 @@ function countryTuitionRange(c) {
   const order = ['free', 'low', 'mid', 'high'];
   const labels = { free: t('uni.f.feeFree'), low: t('uni.f.feeLow'), mid: t('uni.f.feeMid'), high: t('uni.f.feeHigh') };
   const buckets = [...new Set((c.universities || []).map(u => tuitionBucket(u)).filter(b => b !== 'unknown'))];
-  return buckets.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(b => labels[b]).join('، ') || '—';
+  return joinList(buckets.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(b => labels[b])) || '—';
 }
 function countryCompareTable(a, b) {
   const rows = c => ([
@@ -904,8 +914,8 @@ function countryCompareTable(a, b) {
     [t('cmp.cols.levels'), esc(joinList([...new Set((c.universities || []).flatMap(u => u.stages || []))].map(levelName)))]
   ]);
   const ra = rows(a), rb = rows(b);
-  return `<div class="card"><h3>${t('cmp.countriesTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc((a.flag || '') + ' ' + countryName(a))}</th><th>${esc((b.flag || '') + ' ' + countryName(b))}</th></tr></thead>
-  <tbody>${ra.map(([label, x], i) => `<tr><td><strong>${esc(label)}</strong></td><td>${x}</td><td>${rb[i][1]}</td></tr>`).join('')}</tbody></table>
+  return `<div class="card"><h3>${t('cmp.countriesTitle')}</h3><div class="table-scroll"><table class="price-table compare-table"><thead><tr><th></th><th>${esc((a.flag || '') + ' ' + countryName(a))}</th><th>${esc((b.flag || '') + ' ' + countryName(b))}</th></tr></thead>
+  <tbody>${ra.map(([label, x], i) => `<tr><td><strong>${esc(label)}</strong></td><td>${x}</td><td>${rb[i][1]}</td></tr>`).join('')}</tbody></table></div>
   <div class="actions start"><a class="button" href="/universities?country=${encodeURIComponent(a.id)}">${t('cd.title', { name: countryName(a) })}</a><a class="button ghost" href="/universities?country=${encodeURIComponent(b.id)}">${t('cd.title', { name: countryName(b) })}</a></div></div>`;
 }
 /* أزرار شريط المقارنة العائم + زر مقارنة الدولة */
@@ -951,10 +961,10 @@ function uniCompareTable(items) {
     [t('uni.compareCols.lang'), joinList((a.uni.studyLanguages || []).map(studyLangName)), joinList((b.uni.studyLanguages || []).map(studyLangName))],
     [t('uni.compareCols.tuition'), uniTuition(a.uni), uniTuition(b.uni)],
     [t('uni.compareCols.levels'), joinList((a.uni.stages || []).map(levelName)), joinList((b.uni.stages || []).map(levelName))],
-    [t('uni.compareCols.appFee'), uniFee(a.uni), uniFee(b.uni)]
+    [t('uni.compareCols.appFee'), uniFeeDisplay(a.uni), uniFeeDisplay(b.uni)]
   ];
-  return `<div class="card"><h3>${t('uni.compareTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(uniName(a.uni))}</th><th>${esc(uniName(b.uni))}</th></tr></thead>
-  <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
+  return `<div class="card"><h3>${t('uni.compareTitle')}</h3><div class="table-scroll"><table class="price-table compare-table"><thead><tr><th></th><th>${esc(uniName(a.uni))}</th><th>${esc(uniName(b.uni))}</th></tr></thead>
+  <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table></div>
   <div class="actions start"><a class="button" href="/universities?country=${encodeURIComponent(a.country.id)}&university=${encodeURIComponent(uniName(a.uni))}">${t('common.details')}</a><a class="button ghost" href="/universities?country=${encodeURIComponent(b.country.id)}&university=${encodeURIComponent(uniName(b.uni))}">${t('common.details')}</a></div></div>`;
 }
 document.addEventListener('click', event => {
@@ -1140,7 +1150,7 @@ function universityDetail(c, uni) {
     <div class="eb-detail-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg?v=2"></div></div>
   <div class="eb-info-cards">
     <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoTuition')}</div><div class="v">${esc(uniTuition(uni))}</div></div>
-    <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoAppFee')}</div><div class="v">${esc(uniFee(uni))}</div></div>
+    <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoAppFee')}</div><div class="v">${esc(uniFeeDisplay(uni))}</div></div>
     <div class="card eb-info-card"><div class="k">${svgDoc}${t('ud.infoMoi')}</div><div class="v">${uni.moiAccepted ? t('ud.moiYes') : t('ud.moiNo')}</div></div>
     <div class="card eb-info-card"><div class="k">${svgLang}${t('ud.infoLang')}</div><div class="v">${esc(uniLangText(uni))}</div></div>
   </div>
@@ -1299,14 +1309,14 @@ function compareTable(items) {
     [t('sch.compareCols.deadline'), countdownText(a), countdownText(b)],
     [t('sch.compareCols.status'), deadlineStatus(a).label, deadlineStatus(b).label]
   ];
-  return `<div class="card"><h3>${t('sch.compareTitle')}</h3><table class="price-table compare-table"><thead><tr><th></th><th>${esc(schTitle(a))}</th><th>${esc(schTitle(b))}</th></tr></thead>
-  <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
+  return `<div class="card"><h3>${t('sch.compareTitle')}</h3><div class="table-scroll"><table class="price-table compare-table"><thead><tr><th></th><th>${esc(schTitle(a))}</th><th>${esc(schTitle(b))}</th></tr></thead>
+  <tbody>${rows.map(([label, x, y]) => `<tr><td><strong>${esc(label)}</strong></td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table></div>
   <div class="actions start"><a class="button" href="/scholarships?id=${encodeURIComponent(a.id)}">${t('sch.detailsOf', { title: schTitle(a) })}</a><a class="button ghost" href="/scholarships?id=${encodeURIComponent(b.id)}">${t('sch.detailsOf', { title: schTitle(b) })}</a></div></div>`;
 }
 function nearestDeadline(newsItems, schItems) {
   const pool = [
-    ...(newsItems || []).filter(i => i.deadline).map(i => ({ title: newsTitle(i), deadline: i.deadline, link: '/closing-soon', kind: 'خبر' })),
-    ...(schItems || []).filter(i => i.deadline).map(i => ({ title: schTitle(i), deadline: i.deadline, link: '/scholarships?id=' + encodeURIComponent(i.id), kind: 'منحة' }))
+    ...(newsItems || []).filter(i => i.deadline).map(i => ({ title: newsTitle(i), deadline: i.deadline, link: '/closing-soon' })),
+    ...(schItems || []).filter(i => i.deadline).map(i => ({ title: schTitle(i), deadline: i.deadline, link: '/scholarships?id=' + encodeURIComponent(i.id) }))
   ].map(i => ({ ...i, days: daysUntil(i.deadline) })).filter(i => i.days !== null && i.days >= 0)
     .sort((a, b) => a.days - b.days);
   return pool[0] || null;
@@ -1984,7 +1994,11 @@ function track() {
       const data = await api('/api/track/' + encodeURIComponent(code));
       const itemLines = (data.items || []).map(item => `<li>${esc(isEn() ? ((SERVICE_EN[item.id] && SERVICE_EN[item.id].name) || item.name) : item.name)}${item.language ? t('tr.pages', { lang: esc(isEn() ? (TRANS_LANG_EN[item.languageId] || item.language) : item.language), pages: esc(item.pages) }) : ''} · <b>${item.price === null || item.price === undefined ? t('tr.quote') : priceLabel(item.price, item.mode)}</b></li>`).join('');
       const serviceNameShown = isEn() ? (data.items || []).map(item => (SERVICE_EN[item.id] && SERVICE_EN[item.id].name) || item.name).join(' + ') : data.service_name;
+      const ownerParts = [];
+      if (data.name) ownerParts.push(`${t('tr.ownerName')}: <bdi>${esc(data.name)}</bdi>`);
+      if (data.phone_masked) ownerParts.push(`${t('tr.ownerPhone')}: <bdi dir="ltr">${esc(data.phone_masked)}</bdi>`);
       result.innerHTML = `<article class="form-card follow"><div class="row"><h2>${esc(serviceNameShown)}</h2><span class="badge">${esc(statusName(data.status))}</span></div>
+      ${ownerParts.length ? `<p class="muted">${ownerParts.join(' · ')}</p>` : ''}
       <ul class="clean-list">${itemLines}</ul>
       <p><strong>${t('tr.total')}</strong> ${money(data.total ?? 0)}${data.has_quote ? t('req.plusQuote') : ''}</p>
       ${data.preferred_date || data.preferred_time ? `<p class="muted">${t('tr.prefDate')} ${esc(data.preferred_date || '')} ${esc(data.preferred_time || '')}</p>` : ''}
@@ -2036,10 +2050,10 @@ function login() {
     const button = form.querySelector('button');
     button.disabled = true;
     try {
+      // The server sets the HttpOnly ub-admin cookie on success — no token
+      // is stored in JS.
       const result = await api('/api/admin/login', Object.fromEntries(new FormData(form)));
-      token = result.token;
       currentMember = result.member;
-      sessionStorage.setItem('ub-beta-admin', token);
       render();
     } catch (error) {
       message(form.querySelector('.notice'), error.message, true);
@@ -2059,22 +2073,37 @@ function memberDetails(r) {
   return rows ? `<dl class="request-review small staff-details">${rows}</dl>` : '';
 }
 async function admin(version) {
-  if (!token) return login();
-  let me, queue, svc, notif, catalogStatus, contestData;
-  try {
-    [me, queue, svc, notif, catalogStatus, contestData] = await Promise.all([
-      api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
-      loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true),
-      api('/api/admin/contest', undefined, true)
-    ]);
-  } catch (error) {
-    if (error.status !== 401) throw error;
-    token = '';
-    sessionStorage.removeItem('ub-beta-admin');
-    if (version === routeVersion) login();
+  // Auth is the server-set HttpOnly cookie: /me tells us whether the
+  // session is valid. Every section loads independently (allSettled), so one
+  // failing call never leaves the page blank — failed sections show a note
+  // and the banner offers a retry.
+  const results = await Promise.allSettled([
+    api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
+    loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true),
+    api('/api/admin/contest', undefined, true)
+  ]);
+  if (version !== routeVersion) return;
+  const [meR, queueR, svcR, notifR, catalogR, contestR] = results;
+  if (meR.status === 'rejected') {
+    if (meR.reason && meR.reason.status === 401) { currentMember = null; login(); return; }
+    main.innerHTML = `<section class="view"><div class="section-title"><h1>${t('adm.dashboard')}</h1></div>
+    <div class="notice error" role="alert">${esc((meR.reason && meR.reason.message) || t('adm.loadFail'))}</div>
+    <div class="actions start"><button class="button" id="admin-retry" type="button">${t('adm.retry')}</button></div></section>`;
+    document.querySelector('#admin-retry').addEventListener('click', () => admin(version));
     return;
   }
-  if (version !== routeVersion) return;
+  const me = meR.value;
+  const failed = [];
+  const queue = queueR.status === 'fulfilled' ? queueR.value : (failed.push(t('adm.requests')), { requests: [], statuses: [] });
+  const svc = svcR.status === 'fulfilled' ? svcR.value : (failed.push(t('adm.svcTitle')), { services: [], translationPrices: [] });
+  const notif = notifR.status === 'fulfilled' ? notifR.value : (failed.push(t('adm.notifTitle')), { unread: 0, notifications: [] });
+  const catalogStatus = catalogR.status === 'fulfilled' ? catalogR.value : (failed.push(t('adm.catalog')), { countries: 0, universities: 0, worldCountries: 0, dataUpdatedAt: '' });
+  const contestData = contestR.status === 'fulfilled' ? contestR.value : (failed.push(t('adm.contest')), { entries: [] });
+  // loadServices() caches its promise, including a rejection — drop it so a
+  // retry actually re-fetches the services.
+  if (svcR.status === 'rejected') servicesPromise = null;
+  const failedSet = new Set(failed);
+  const failNote = label => failedSet.has(label) ? `<p class="notice error small" role="alert">${t('adm.sectionFail')}</p>` : '';
   currentMember = me;
   const isAdmin = me.role === 'admin';
   let members = [], changes = [];
@@ -2091,15 +2120,18 @@ async function admin(version) {
   <p class="muted">${esc(me.name)} · ${esc(me.email)} · ${isAdmin ? t('adm.admin') : t('adm.staff')}</p></div>
   <div class="actions"><button id="bell" class="button ghost" type="button">${t('adm.notif')} <span id="bell-count" class="bell-badge">${notif.unread || ''}</span></button>
   <button id="logout" class="button ghost">${t('adm.logout')}</button></div></div>
+  ${failed.length ? `<div class="notice error" role="alert">${esc(t('adm.partialFail', { sections: joinList(failed) }))}</div><div class="actions start"><button class="button" id="admin-retry" type="button">${t('adm.retry')}</button></div>` : ''}
   <div id="notif-panel" class="card" hidden><div class="row"><h2>${t('adm.notifTitle')}</h2><button id="notif-seen" class="button ghost" type="button">${t('adm.markSeen')}</button></div>
+  ${failNote(t('adm.notifTitle'))}
   <div id="notif-list">${notif.notifications.map(n => `<div class="admin-item"><strong>${esc(n.title)}</strong> <span class="small muted">${esc(n.created)}</span>${n.seen ? '' : ` <span class="badge">${t('adm.new')}</span>`}<div class="small">${esc(n.body)}</div></div>`).join('') || `<p class="muted">${t('adm.noNotif')}</p>`}</div></div>
   <div class="grid three stats-grid">
     <article class="card"><h3>${t('adm.totalReq')}</h3><p class="stat">${requests.length}</p></article>
     <article class="card"><h3>${t('adm.consultCount')}</h3><p class="stat">${consultCount}</p></article>
     <article class="card"><h3>${t('adm.totalAmounts')}</h3><p class="stat">${money(revenue)}</p></article>
   </div>
-  <p class="small muted">${t('adm.catalogLine', { c: catalogStatus.countries, u: catalogStatus.universities, w: catalogStatus.worldCountries, date: catalogStatus.dataUpdatedAt || '' })}</p>
+  ${failedSet.has(t('adm.catalog')) ? `<p class="notice error small" role="alert">${t('adm.sectionFail')}</p>` : `<p class="small muted">${t('adm.catalogLine', { c: catalogStatus.countries, u: catalogStatus.universities, w: catalogStatus.worldCountries, date: catalogStatus.dataUpdatedAt || '' })}</p>`}
   <section class="card"><h2>${t('adm.requests')}</h2>
+  ${failNote(t('adm.requests'))}
   ${requests.map(r => `<article class="admin-item"><div class="row"><h3>${esc(r.name)}</h3><span class="badge">${esc(r.status)}</span></div>
     <p class="small">${(r.items || []).map(i => esc(i.name) + (i.language ? ` (${esc(i.language)} × ${esc(i.pages)})` : '') + ' · ' + (i.price === null || i.price === undefined ? t('adm.quoteWord') : money(i.price))).join(' + ')}</p>
     <p class="small"><strong>${t('adm.reqTotal')}</strong> ${money(r.total || 0)}${r.has_quote ? t('req.plusQuote') : ''}</p>
@@ -2111,10 +2143,12 @@ async function admin(version) {
     ${(r.documents || []).map(f => `<button class="button ghost download" type="button" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join('')}
   </article>`).join('') || `<p class="muted">${t('adm.noRequests')}</p>`}</section>
   <section class="card"><h2>${t('adm.contest')}</h2>
+  ${failNote(t('adm.contest'))}
   ${contestData.entries.map(e => `<article class="admin-item"><div class="row"><h3>${esc(e.name)}</h3><span class="small muted">${esc(e.created)}</span></div>
   <p class="small"><bdi dir="ltr">${esc(e.phone)}</bdi> · ${esc(e.country)}${e.friends ? ' · ' + esc(e.friends) : ''}</p>
   <p class="small muted">${t('contest.code')}: <bdi>${esc(e.id)}</bdi></p></article>`).join('') || `<p class="muted">${t('adm.noContest')}</p>`}</section>
   <div class="workspace-grid"><section class="card"><h2>${t('adm.svcTitle')}</h2>
+  ${failNote(t('adm.svcTitle'))}
   ${isAdmin ? `<form id="service-editor"><div class="form-grid">
     ${field('name', t('adm.ed.name'), 'required maxlength="90"')}
     ${field('duration', t('adm.ed.duration'), 'required maxlength="90"')}
@@ -2150,8 +2184,9 @@ async function admin(version) {
     <button class="button ghost danger delete-member" data-id="${esc(m.id)}">${t('adm.m.delete')}</button></span></div>`).join('')}
   </section>` : ''}
   </section>`;
+  document.querySelector('#admin-retry')?.addEventListener('click', () => admin(version));
   const refreshBell = async () => {
-    if (!token || location.pathname !== '/admin') return;
+    if (location.pathname !== '/admin') return;
     try {
       const n = await api('/api/admin/notifications', undefined, true);
       const badge = document.querySelector('#bell-count');
@@ -2167,11 +2202,11 @@ async function admin(version) {
     await api('/api/admin/notifications/seen', {}, true).catch(() => {});
     admin(version);
   });
-  document.querySelector('#logout').addEventListener('click', () => {
-    api('/api/admin/logout', {}, true).catch(() => {});
-    token = '';
+  document.querySelector('#logout').addEventListener('click', async () => {
+    // Await the server call so the ub-admin cookie is cleared before the
+    // re-render probes /me — otherwise the dashboard would flash back.
+    await api('/api/admin/logout', {}, true).catch(() => {});
     currentMember = null;
-    sessionStorage.removeItem('ub-beta-admin');
     render();
   });
   main.querySelectorAll('.request-update').forEach(form => form.addEventListener('submit', async event => {
@@ -2192,7 +2227,7 @@ async function admin(version) {
   }));
   main.querySelectorAll('.download').forEach(button => button.addEventListener('click', async () => {
     try {
-      const response = await fetch('/api/admin/documents/' + encodeURIComponent(button.dataset.id), { headers: { Authorization: 'Bearer ' + token } });
+      const response = await fetch('/api/admin/documents/' + encodeURIComponent(button.dataset.id), { credentials: 'same-origin' });
       if (!response.ok) throw new Error(t('adm.downloadFail'));
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a');

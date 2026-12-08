@@ -10,6 +10,7 @@ import email.utils
 import gzip
 import hashlib
 import hmac
+import ipaddress
 import json
 import mimetypes
 import os
@@ -18,12 +19,14 @@ import re
 import secrets
 import sqlite3
 import sys
+import threading
 import time
+import traceback
 from contextlib import closing
-from datetime import date, time as clock_time
+from datetime import date, datetime, time as clock_time, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -56,6 +59,91 @@ if not os.getenv("UNIBRIDGE_ADMIN_PASSWORD") and not PASSWORD_PATH.exists():
     with os.fdopen(descriptor, "w") as password_file:
         password_file.write(secrets.token_urlsafe(20))
 SEED_PASSWORD = os.getenv("UNIBRIDGE_ADMIN_PASSWORD") or PASSWORD_PATH.read_text().strip()
+
+# --- brute-force / abuse protection (in-memory, no Redis, no paid service) ---
+# Login lockout (audit item 2): five failed logins on the same account or
+# from the same client IP lock that key for 15 minutes. The error message
+# stays the same generic one, so a lockout never reveals whether the email
+# or the password was wrong. A successful login clears both keys.
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCK_SECONDS = 15 * 60
+_LOGIN_FAILURES = {}
+_LOGIN_FAILURES_LOCK = threading.Lock()
+
+# Submission caps (audit item 7): 10 requests/day and 5 contest entries/day
+# per client, keyed by client IP when it can be identified, else by the
+# submitted phone number (so a shared proxy IP never caps every visitor
+# at once). Counts reset daily (server-local calendar day).
+SUBMIT_LIMITS = {"request": 10, "contest": 5}
+_SUBMIT_LIMITS = {}
+_SUBMIT_LIMITS_LOCK = threading.Lock()
+
+
+def _client_ip(handler):
+    """Best-effort client IP: first hop of X-Forwarded-For when present,
+    else the direct peer. Returns None for loopback/private peers without a
+    forwarded header — behind the local proxy every request looks like
+    127.0.0.1, and an IP lock there would lock out every visitor at once."""
+    forwarded = (handler.headers.get("X-Forwarded-For", "") or "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    peer = handler.client_address[0] if handler.client_address else ""
+    try:
+        addr = ipaddress.ip_address(peer)
+    except ValueError:
+        return None
+    if addr.is_loopback or addr.is_private:
+        return None
+    return peer
+
+
+def _login_keys(handler, email):
+    keys = ["acct:" + (email or OWNER_EMAIL).lower()]
+    ip = _client_ip(handler)
+    if ip:
+        keys.append("ip:" + ip)
+    return keys
+
+
+def _login_locked(handler, email):
+    now = time.time()
+    with _LOGIN_FAILURES_LOCK:
+        for key in _login_keys(handler, email):
+            state = _LOGIN_FAILURES.get(key)
+            if state and now < state["locked_until"]:
+                return True
+    return False
+
+
+def _login_record_failure(handler, email):
+    now = time.time()
+    with _LOGIN_FAILURES_LOCK:
+        for key in _login_keys(handler, email):
+            state = _LOGIN_FAILURES.get(key)
+            if not state or now - state["window_start"] > LOGIN_LOCK_SECONDS:
+                state = {"count": 0, "window_start": now, "locked_until": 0}
+                _LOGIN_FAILURES[key] = state
+            state["count"] += 1
+            if state["count"] >= LOGIN_MAX_FAILURES:
+                state["locked_until"] = now + LOGIN_LOCK_SECONDS
+                state["count"] = 0
+                print(f"[login] lockout: {key} for {LOGIN_LOCK_SECONDS // 60} minutes",
+                      file=sys.stderr, flush=True)
+
+
+def _login_clear_failures(handler, email):
+    with _LOGIN_FAILURES_LOCK:
+        for key in _login_keys(handler, email):
+            _LOGIN_FAILURES.pop(key, None)
+
+
+def mask_phone(phone):
+    """Mask a phone number for the tracking page (audit item 11): first
+    three digits, ellipsis, last two digits (e.g. 010•••49)."""
+    digits = "".join(c for c in (phone or "") if c.isdecimal())
+    if len(digits) < 5:
+        return "•••"
+    return digits[:3] + "•••" + digits[-2:]
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_PG = bool(DATABASE_URL)
@@ -303,12 +391,25 @@ def price_request_items(raw_items):
     services = {row["id"]: row for row in db_all("SELECT * FROM services")}
     languages = {row["id"]: row for row in db_all("SELECT * FROM translation_prices")}
     items, total, has_quote = [], 0, False
+    seen = set()
     for raw in raw_items:
         if not isinstance(raw, dict):
             raise Invalid("راجع الخدمات المختارة.")
         service = services.get(raw.get("id"))
         if service is None:
             raise Invalid("اختار خدمة من القائمة.")
+        # The same service must not be charged twice in one request
+        # (audit item 19): a plain service counts once; a translation row
+        # is distinct per language + page count, so only an exact duplicate
+        # translation row is skipped.
+        if service["id"] == "translation":
+            pages = raw.get("pages", 1)
+            key = ("translation", raw.get("language", ""), pages if type(pages) is int else 1)
+        else:
+            key = (service["id"],)
+        if key in seen:
+            continue
+        seen.add(key)
         item = {"id": service["id"], "name": service["name"], "mode": service["mode"],
                 "duration": service["duration"], "price": service["price"]}
         for key in ("country", "note"):
@@ -818,7 +919,11 @@ def assistant(question, history, lang="ar"):
         except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
             pass
     reply, offer = guided_fallback(question, lang)
-    return {"reply": reply, "offer": offer, "mode": "guided", "followUps": []}
+    # Guided mode used to return no follow-ups, leaving the user with
+    # nothing to tap after the first reply — offer fixed next steps.
+    follow = (["Bachelor's", "Master's", "Studying in Italy", "Scholarships"] if lang == "en"
+              else ["بكالوريوس", "ماجستير", "الدراسة في إيطاليا", "المنح الدراسية"])
+    return {"reply": reply, "offer": offer, "mode": "guided", "followUps": follow}
 
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
@@ -826,6 +931,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-zycOqB7U4gVr9FiUcxXJbOWFLChGdjuZVPR4EknsLrs='; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         super().end_headers()
 
     def log_request(self, code="-", size="-"):
@@ -849,6 +956,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        cookie = getattr(self, "_pending_cookie", None)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+            self._pending_cookie = None
         if gz is not None:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -856,6 +967,39 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
+
+    def _cookie_secure(self):
+        """Set the Secure flag when the request came over HTTPS: either the
+        hosting frontend says so (X-Forwarded-Proto), or the Host is not a
+        local address. Local plain-HTTP testing stays workable."""
+        if (self.headers.get("X-Forwarded-Proto", "") or "").lower() == "https":
+            return True
+        host = (self.headers.get("Host", "") or "").split(":")[0].lower()
+        return host not in ("", "localhost", "127.0.0.1", "::1")
+
+    def _set_admin_cookie(self, token, max_age=8 * 3600):
+        """Stage an HttpOnly team cookie (audit item 15). It is emitted by
+        json() as a Set-Cookie header; the token value itself is never
+        written to any file or log."""
+        value = f"ub-admin={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}"
+        if self._cookie_secure():
+            value += "; Secure"
+        self._pending_cookie = value
+
+    def _clear_admin_cookie(self):
+        self._set_admin_cookie("", max_age=0)
+
+    def _cookie_token(self):
+        for part in (self.headers.get("Cookie", "") or "").split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == "ub-admin":
+                return value.strip()
+        return ""
+
+    def _auth_token(self):
+        """Session token: Authorization Bearer first (kept for
+        compatibility), otherwise the HttpOnly team cookie."""
+        return self.headers.get("Authorization", "").removeprefix("Bearer ") or self._cookie_token()
 
     def catalog(self):
         """Serve /api/catalog from the once-built payload (raw + gzipped)."""
@@ -883,7 +1027,7 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def member(self):
-        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        token = self._auth_token()
         if not token:
             return None
         row = db_one("SELECT m.* FROM sessions s JOIN team_members m ON m.id = s.member_id "
@@ -905,10 +1049,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self):
         path = urlsplit(self.path).path
+        query = parse_qs(urlsplit(self.path).query)
         method = self.command
         if not path.startswith("/api/"):
             if method != "GET":
                 return self.json({"error": "طلب غير مدعوم."}, 405)
+            if path == "/team":
+                # The team login lives at /admin; /team is an old alias
+                # that used to 404 — redirect it instead.
+                self.send_response(302)
+                self.send_header("Location", "/admin")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if path.startswith("/s/"):
                 # /s/site.js and /s/site.css are the same files as /site.js
                 # and /site.css; the /s/ prefix exists so PythonAnywhere can
@@ -1000,8 +1154,26 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/admin/login" and method == "POST":
             return self.login()
         if path.startswith("/api/admin/"):
-            return self.admin(path, method)
+            return self.admin(path, method, query)
         return self.json({"error": "تعذر العثور على الطلب. راجع الرابط أو كود المتابعة."}, 404)
+
+    def _submit_allowed(self, kind, phone):
+        """Daily submission cap (audit item 7). Counts the submission and
+        returns True, or False when the daily cap is reached (10 requests /
+        5 contest entries per client per day)."""
+        ip = _client_ip(self)
+        key = f"submit:{kind}:{ip}" if ip else f"submit:{kind}:phone:{phone}"
+        today = date.today().isoformat()
+        limit = SUBMIT_LIMITS[kind]
+        with _SUBMIT_LIMITS_LOCK:
+            state = _SUBMIT_LIMITS.get(key)
+            if not state or state["day"] != today:
+                state = {"day": today, "count": 0}
+                _SUBMIT_LIMITS[key] = state
+            if state["count"] >= limit:
+                return False
+            state["count"] += 1
+            return True
 
     def create_request(self):
         body = self.body()
@@ -1019,6 +1191,8 @@ class Handler(BaseHTTPRequestHandler):
         phone = field(body, "phone", 24)
         if not re.fullmatch(r"[+0-9٠-٩ ()-]{7,24}", phone) or sum(c.isdecimal() for c in phone) < 7:
             raise Invalid("اكتب رقم هاتف صحيح.")
+        if not self._submit_allowed("request", phone):
+            return self.json({"error": "وصلت للحد اليومي من الطلبات (10 طلبات في اليوم). حاول بكرة."}, 429)
         age = body.get("age")
         if age is not None and age != "":
             if type(age) is not int or not 10 <= age <= 90:
@@ -1041,6 +1215,12 @@ class Handler(BaseHTTPRequestHandler):
                     clock_time.fromisoformat(preferred_time)
             except ValueError as exc:
                 raise Invalid("راجع تاريخ ووقت الموعد المفضل.") from exc
+        if preferred_date:
+            # The server runs on UTC; compare against the Cairo calendar
+            # day (UTC+2) so "today" in Egypt is never rejected as past.
+            cairo_today = (datetime.now(timezone.utc) + timedelta(hours=2)).date()
+            if date.fromisoformat(preferred_date) < cairo_today:
+                raise Invalid("تاريخ الموعد المفضل لازم يكون اليوم أو في المستقبل.")
         code = secrets.token_urlsafe(18)
         with closing(connect()) as db:
             db.execute("""INSERT INTO requests (id, items, total, has_quote, name, age, stage, target_stage,
@@ -1076,6 +1256,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Invalid("اكتب رقم هاتف صحيح.")
         country = field(body, "country", 80)
         friends = field(body, "friends", 300, False)
+        if not self._submit_allowed("contest", phone):
+            return self.json({"error": "وصلت للحد اليومي من مشاركات المسابقة (5 مشاركات في اليوم). حاول بكرة."}, 429)
         code = secrets.token_urlsafe(18)
         with closing(connect()) as db:
             db.execute("""INSERT INTO contest_entries (id, name, phone, country, friends, submission_key)
@@ -1087,16 +1269,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def track(self, tracking):
         code, upload = tracking.groups()
-        row = db_one("""SELECT id, items, total, has_quote, preferred_date, preferred_time, status, note, created
+        row = db_one("""SELECT id, items, total, has_quote, preferred_date, preferred_time, status, note, created, name, phone
                         FROM requests WHERE id=?""", (code,))
         if not row:
             return self.json({"error": "تعذر العثور على الطلب. راجع الرابط أو كود المتابعة."}, 404)
         if self.command == "GET" and not upload:
             files = db_all("SELECT name FROM documents WHERE request_id=? ORDER BY name", (code,))
             items = json.loads(row.pop("items"))
+            phone = row.pop("phone", "")
             names = " + ".join(item["name"] for item in items)
             return self.json({**row, "service_name": names, "items": items,
                               "price": row["total"], "price_mode": "fixed",
+                              "phone_masked": mask_phone(phone),
                               "documents": [f["name"] for f in files]})
         if self.command == "POST" and upload:
             body = self.body()
@@ -1121,31 +1305,96 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body()
         password = field(body, "password", 200)
         email = field(body, "email", 120, False).lower()
+        if _login_locked(self, email):
+            # Same generic message and delay as a wrong password: a lockout
+            # must not reveal whether the account exists or is locked.
+            print(f"[login] blocked locked attempt email={email or 'password-only'}",
+                  file=sys.stderr, flush=True)
+            time.sleep(0.3)
+            return self.json({"error": "بيانات الدخول غير صحيحة."}, 401)
         member = None
         if email:
             candidate = db_one("SELECT * FROM team_members WHERE email=? AND active=1", (email,))
             if candidate and verify_password(password, candidate["password_hash"]):
                 member = candidate
         else:
-            owner = db_one("SELECT * FROM team_members WHERE email=? AND active=1", (OWNER_EMAIL,))
-            if owner and (verify_password(password, owner["password_hash"]) or
-                          hmac.compare_digest(password.encode(), SEED_PASSWORD.encode())):
+            # Password-only login: the owner is the earliest active admin,
+            # not a fixed email — changing the owner's email in /api/admin/
+            # profile must not break this login path (item 16). The seed
+            # password is NOT accepted here anymore (item 1): only the
+            # stored password hash counts.
+            owner = db_one("SELECT * FROM team_members WHERE role='admin' AND active=1 ORDER BY created, id LIMIT 1")
+            if owner and verify_password(password, owner["password_hash"]):
                 member = owner
         if member is None:
+            print(f"[login] failed attempt email={email or 'password-only'}",
+                  file=sys.stderr, flush=True)
+            _login_record_failure(self, email)
             time.sleep(0.3)
             return self.json({"error": "بيانات الدخول غير صحيحة."}, 401)
+        _login_clear_failures(self, email)
         token = secrets.token_urlsafe(32)
         db_run("INSERT INTO sessions (token, member_id, expires) VALUES (?, ?, ?)",
                (token, member["id"], time.time() + 8 * 3600))
+        self._set_admin_cookie(token)
         return self.json({"token": token, "member": {"name": member["name"], "email": member["email"], "role": member["role"]}})
 
-    def admin(self, path, method):
+    # Known team-admin routes and their methods (item 17). Checked before
+    # authentication so unknown paths return 404 and wrong methods 405.
+    ADMIN_ROUTES = {
+        "/api/admin/logout": {"POST"},
+        "/api/admin/me": {"GET"},
+        "/api/admin/catalog-status": {"GET"},
+        "/api/admin/requests": {"GET"},
+        "/api/admin/contest": {"GET"},
+        "/api/admin/request": {"POST"},
+        "/api/admin/request/delete": {"POST"},
+        "/api/admin/notifications": {"GET"},
+        "/api/admin/notifications/seen": {"POST"},
+        "/api/admin/services": {"POST"},
+        "/api/admin/translation": {"POST"},
+        "/api/admin/price-changes": {"GET"},
+        "/api/admin/members": {"GET", "POST"},
+        "/api/admin/members/delete": {"POST"},
+        "/api/admin/profile": {"POST"},
+        "/api/admin/password": {"POST"},
+    }
+
+    def _admin_route(self, path, method):
+        if re.fullmatch(r"/api/admin/documents/[\w-]{24}", path, re.ASCII):
+            return "ok" if method == "GET" else "wrong-method"
+        methods = self.ADMIN_ROUTES.get(path)
+        if methods is None:
+            return "unknown"
+        return "ok" if method in methods else "wrong-method"
+
+    def _page_params(self, query):
+        """limit/offset for team lists (audit item 7): default 50, max 100."""
+        try:
+            limit = int((query or {}).get("limit", ["50"])[0])
+        except (ValueError, TypeError):
+            limit = 50
+        try:
+            offset = int((query or {}).get("offset", ["0"])[0])
+        except (ValueError, TypeError):
+            offset = 0
+        return max(1, min(limit, 100)), max(0, offset)
+
+    def admin(self, path, method, query=None):
+        # Route and method are checked BEFORE authentication (item 17):
+        # an unknown admin path is a 404 and a wrong method on a known
+        # path is a 405, not a misleading 401.
+        route = self._admin_route(path, method)
+        if route == "unknown":
+            return self.json({"error": "طلب غير معروف."}, 404)
+        if route == "wrong-method":
+            return self.json({"error": "طلب غير مدعوم."}, 405)
         member = self.require_member()
         if member is None:
             return
         if path == "/api/admin/logout" and method == "POST":
-            token = self.headers.get("Authorization", "").removeprefix("Bearer ")
-            db_run("DELETE FROM sessions WHERE token=?", (token,))
+            db_run("DELETE FROM sessions WHERE token=?", (self._auth_token(),))
+            self._clear_admin_cookie()
             return self.json({"ok": True})
         if path == "/api/admin/me" and method == "GET":
             return self.json({"name": member["name"], "email": member["email"], "role": member["role"]})
@@ -1155,25 +1404,37 @@ class Handler(BaseHTTPRequestHandler):
                               "universities": sum(len(c.get("universities", [])) for c in COUNTRIES),
                               "worldCountries": len(WORLD)})
         if path == "/api/admin/requests" and method == "GET":
-            requests = db_all("SELECT * FROM requests ORDER BY created DESC, id DESC")
+            limit, offset = self._page_params(query)
+            total = db_one("SELECT count(*) AS n FROM requests")["n"]
+            requests = db_all("SELECT * FROM requests ORDER BY created DESC, id DESC LIMIT ? OFFSET ?",
+                              (limit, offset))
+            # One grouped documents query instead of one query per request.
+            docs = db_all("SELECT request_id, id, name FROM documents ORDER BY request_id, name")
+            by_request = {}
+            for doc in docs:
+                by_request.setdefault(doc["request_id"], []).append({"id": doc["id"], "name": doc["name"]})
             for row in requests:
                 row.pop("submission_key", None)
                 row["items"] = json.loads(row["items"])
-                row["documents"] = db_all("SELECT id, name FROM documents WHERE request_id=?", (row["id"],))
-            return self.json({"requests": requests, "statuses": STATUSES})
+                row["documents"] = by_request.get(row["id"], [])
+            return self.json({"requests": requests, "statuses": STATUSES, "total": total})
         if path == "/api/admin/contest" and method == "GET":
-            entries = db_all("SELECT * FROM contest_entries ORDER BY created DESC, id DESC")
+            limit, offset = self._page_params(query)
+            total = db_one("SELECT count(*) AS n FROM contest_entries")["n"]
+            entries = db_all("SELECT * FROM contest_entries ORDER BY created DESC, id DESC LIMIT ? OFFSET ?",
+                             (limit, offset))
             for row in entries:
                 row.pop("submission_key", None)
-            return self.json({"entries": entries})
+            return self.json({"entries": entries, "total": total})
         document = re.fullmatch(r"/api/admin/documents/([\w-]{24})", path, re.ASCII)
         if document and method == "GET":
-            file = db_one("SELECT mime, data FROM documents WHERE id=?", (document[1],))
+            file = db_one("SELECT mime, data, name FROM documents WHERE id=?", (document[1],))
             if file:
                 data = bytes(file["data"])
+                safe = re.sub(r"[^\w.\- ]+", "_", file["name"] or "document").strip() or "document"
                 self.send_response(200)
                 self.send_header("Content-Type", file["mime"])
-                self.send_header("Content-Disposition", "attachment")
+                self.send_header("Content-Disposition", f'attachment; filename="{safe}"')
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
@@ -1181,6 +1442,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self.json({"error": "الملف غير موجود."}, 404)
         if path == "/api/admin/request" and method == "POST":
+            # Status changes are staff work: any team member may move a
+            # request through the pipeline. Deleting a request is
+            # destructive and stays admin-only (see /request/delete).
             body = self.body()
             status = field(body, "status", 40)
             if status not in STATUSES:
@@ -1191,6 +1455,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"status": status})
             return self.json({"error": "الطلب غير موجود."}, 404)
         if path == "/api/admin/request/delete" and method == "POST":
+            if self.require_admin() is None:
+                return
             body = self.body()
             code = field(body, "code", 40)
             with closing(connect()) as db:
@@ -1202,14 +1468,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"ok": True})
             return self.json({"error": "الطلب غير موجود."}, 404)
         if path == "/api/admin/notifications" and method == "GET":
-            rows = db_all("SELECT * FROM notifications ORDER BY created DESC, id DESC LIMIT 50")
+            rows = db_all("SELECT * FROM notifications ORDER BY created DESC, id DESC")
             seen = {row["notification_id"] for row in
                     db_all("SELECT notification_id FROM notification_seen WHERE member_id=?", (member["id"],))}
             for row in rows:
                 row["seen"] = row["id"] in seen
             return self.json({"notifications": rows, "unread": sum(1 for row in rows if not row["seen"])})
         if path == "/api/admin/notifications/seen" and method == "POST":
-            rows = db_all("SELECT id FROM notifications ORDER BY created DESC, id DESC LIMIT 50")
+            rows = db_all("SELECT id FROM notifications ORDER BY created DESC, id DESC")
             with closing(connect()) as db:
                 for row in rows:
                     if not db.execute("SELECT notification_id FROM notification_seen WHERE member_id=? AND notification_id=?",
@@ -1337,6 +1603,16 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(new, str) or not 6 <= len(new) <= 200:
                 raise Invalid("كلمة السر الجديدة لازم تكون 6 أحرف على الأقل.")
             db_run("UPDATE team_members SET password_hash=? WHERE id=?", (hash_password(new), member["id"]))
+            # A password change must end every existing session (item 3) —
+            # including this one, so the member signs in again — and retire
+            # the seed password file (item 1) so the old bootstrap secret
+            # can never be used again. (The seed is already inert for
+            # login; deleting the file is defence in depth.)
+            db_run("DELETE FROM sessions WHERE member_id=?", (member["id"],))
+            try:
+                PASSWORD_PATH.unlink(missing_ok=True)
+            except OSError:
+                pass
             return self.json({"ok": True})
         return self.json({"error": "طلب غير معروف."}, 404)
 
@@ -1358,10 +1634,14 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error:
             self.json({"error": "تعذر حفظ البيانات. حاول مرة تانية."}, 503)
         except Exception:
-            if USE_PG:
+            # Always answer JSON 503 (audit item 4): in SQLite mode this
+            # used to re-raise and drop the connection with no JSON or
+            # status code. The full traceback goes to the server log only.
+            traceback.print_exc()
+            try:
                 self.json({"error": "تعذر حفظ البيانات. حاول مرة تانية."}, 503)
-            else:
-                raise
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
 if __name__ == "__main__":
     host = os.getenv("HOST", "127.0.0.1")

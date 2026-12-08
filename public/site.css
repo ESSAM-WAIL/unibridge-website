@@ -510,6 +510,13 @@ html[data-theme="dark"] .boot-skeleton .boot-logo-dark{display:block}
 .cmp-chip button:hover{background:var(--surface-2);color:var(--text)}
 .cmp-group .button{padding:8px 13px}
 body.has-cmp-float footer{padding-bottom:120px}
+/* On narrow screens the floating compare bar stacks to ~180-220px tall,
+   so the 120px compensation above would still hide the footer behind it. */
+@media (max-width:640px){body.has-cmp-float footer{padding-bottom:240px}}
+/* Inline compare tables (country / university / scholarship) scroll
+   horizontally on narrow screens instead of overflowing the page. */
+.table-scroll{overflow-x:auto}
+.table-scroll .compare-table{min-width:560px}
 .cmp-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .cmp-modal-backdrop{position:absolute;inset:0;background:#0e1b33b8}
 .cmp-modal-card{position:relative;width:min(980px,100%);max-height:88vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 24px 70px #0009}
