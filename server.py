@@ -17,11 +17,12 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 import time
 from contextlib import closing
 from datetime import date, time as clock_time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
@@ -629,14 +630,96 @@ def assistant_instructions(lang="ar"):
     )
 
 
+# Gemini models that answer for new free API keys. Since 18 Sep 2026 Google
+# limits the 2.x models (gemini-2.5-flash, gemini-2.0-flash, ...) to projects
+# that used them before: a new key gets HTTP 404 "no longer available to new
+# users" on generateContent even though models.list still shows them. The
+# current 3.x models answer for new keys; gemini-flash-lite-latest is a
+# moving alias (currently gemini-3.5-flash-lite) kept as a last resort.
+GEMINI_DEFAULT_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash")
+GEMINI_FALLBACK_ALIAS = "gemini-flash-lite-latest"
+
+
+def _gemini_log(message):
+    """Server-side diagnostics for the Gemini path. The API key is never
+    written here (error bodies are scrubbed of it before logging)."""
+    try:
+        print(f"[gemini] {message}", file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
+def _gemini_attempts():
+    """Ordered (model, api_version) pairs to try. A GEMINI_MODEL override is
+    tried first (v1beta then v1); then the current models that work for new
+    free keys, ending with the moving lite alias."""
+    attempts = []
+    env_model = (os.getenv("GEMINI_MODEL") or "").strip()
+    if env_model:
+        attempts += [(env_model, "v1beta"), (env_model, "v1")]
+    attempts += [("gemini-3.5-flash", "v1beta"),
+                 ("gemini-3.5-flash", "v1"),
+                 ("gemini-3.5-flash-lite", "v1beta"),
+                 ("gemini-3.8-flash", "v1beta"),
+                 (GEMINI_FALLBACK_ALIAS, "v1beta")]
+    seen = set()
+    unique = []
+    for pair in attempts:
+        if pair not in seen:
+            seen.add(pair)
+            unique.append(pair)
+    return unique
+
+
+def _gemini_attempt(key, model, version, data, timeout=10):
+    """One generateContent call. Returns (payload_or_None, try_next_bool).
+    Only a 404 (model not served for this key/version) advances to the next
+    candidate; quota, auth, network and payload errors stop the chain so the
+    caller falls through to the next provider."""
+    url = (f"https://generativelanguage.googleapis.com/{version}/models/"
+           f"{quote(model, safe='')}:generateContent")
+    req = Request(url, data=json.dumps(data).encode(),
+                  headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            result = json.load(response)
+    except HTTPError as err:
+        detail = ""
+        try:
+            detail = err.read().decode("utf-8", "replace")[:300].replace(key, "[key]")
+        except Exception:
+            pass
+        _gemini_log(f"generateContent failed: model={model} version={version} status={err.code} detail={detail}")
+        return None, err.code == 404
+    except (URLError, TimeoutError) as err:
+        _gemini_log(f"generateContent failed: model={model} version={version} error={type(err).__name__}")
+        return None, False
+    try:
+        parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
+        output = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+        output = output.strip()
+        if output.startswith("```"):
+            output = output.strip("`").strip()
+            if output.lower().startswith("json"):
+                output = output[4:].strip()
+        parsed = json.loads(output)
+        if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "gemini", "followUps": []}, False
+        _gemini_log(f"generateContent bad payload: model={model} version={version} (no usable reply)")
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
+        _gemini_log(f"generateContent bad payload: model={model} version={version} error={type(err).__name__}")
+    return None, False
+
+
 def gemini_reply(question, history, lang="ar"):
     """Free Gemini path (GEMINI_API_KEY). Returns the assistant payload or
-    None on any failure (missing key, quota, timeout, bad response) so the
-    caller falls through to the next provider, never to an error page."""
+    None on any failure so the caller falls through to the next provider,
+    never to an error page. Tries the model/version chain in order; only a
+    404 advances to the next candidate, and every failure is logged to the
+    server log (status, model, version — never the key)."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         return None
-    model = quote(os.getenv("GEMINI_MODEL", "gemini-2.5-flash"), safe="")
     contents = []
     for item in (history or []) + [{"role": "user", "content": question}]:
         role = "model" if item.get("role") == "assistant" else "user"
@@ -654,24 +737,12 @@ def gemini_reply(question, history, lang="ar"):
     data = {"systemInstruction": {"parts": [{"text": assistant_instructions(lang)}]},
             "contents": contents,
             "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 600}}
-    req = Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                  data=json.dumps(data).encode(),
-                  headers={"x-goog-api-key": key, "Content-Type": "application/json"})
-    try:
-        with urlopen(req, timeout=18) as response:
-            result = json.load(response)
-        parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
-        output = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
-        output = output.strip()
-        if output.startswith("```"):
-            output = output.strip("`").strip()
-            if output.lower().startswith("json"):
-                output = output[4:].strip()
-        parsed = json.loads(output)
-        if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
-            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "gemini", "followUps": []}
-    except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError, IndexError):
-        pass
+    for model, version in _gemini_attempts():
+        payload, try_next = _gemini_attempt(key, model, version, data)
+        if payload:
+            return payload
+        if not try_next:
+            break
     return None
 
 def assistant(question, history, lang="ar"):
