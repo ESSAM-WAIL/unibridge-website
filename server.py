@@ -463,6 +463,10 @@ for entry in WORLD:
     if en_name:
         keys.add(en_name.lower())
     WORLD_INDEX.append((keys, entry))
+# Every known country key (Arabic/English name, id, alias): a university
+# name token equal to one of these is a country word, not a university
+# word — see find_university.
+_COUNTRY_KEYS = {key for keys, _country in COUNTRY_INDEX for key in keys}
 
 def L(entity, key, lang):
     """Localized stored field: the English mirror (entity['en'][key]) when
@@ -473,34 +477,65 @@ def L(entity, key, lang):
             return mirror[key]
     return entity.get(key) if isinstance(entity, dict) else None
 
+def _key_in_question(q, key):
+    """A country key matches only as a whole word/phrase, not as a
+    substring of a longer word: "روسيا" must not match inside
+    "بيلاروسيا", "uk" must not match inside "ukraine", and "it" must
+    not match inside "without". Boundaries are Unicode word boundaries,
+    so Arabic punctuation such as ؟ is a separator, not a word
+    character. A single Arabic clitic letter (ب/ل/و/ف/ك) directly
+    before the key is allowed, so "بإيطاليا" still matches Italy."""
+    return re.search(r"(?:(?<!\w)|(?<=[بلوفك]))" + re.escape(key) + r"(?!\w)", q) is not None
+
+
 def find_catalog_country(q):
     for keys, country in COUNTRY_INDEX:
-        if any(key and key in q for key in keys):
+        if any(key and _key_in_question(q, key) for key in keys):
             return country
     return None
 
 def find_world_country(q):
     for keys, entry in WORLD_INDEX:
-        if any(key and key in q for key in keys):
+        if any(key and _key_in_question(q, key) for key in keys):
             return entry
     return None
 
 def find_university(q):
+    """Match a university named in the question. Exact full names win
+    immediately. A parenthetical Latin name (e.g. "UM") matches only as a
+    whole word and only when at least 3 letters long — a raw substring
+    check used to let "UM" match inside "documents" and hijack Italy
+    questions to the University of Malaya. Loose name tokens match whole
+    words only, never a token that is itself a country name (a question
+    naming a country belongs to the country branch), and the
+    best-scoring candidate wins instead of the first in catalog order."""
     stop = {"جامعه", "في", "ال", "كليه", "معهد", "اكاديميه", "جامعات"}
     en_stop = {"university", "of", "the", "for", "and", "in", "at"}
-    best = None
     for country in COUNTRIES:
         for university in country.get("universities", []):
             name = normalize(university["name"])
             latin = normalize(re.search(r"\(([^)]+)\)", university["name"]).group(1)) if "(" in university["name"] else ""
             en_name = ((university.get("en") or {}).get("name") or "").lower()
-            if (name and name in q) or (latin and latin in q) or (en_name and en_name in q):
+            if (name and name in q) or (en_name and en_name in q):
                 return country, university
+            if latin and len(latin) >= 3 and re.search(r"(?<![0-9a-z])" + re.escape(latin) + r"(?![0-9a-z])", q):
+                return country, university
+    words = set(re.split(r"[^\w]+", q))
+    best = None
+    best_score = None
+    for country in COUNTRIES:
+        for university in country.get("universities", []):
+            name = normalize(university["name"])
+            en_name = ((university.get("en") or {}).get("name") or "").lower()
             arabic = re.sub(r"\([^)]*\)", "", name)
             tokens = [t for t in re.split(r"[\s\-]+", arabic) if len(t) >= 4 and t not in stop]
             tokens += [t for t in re.split(r"[\s\-]+", en_name) if len(t) >= 4 and t not in en_stop]
-            if best is None and any(t in q for t in tokens):
-                best = (country, university)
+            hits = [t for t in tokens if t in words and t not in _COUNTRY_KEYS]
+            if hits:
+                score = (len(hits), max(len(t) for t in hits))
+                if best_score is None or score > best_score:
+                    best = (country, university)
+                    best_score = score
     return best if best else (None, None)
 
 def has(q, *words):
@@ -666,7 +701,7 @@ def knowledge_reply(question, lang="ar"):
     if (has(q, "اسعار", "سعر", "تكلف", "بكام") or (en and has(q, "price", "cost", "how much", "fee"))) and not find_catalog_country(q) and not find_world_country(q):
         return prices_reply(lang), "knowledge", True, (["What documents do I need for Italy?", "Which countries accept students without a language certificate?"] if en else
                                                         ["إيه أوراق التقديم على إيطاليا؟", "إيه الدول اللي بتقبل من غير شهادة لغة؟"])
-    if has(q, "من غير شهاده لغه", "بدون شهاده لغه", "من غير لغه", "بدون لغه") or (en and has(q, "without language", "no language certificate", "without ielts", "no ielts")):
+    if has(q, "من غير شهاده لغه", "بدون شهاده لغه", "من غير لغه", "بدون لغه") or (en and has(q, "without language", "without a language", "no language certificate", "without a language certificate", "without ielts", "no ielts")):
         names = [L(c, "name", lang) or c["name"] for c in COUNTRIES if c.get("noLangCert")]
         return (((f"Countries in the platform catalog that accept students without an official language certificate (or with an MOI letter): " + ", ".join(names) +
                 ". Write the name of any country and I'll show you its exact language rule.")) if en else
@@ -698,7 +733,8 @@ def knowledge_reply(question, lang="ar"):
                       if any(normalize(p) in q or q.find(normalize(p)[:12]) >= 0 for p in u.get("programs", []) if len(normalize(p)) >= 4)]
         if not major_hits and en:
             major_hits = [u for u in country.get("universities", [])
-                          if any((L(u, "programs", lang) or []) and any((p or "").lower() in q or q.find((p or "").lower()[:12]) >= 0 for p in L(u, "programs", lang) if len((p or "")) >= 4))]
+                          if any((p or "").lower() in q or q.find((p or "").lower()[:12]) >= 0
+                                 for p in (L(u, "programs", lang) or []) if len(p or "") >= 4)]
         if major_hits and (has(q, "جامع", "متاح", "ابحث", "عايز ادرس", "دراسه") or (en and has(q, "universit", "available", "search", "study", "want"))):
             if en:
                 lines = [f"Universities in {L(country, 'name', lang) or country['name']} offering the requested major:"]
@@ -747,6 +783,12 @@ GEMINI_FALLBACK_ALIAS = "gemini-flash-lite-latest"
 GEMINI_ATTEMPT_TIMEOUT = 30
 GEMINI_MAX_ATTEMPTS = 3
 GEMINI_MAX_OUTPUT_TOKENS = 400
+# Total wall-clock budget for the AI phase of one assistant call (all
+# Gemini attempts + the OpenAI fallback). The free host's proxy cuts long
+# requests, so a question must always come back with a reply (guided in
+# the worst case) instead of the frontend's send failing after a ~90s
+# Gemini chain plus an 18s OpenAI call.
+ASSISTANT_AI_BUDGET = 45
 
 
 def _gemini_log(message):
@@ -837,7 +879,7 @@ def _gemini_attempt(key, model, version, data, timeout=GEMINI_ATTEMPT_TIMEOUT):
     return None, _GEMINI_STOP
 
 
-def gemini_reply(question, history, lang="ar"):
+def gemini_reply(question, history, lang="ar", deadline=None):
     """Free Gemini path (GEMINI_API_KEY). Returns the assistant payload or
     None on any failure so the caller falls through to the next provider,
     never to an error page. Tries the model/version chain in order, at most
@@ -845,7 +887,10 @@ def gemini_reply(question, history, lang="ar"):
     timeout) advance to the next candidate, a 429 gets one lite attempt and
     then stops, and auth/request/network/payload failures stop at once.
     Every failure is logged to the server log (status, model, version —
-    never the key)."""
+    never the key). No single call may run past `deadline` (when given):
+    each attempt's timeout is the smaller of GEMINI_ATTEMPT_TIMEOUT and
+    the time left, so the whole phase stays inside the assistant's
+    total AI budget."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         return None
@@ -872,7 +917,14 @@ def gemini_reply(question, history, lang="ar"):
     for model, version in chain:
         if tries >= GEMINI_MAX_ATTEMPTS:
             break
-        payload, outcome = _gemini_attempt(key, model, version, data)
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            timeout = min(GEMINI_ATTEMPT_TIMEOUT, remaining)
+        else:
+            timeout = GEMINI_ATTEMPT_TIMEOUT
+        payload, outcome = _gemini_attempt(key, model, version, data, timeout=timeout)
         tried.add((model, version))
         tries += 1
         if payload:
@@ -883,7 +935,14 @@ def gemini_reply(question, history, lang="ar"):
             lite = next(((m, v) for (m, v) in chain if "lite" in m and (m, v) not in tried), None)
             if lite is None or tries >= GEMINI_MAX_ATTEMPTS:
                 break
-            payload, _ = _gemini_attempt(key, lite[0], lite[1], data)
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                lite_timeout = min(GEMINI_ATTEMPT_TIMEOUT, remaining)
+            else:
+                lite_timeout = GEMINI_ATTEMPT_TIMEOUT
+            payload, _ = _gemini_attempt(key, lite[0], lite[1], data, timeout=lite_timeout)
             tried.add(lite)
             tries += 1
             if payload:
@@ -896,11 +955,12 @@ def assistant(question, history, lang="ar"):
     if found:
         reply, mode, offer, follow = found
         return {"reply": reply, "offer": offer, "mode": mode, "followUps": follow}
-    gemini = gemini_reply(question, history, lang)
+    deadline = time.monotonic() + ASSISTANT_AI_BUDGET
+    gemini = gemini_reply(question, history, lang, deadline)
     if gemini:
         return gemini
     key = os.getenv("OPENAI_API_KEY")
-    if key:
+    if key and time.monotonic() < deadline:
         instructions = assistant_instructions(lang)
         data = {"model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
                 "store": False, "instructions": instructions,
@@ -909,7 +969,7 @@ def assistant(question, history, lang="ar"):
         req = Request("https://api.openai.com/v1/responses", data=json.dumps(data).encode(),
                       headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
         try:
-            with urlopen(req, timeout=18) as response:
+            with urlopen(req, timeout=min(18, deadline - time.monotonic())) as response:
                 result = json.load(response)
             output = "".join(part["text"] for item in result["output"] if item.get("type") == "message"
                              for part in item["content"] if part.get("type") == "output_text")

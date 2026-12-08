@@ -19,9 +19,10 @@ PythonAnywhere web app setup:
 
 import os
 import threading
+import urllib.request
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 import server
 
@@ -35,6 +36,20 @@ _HOP_BY_HOP = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailer", "transfer-encoding", "upgrade",
 }
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects from the loopback app: a 3xx it returns (e.g.
+    /team -> /admin) must reach the visitor's browser unchanged. The
+    default opener used to resolve the redirect internally and return the
+    target page's body with a 200 status at the original URL, so the SPA
+    loaded at /team and rendered home there instead of redirecting."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def application(environ, start_response):
@@ -63,7 +78,7 @@ def application(environ, start_response):
 
     request = Request(url, data=body, headers=headers, method=method)
     try:
-        response = urlopen(request, timeout=120)
+        response = _OPENER.open(request, timeout=120)
         status = f"{response.status} {response.reason or ''}".strip()
         response_headers = [
             (name, value)

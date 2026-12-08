@@ -2429,6 +2429,10 @@ async function render() {
   if (window.__ubTimer) { clearInterval(window.__ubTimer); window.__ubTimer = null; }
   if (window.__ubCountdown) { clearInterval(window.__ubCountdown); window.__ubCountdown = null; }
   const pathname = location.pathname;
+  // /team is an old alias of the team login: never render anything for it
+  // in the SPA — the server 302s it to /admin; this guard covers a cached
+  // shell or client-side navigation reaching /team anyway.
+  if (pathname === '/team') { location.replace('/admin'); return; }
   document.querySelectorAll('.nav nav a').forEach(link => {
     if (link.getAttribute('href') === pathname) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
