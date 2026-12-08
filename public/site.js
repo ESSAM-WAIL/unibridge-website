@@ -155,10 +155,10 @@ function buildMajorMap(catalog) {
 function majorName(m) { return isEn() ? (MAJOR_EN.get(m) || m) : m; }
 /* Thumbnail for card images (480px); full photo stays for detail/hero. */
 function uniThumb(uni) {
-  return uni && uni.photo ? `/assets/unis/thumbs/${encodeURIComponent(uni.photo)}.jpg` : '/assets/campus.jpg';
+  return uni && uni.photo ? `/assets/unis/thumbs/${encodeURIComponent(uni.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2';
 }
-function schThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
-function newsThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
+function schThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2'; }
+function newsThumb(item) { return item && item.photo ? `/assets/unis/thumbs/${encodeURIComponent(item.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2'; }
 function levelName(l) { return currentLang() === 'en' ? (LEVEL_EN[l] || l) : l; }
 function kindName(k) { return currentLang() === 'en' ? (KIND_EN[k] || k) : k; }
 function studyLangName(l) { return currentLang() === 'en' ? (STUDY_LANG_EN[l] || l) : l; }
@@ -577,7 +577,7 @@ function matchMajor(program, query) {
   return MAJOR_GROUPS.some(group => group.some(v => q.includes(norm(v))) && group.some(v => p.includes(norm(v))));
 }
 function uniPhoto(uni) {
-  return uni && uni.photo ? `/assets/unis/${encodeURIComponent(uni.photo)}.jpg` : '/assets/campus.jpg';
+  return uni && uni.photo ? `/assets/unis/${encodeURIComponent(uni.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2';
 }
 function chips(items) {
   return `<div class="chips">${(items || []).map(item => `<span class="chip">${esc(item)}</span>`).join('')}</div>`;
@@ -591,7 +591,7 @@ function textSection(title, text) {
 }
 /* بطاقة صورة موحدة: صورة علوية + محتوى (تُستخدم لبطاقات الدول والجامعات والمنح المحفوظة) */
 function photoCard({ img, imgFb, badges, body, extraClass }) {
-  return `<article class="card ${extraClass || ''}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${img}" alt="" decoding="async" data-fb="${imgFb || '/assets/campus.jpg'}">${badges || ''}</div><div class="copy">${body}</div></article>`;
+  return `<article class="card ${extraClass || ''}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${img}" alt="" decoding="async" data-fb="${imgFb || '/assets/campus.jpg?v=2'}">${badges || ''}</div><div class="copy">${body}</div></article>`;
 }
 /* مسار تنقل موحد: الرئيسية ← … ← الصفحة الحالية */
 function crumb(items) {
@@ -620,13 +620,13 @@ function closingRow(r) {
 }
 
 function newsPhoto(item) {
-  return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg';
+  return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2';
 }
 function newsCard(item, featured) {
   const external = item.link && item.link.startsWith('http');
   const link = `<a class="button ${featured ? 'gold' : 'ghost'}" href="${esc(item.link || '/news')}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(newsLinkLabel(item) || t('news.readMore'))}</a>`;
-  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge gold-badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
-  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><div class="copy"><span class="badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="small muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  if (featured) return `<article class="card news-featured"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg?v=2"></div><div class="copy"><span class="badge gold-badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
+  return `<article class="card news-row"><div class="news-thumb"><img src="${IMG_PLACEHOLDER}" data-src="${newsThumb(item)}" alt="" decoding="async" data-fb="/assets/campus.jpg?v=2"></div><div class="copy"><span class="badge">${esc(newsTag(item))}</span><h3>${esc(newsTitle(item))}</h3><p class="small muted">${esc(newsSummary(item))}</p><p class="small muted">${esc(item.date || '')}</p>${link}</div></article>`;
 }
 const NEWS_COUNTRY_ORDER = [['italy', 'إيطاليا'], ['germany', 'ألمانيا'], ['romania', 'رومانيا']];
 function newsGroups(items, perGroup) {
@@ -653,7 +653,7 @@ function home(version) {
   <span class="eb-hero-underline" aria-hidden="true"></span>
   <p>${t('home.heroSub')}</p>
   <div class="eb-hero-search"><input id="hero-q" placeholder="${esc(t('home.searchPh'))}" aria-label="${esc(t('home.searchPh'))}"><button class="button gold" id="hero-search-btn" type="button">${t('home.searchBtn')}</button></div></div>
-  <div class="eb-hero-photo" style="background-image:url('/assets/hero-home.jpg')"></div></section>
+  <div class="eb-hero-photo" style="background-image:url('/assets/hero-home.jpg?v=2')"></div></section>
   <div class="eb-stats">
     <div class="card eb-stat"><span class="eb-stat-icon">${svgGlobe}</span><div><b id="hero-stat-c">…</b><span>${t('home.statCountries')}</span></div></div>
     <div class="card eb-stat"><span class="eb-stat-icon">${svgBank}</span><div><b id="hero-stat-u">…</b><span>${t('home.statUnis')}</span></div></div>
@@ -698,7 +698,7 @@ function home(version) {
       const tiles = [];
       countries.forEach(c => (c.universities || []).forEach(u => { if (picks.includes(u.photo)) tiles.push({ country: c, uni: u }); }));
       tiles.sort((a, b) => picks.indexOf(a.uni.photo) - picks.indexOf(b.uni.photo));
-      featured.innerHTML = tiles.map(({ country: c, uni: u }) => `<a class="eb-featured-tile" href="/universities?country=${encodeURIComponent(c.id)}&university=${encodeURIComponent(uniName(u))}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniThumb(u)}" alt="" decoding="async" data-fb="/assets/campus.jpg"></div><h3>${esc(uniName(u))}</h3><p>${esc(countryName(c))} · ${esc(uniCity(u))}</p></a>`).join('');
+      featured.innerHTML = tiles.map(({ country: c, uni: u }) => `<a class="eb-featured-tile" href="/universities?country=${encodeURIComponent(c.id)}&university=${encodeURIComponent(uniName(u))}"><div class="uni-photo"><img src="${IMG_PLACEHOLDER}" data-src="${uniThumb(u)}" alt="" decoding="async" data-fb="/assets/campus.jpg?v=2"></div><h3>${esc(uniName(u))}</h3><p>${esc(countryName(c))} · ${esc(uniCity(u))}</p></a>`).join('');
       watchImgs(main);
     }
   }).catch(() => {});
@@ -852,7 +852,7 @@ function universities(version) {
     <label><input type="checkbox" id="f-nolang"> ${t('uni.f.nolang')}</label>
     <label><input type="checkbox" id="f-prep"> ${t('uni.f.prep')}</label>
   </div></div><p id="f-count" class="small muted"></p></div>
-  <div class="eb-dest"><span class="eb-dest-label">${t('uni.topDest')}</span>${['italy', 'germany', 'turkey', 'belarus'].map(id => { const cc = countries.find(c => c.id === id); const flag = { italy: 'it', germany: 'de', turkey: 'tr', belarus: 'by' }[id]; return cc ? `<button class="eb-dest-chip" type="button" data-dest="${esc(id)}"><img class="eb-flag" src="/assets/flags/${flag}.svg" alt="" loading="lazy">${svgPin}${esc(countryName(cc))}</button>` : ''; }).join('')}</div>
+  <div class="eb-dest"><span class="eb-dest-label">${t('uni.topDest')}</span>${['italy', 'germany', 'turkey', 'belarus'].map(id => { const cc = countries.find(c => c.id === id); const flag = { italy: 'it', germany: 'de', turkey: 'tr', belarus: 'by' }[id]; return cc ? `<button class="eb-dest-chip" type="button" data-dest="${esc(id)}"><img class="eb-flag" src="/assets/flags/${flag}.svg?v=2" alt="" loading="lazy">${svgPin}${esc(countryName(cc))}</button>` : ''; }).join('')}</div>
   <p class="eb-count"><b>${totalUnis}</b> ${t('uni.countBig')}</p>
   <div id="uni-results" class="grid three"></div>
   <div class="center"><button id="more-unis" class="button ghost">${t('uni.more')}</button></div>
@@ -975,7 +975,7 @@ function universityDetail(c, uni) {
     </div>
     <div class="actions start"><a class="button gold" href="/request?country=${encodeURIComponent(countryName(c))}&university=${encodeURIComponent(uniName(uni))}">${t('ud.apply')}</a>
     <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('ud.askQ', { name: uniName(uni) }))}">${t('ud.ask')}</a></div></div>
-    <div class="eb-detail-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg"></div></div>
+    <div class="eb-detail-photo"><img src="${uniPhoto(uni)}" alt="" data-fb="/assets/campus.jpg?v=2"></div></div>
   <div class="eb-info-cards">
     <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoTuition')}</div><div class="v">${esc(uniTuition(uni))}</div></div>
     <div class="card eb-info-card"><div class="k">${svgCoins}${t('ud.infoAppFee')}</div><div class="v">${esc(uniFee(uni))}</div></div>
@@ -1022,7 +1022,7 @@ const MY_SPACE_KEY = 'ub-my-space-v1';
 const compareSet = new Set();
 function mySpace() { try { return JSON.parse(localStorage.getItem(MY_SPACE_KEY)) || {}; } catch { return {}; } }
 function saveMySpace(state) { try { localStorage.setItem(MY_SPACE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }
-function schPhoto(item) { return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg` : '/assets/campus.jpg'; }
+function schPhoto(item) { return item && item.photo ? `/assets/unis/${encodeURIComponent(item.photo)}.jpg?v=2` : '/assets/campus.jpg?v=2'; }
 function schFlag(item) { return COUNTRY_FLAGS[item.country] || '🌍'; }
 function fundingLabel(item) { return item.funding === 'full' ? t('sch.fundingFull') : t('sch.fundingPartial'); }
 function fundingClass(item) { return item.funding === 'full' ? 'gold-badge' : ''; }
@@ -1221,7 +1221,7 @@ function scholarshipsPage(version) {
   let items = [];
   let quick = '';
   const els = id2 => document.querySelector(id2);
-  main.innerHTML = `<section class="view"><div class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/campus.jpg')"></div>
+  main.innerHTML = `<section class="view"><div class="page-hero"><div class="page-hero-bg" style="background-image:url('/assets/campus.jpg?v=2')"></div>
   <div class="page-hero-copy"><span class="badge gold-badge">${t('sch.heroBadge')}</span>
   <h1>${t('sch.heroTitle')}</h1>
   <p>${t('sch.heroSub')}</p>
@@ -1344,7 +1344,7 @@ function scholarshipDetail(item, all, updatedAt, version) {
     <p class="eb-detail-sub">${esc(schSummary(item))}</p>
     <div class="actions start"><button class="button gold save-btn${isSaved(item.id) ? ' saved' : ''}" type="button" data-save="${esc(item.id)}">${isSaved(item.id) ? t('sch.saved') : t('sch.save')}</button>
     <a class="button ghost" href="/assistant?q=${encodeURIComponent(t('sch.detail.askQ', { title: schTitle(item) }))}">${t('common.askAssistant')}</a></div></div>
-    <div class="eb-detail-photo"><img src="${schPhoto(item)}" alt="" data-fb="/assets/campus.jpg"></div></div>
+    <div class="eb-detail-photo"><img src="${schPhoto(item)}" alt="" data-fb="/assets/campus.jpg?v=2"></div></div>
   <div class="eb-info-cards">
     <div class="card eb-info-card"><div class="k">${svgCoins}${t('sch.detail.infoCoverage')}</div><div class="v">${esc(schCoverage(item))}</div></div>
     <div class="card eb-info-card"><div class="k">${svgCap}${t('sch.detail.infoLevel')}</div><div class="v">${esc(joinList((item.levels || []).map(levelName)))}</div></div>
@@ -1406,7 +1406,7 @@ function closingSoonPage(version) {
   const rows = [...newsRows, ...schRows].map(r => ({ ...r, days: daysUntil(r.deadline) })).filter(r => r.days !== null && r.days >= 0)
     .sort((a, b) => a.days - b.days || a.deadline.localeCompare(b.deadline));
   const seasonal = (sch.items || []).filter(i => !i.deadline);
-  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.closingTitle'), sub: t('sch.closingSub'), photo: rows[0] ? schPhoto(rows[0]) : '/assets/campus.jpg' })}
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.closingTitle'), sub: t('sch.closingSub'), photo: rows[0] ? schPhoto(rows[0]) : '/assets/campus.jpg?v=2' })}
   ${rows.length ? `<div class="closing-list">${rows.map(r => closingRow({
     days: r.days, badge: r.kind, title: r.title, deadline: r.deadline, window: '',
     sub: `${r.label} · ${formatDateAr(r.deadline)}`,
@@ -1429,7 +1429,7 @@ function mySpacePage(version) {
   const withDeadlines = saved.filter(x => x.item.deadline && daysUntil(x.item.deadline) !== null && daysUntil(x.item.deadline) >= 0)
     .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
   const urgent = withDeadlines.filter(x => daysUntil(x.item.deadline) <= 7);
-  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.myTitle'), sub: t('sch.mySub'), photo: saved[0] ? schPhoto(saved[0].item) : '/assets/campus.jpg' })}
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.myTitle'), sub: t('sch.mySub'), photo: saved[0] ? schPhoto(saved[0].item) : '/assets/campus.jpg?v=2' })}
   ${urgent.length ? `<div class="notice">${t('sch.urgent', { items: joinList(urgent.map(x => { const d = daysUntil(x.item.deadline); return t('sch.urgentItem', { title: esc(schTitle(x.item)), days: d, word: d === 1 ? (currentLang() === 'en' ? 'day' : 'يوم') : (currentLang() === 'en' ? 'days' : 'أيام') }); })) })}</div>` : ''}
   <div class="section-title"><h2>${t('sch.myDeadlines')}</h2><p class="muted">${t('sch.myDeadlinesSub')}</p></div>
   ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => closingRow({
@@ -1493,7 +1493,7 @@ function newsPage(version) {
   const items = [...(data.items || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const [first, ...rest] = items;
   const groups = newsGroups(rest);
-  main.innerHTML = `<section class="view">${pageHeader({ title: t('news.title'), sub: t('news.sub'), photo: first ? newsPhoto(first) : '/assets/campus.jpg' })}
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('news.title'), sub: t('news.sub'), photo: first ? newsPhoto(first) : '/assets/campus.jpg?v=2' })}
   ${first ? newsCard(first, true) : `<p class="muted">${t('news.empty')}</p>`}
   ${groups.map(g => `<h2 class="news-group-title">${esc(g.label)}</h2><div class="news-list">${g.items.map(item => newsCard(item, false)).join('')}</div>`).join('')}</section>`;
   watchImgs(main);
@@ -1506,7 +1506,7 @@ function services(version) {
   main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
   Promise.all([loadServices(), loadCatalog()]).then(([data, catalog]) => {
   if (version !== routeVersion) return;
-  main.innerHTML = `<section class="view">${pageHeader({ title: t('svc.title'), sub: t('svc.sub'), photo: '/assets/campus.jpg' })}
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('svc.title'), sub: t('svc.sub'), photo: '/assets/campus.jpg?v=2' })}
   <div class="service-rows">${serviceRows(data.services)}</div>
   <div class="section-title world-title"><h2>${t('svc.trTitle')}</h2></div>
   <div class="card"><table class="price-table"><thead><tr><th>${t('svc.trLang')}</th><th>${t('svc.trPrice')}</th></tr></thead>
