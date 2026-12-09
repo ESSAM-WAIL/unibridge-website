@@ -825,6 +825,17 @@ def _gemini_attempts():
     return unique
 
 
+# Browsers and CDNs (notably Cloudflare) reject the default urllib
+# user-agent ("Python-urllib/3.x"): Groq answered such calls with HTTP 403
+# error code 1010 ("banned based on your browser's signature"), and Gemini
+# answered with a non-JSON error page. Every provider call therefore carries
+# a normal browser user-agent plus an explicit JSON accept header.
+AI_HTTP_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json",
+}
+
+
 # Outcomes a single attempt can return to the retry loop.
 _GEMINI_NEXT = "next"   # try the next candidate in the chain
 _GEMINI_LITE = "lite"   # quota hit: try one lite candidate, then stop
@@ -841,10 +852,12 @@ def _gemini_attempt(key, model, version, data, timeout=GEMINI_ATTEMPT_TIMEOUT):
     url = (f"https://generativelanguage.googleapis.com/{version}/models/"
            f"{quote(model, safe='')}:generateContent")
     req = Request(url, data=json.dumps(data).encode(),
-                  headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+                  headers={**AI_HTTP_HEADERS, "x-goog-api-key": key, "Content-Type": "application/json"})
+    raw = b""
     try:
         with urlopen(req, timeout=timeout) as response:
-            result = json.load(response)
+            raw = response.read()
+        result = json.loads(raw.decode("utf-8", "replace"))
     except HTTPError as err:
         detail = ""
         try:
@@ -865,8 +878,10 @@ def _gemini_attempt(key, model, version, data, timeout=GEMINI_ATTEMPT_TIMEOUT):
         return None, _GEMINI_STOP
     except ValueError as err:
         # HTTP 200 with a non-JSON body (e.g. a proxy error page): not a
-        # retryable model failure — log it and stop this chain at once.
-        _gemini_log(f"generateContent bad payload: model={model} version={version} error={type(err).__name__}")
+        # retryable model failure — log a short scrubbed preview of the body
+        # so the cause is visible, then stop this chain at once.
+        preview = raw.decode("utf-8", "replace")[:200].replace(key, "[key]")
+        _gemini_log(f"generateContent bad payload: model={model} version={version} error={type(err).__name__} preview={preview}")
         return None, _GEMINI_STOP
     try:
         parts = (((result.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
@@ -1004,10 +1019,12 @@ def groq_reply(question, history, lang="ar", deadline=None):
     else:
         timeout = GROQ_ATTEMPT_TIMEOUT
     req = Request(GROQ_URL, data=json.dumps(data).encode(),
-                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+                  headers={**AI_HTTP_HEADERS, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    raw = b""
     try:
         with urlopen(req, timeout=timeout) as response:
-            result = json.load(response)
+            raw = response.read()
+        result = json.loads(raw.decode("utf-8", "replace"))
     except HTTPError as err:
         detail = ""
         try:
@@ -1021,8 +1038,10 @@ def groq_reply(question, history, lang="ar", deadline=None):
         return None
     except ValueError as err:
         # HTTP 200 with a body that is not JSON at all (truncated/proxied
-        # reply): log it and fall through, never crash the assistant call.
-        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
+        # reply): log a short scrubbed preview and fall through, never crash
+        # the assistant call.
+        preview = raw.decode("utf-8", "replace")[:200].replace(key, "[key]")
+        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__} preview={preview}")
         return None
     try:
         content = (((result.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
@@ -1060,7 +1079,7 @@ def assistant(question, history, lang="ar"):
                 "input": history + [{"role": "user", "content": question}],
                 "max_output_tokens": 600, "text": {"format": {"type": "json_object"}}}
         req = Request("https://api.openai.com/v1/responses", data=json.dumps(data).encode(),
-                      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+                      headers={**AI_HTTP_HEADERS, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
         try:
             with urlopen(req, timeout=min(18, deadline - time.monotonic())) as response:
                 result = json.load(response)
