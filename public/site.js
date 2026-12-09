@@ -15,8 +15,10 @@
     10 — متابعة الطلب
     11 — لوحة الفريق
     12 — الموجّه
+    13 — حساب الطالب
    المسارات (نفسها في server.py): / و/universities و/scholarships و/closing-soon
-   و/my-space و/news و/services و/assistant و/request و/track و/admin.
+   و/my-space و/news و/services و/assistant و/request و/track و/admin و/account
+   و/account/requests و/account/saved.
    ============================================================================ */
 
 /* ================= 0 — اللغة والسمة ================= */
@@ -178,7 +180,7 @@ function daysLabel(n) {
 const I18N = {
 ar: {
 'header.themeDark': 'الوضع المظلم', 'header.themeLight': 'الوضع الفاتح',
-'nav.home': 'الرئيسية', 'nav.universities': 'الجامعات', 'nav.scholarships': 'المنح', 'nav.news': 'الموجز', 'nav.services': 'الخدمات والأسعار', 'nav.assistant': 'المساعد', 'nav.myspace': 'مساحتي', 'nav.closing': 'تقترب مواعيدها', 'nav.track': 'تتبع طلبك', 'nav.cta': 'ابدأ رحلتك',
+'nav.home': 'الرئيسية', 'nav.universities': 'الجامعات', 'nav.scholarships': 'المنح', 'nav.news': 'الموجز', 'nav.services': 'الخدمات والأسعار', 'nav.assistant': 'المساعد', 'nav.myspace': 'مساحتي', 'nav.closing': 'تقترب مواعيدها', 'nav.track': 'تتبع طلبك', 'nav.account': 'حسابي', 'nav.cta': 'ابدأ رحلتك',
 'footer.tagline': 'استشارات تعليمية للجامعات المحلية والدولية — استشارة، تقديم، تأشيرة وسكن.', 'footer.explore': 'استكشف', 'footer.mytools': 'أدواتي', 'footer.follow': 'تابع يوني بريدج', 'footer.team': 'دخول فريق يوني بريدج', 'footer.fb': 'فيسبوك', 'footer.ig': 'إنستجرام', 'footer.tiktok': 'تيك توك', 'footer.yt': 'يوتيوب', 'footer.wa': 'واتساب', 'meta.title': 'UniBridge | يوني بريدج للاستشارات التعليمية',
 'common.back': 'رجوع', 'common.details': 'التفاصيل', 'common.askAssistant': 'اسأل المساعد', 'common.free': 'مجانًا', 'common.from': 'يبدأ من', 'common.perQuote': 'حسب عرض السعر', 'common.today': 'النهاردة', 'common.tomorrow': 'بكرة', 'common.apiError': 'حدث خطأ.', 'common.loadError': 'تعذر تحميل الصفحة.', 'common.loading': 'جارٍ التحميل…', 'common.days': 'يوم',
 'home.heroTitle1': 'ادرس بالخارج', 'home.heroTitle2': 'بثقة',
@@ -318,11 +320,41 @@ ar: {
 'adm.pw.current': 'كلمة السر الحالية', 'adm.pw.next': 'كلمة السر الجديدة (6 أحرف على الأقل)', 'adm.pw.change': 'غيّر كلمة السر', 'adm.pw.changed': 'تم تغيير كلمة السر.',
 'adm.members': 'أعضاء الفريق', 'adm.m.name': 'اسم العضو', 'adm.m.email': 'البريد الإلكتروني', 'adm.m.role': 'الدور', 'adm.m.staff': 'موظف', 'adm.m.admin': 'مسؤول', 'adm.m.password': 'كلمة السر (إلزامية للحساب الجديد)', 'adm.m.active': 'الحساب مفعّل', 'adm.m.add': 'أضف عضوًا', 'adm.m.cancel': 'إلغاء التعديل', 'adm.m.save': 'احفظ التعديل', 'adm.m.edit': 'تعديل', 'adm.m.delete': 'حذف', 'adm.m.activeWord': 'مفعّل', 'adm.m.suspended': 'موقوف', 'adm.m.deleteConfirm': 'حذف حساب العضو نهائيًا؟',
 'adm.downloadFail': 'تعذر تنزيل الملف.',
-'adm.partialFail': 'تعذّر تحميل بعض الأقسام: {sections} — الأقسام الأخرى معروضة بالأسفل.', 'adm.sectionFail': 'تعذّر تحميل هذا القسم.', 'adm.retry': 'إعادة المحاولة', 'adm.loadFail': 'تعذّر تحميل لوحة الفريق.', 'adm.catalog': 'الكتالوج'
+'adm.partialFail': 'تعذّر تحميل بعض الأقسام: {sections} — الأقسام الأخرى معروضة بالأسفل.', 'adm.sectionFail': 'تعذّر تحميل هذا القسم.', 'adm.retry': 'إعادة المحاولة', 'adm.loadFail': 'تعذّر تحميل لوحة الفريق.', 'adm.catalog': 'الكتالوج',
+'home.visitors': 'زوار المنصة',
+'stu.title': 'حسابي', 'stu.sub': 'سجّل دخولك لمتابعة طلباتك ومحفوظاتك من أي جهاز.',
+'stu.login': 'تسجيل الدخول', 'stu.register': 'إنشاء حساب', 'stu.name': 'الاسم الكامل', 'stu.email': 'البريد الإلكتروني',
+'stu.password': 'كلمة السر (8 أحرف على الأقل)', 'stu.phone': 'الهاتف / واتساب (اختياري)',
+'stu.haveAccount': 'عندك حساب؟ سجّل دخولك', 'stu.noAccount': 'لسه معندكش حساب؟ أنشئ حسابًا',
+'stu.forgot': 'نسيت كلمة السر؟', 'stu.resetTitle': 'استعادة كلمة السر',
+'stu.resetSent': 'لو البريد مسجل عندنا، هيوصلك كود خلال دقائق.',
+'stu.code': 'كود التأكيد (6 أرقام)', 'stu.verify': 'تأكيد البريد', 'stu.verified': 'تم تأكيد بريدك.',
+'stu.notVerified': 'بريدك لسه غير مؤكد.', 'stu.codeSent': 'بعتنا كود تأكيد لبريدك.',
+'stu.codeNotSent': 'تعذّر إرسال الكود دلوقتي — اطلب كودًا جديدًا من هنا.',
+'stu.resend': 'إرسال الكود تاني', 'stu.resent': 'تم إرسال كود جديد.',
+'stu.newPassword': 'كلمة السر الجديدة (8 أحرف على الأقل)', 'stu.resetDone': 'تم تغيير كلمة السر. سجّل دخولك بالجديدة.',
+'stu.resetAction': 'غيّر كلمة السر', 'stu.sendCode': 'ابعت الكود',
+'stu.profile': 'بياناتي', 'stu.targetCountry': 'الدولة المستهدفة', 'stu.targetStage': 'المرحلة الدراسية',
+'stu.targetBudget': 'الميزانية التقريبية بالجنيه في السنة (اختياري)', 'stu.noTarget': '—',
+'stu.save': 'احفظ بياناتي', 'stu.saved': 'تم حفظ بياناتك.',
+'stu.changePw': 'تغيير كلمة السر', 'stu.currentPw': 'كلمة السر الحالية',
+'stu.pwChanged': 'تم تغيير كلمة السر. سجّل دخولك تاني.', 'stu.logout': 'خروج',
+'stu.myRequests': 'طلباتي', 'stu.mySaved': 'محفوظاتي',
+'stu.noRequests': 'لسه مقدمتش أي طلب من حسابك. الطلبات اللي تقدمها وانت مسجل دخول هتظهر هنا.',
+'stu.noSaved': 'لسه محفظتش حاجة في حسابك.',
+'stu.savedSch': 'المنح المحفوظة', 'stu.savedUni': 'الجامعات المحفوظة', 'stu.savedDeadlines': 'مواعيدي',
+'stu.trackLink': 'تتبع الطلب', 'stu.synced': 'محفوظاتك على جهازك اتزامنت مع حسابك.',
+'stu.guestNote': 'انت بتتصفح كضيف — محفوظاتك على جهازك بس. سجّل دخولك عشان تزامنها مع حسابك.',
+'stu.loginNeeded': 'سجّل دخولك الأول.', 'stu.welcome': 'أهلًا {name}', 'stu.registered': 'تم إنشاء حسابك.',
+'vis.title': 'زيارات المنصة', 'vis.real': 'أرقام حقيقية من زيارات الموقع (بدون بوتات).',
+'vis.total': 'إجمالي الزيارات', 'vis.today': 'زيارات اليوم', 'vis.todayUniques': 'زوار اليوم (فريد)',
+'vis.week': 'زيارات آخر 7 أيام', 'vis.topPages': 'أكثر الصفحات زيارة',
+'vis.display': 'الرقم المعروض للزوار على الرئيسية (رقم عرض وليس زيارات حقيقية): {n}',
+'vis.hidden': 'العدّاد العام مخفي (الأساس صفر).', 'vis.noData': 'لسه مفيش زيارات مسجلة.'
 },
 en: {
 'header.themeDark': 'Dark mode', 'header.themeLight': 'Light mode',
-'nav.home': 'Home', 'nav.universities': 'Universities', 'nav.scholarships': 'Scholarships', 'nav.news': 'News Digest', 'nav.services': 'Services & Prices', 'nav.assistant': 'Assistant', 'nav.myspace': 'My Space', 'nav.closing': 'Closing Soon', 'nav.track': 'Track Request', 'nav.cta': 'Start Your Journey',
+'nav.home': 'Home', 'nav.universities': 'Universities', 'nav.scholarships': 'Scholarships', 'nav.news': 'News Digest', 'nav.services': 'Services & Prices', 'nav.assistant': 'Assistant', 'nav.myspace': 'My Space', 'nav.closing': 'Closing Soon', 'nav.track': 'Track Request', 'nav.account': 'My Account', 'nav.cta': 'Start Your Journey',
 'footer.tagline': 'Education consultancy for local and international universities — consultation, application, visa and housing.', 'footer.explore': 'Explore', 'footer.mytools': 'My Tools', 'footer.follow': 'Follow UniBridge', 'footer.team': 'UniBridge team login', 'footer.fb': 'Facebook', 'footer.ig': 'Instagram', 'footer.tiktok': 'TikTok', 'footer.yt': 'YouTube', 'footer.wa': 'WhatsApp', 'meta.title': 'UniBridge | Education Consultancy',
 'common.back': 'Back', 'common.details': 'Details', 'common.askAssistant': 'Ask the assistant', 'common.free': 'Free', 'common.from': 'From', 'common.perQuote': 'Per quote', 'common.today': 'Today', 'common.tomorrow': 'Tomorrow', 'common.apiError': 'An error occurred.', 'common.loadError': 'Could not load the page.', 'common.loading': 'Loading…', 'common.days': 'days',
 'home.heroTitle1': 'Study Abroad', 'home.heroTitle2': 'with Confidence',
@@ -462,7 +494,37 @@ en: {
 'adm.pw.current': 'Current password', 'adm.pw.next': 'New password (at least 6 characters)', 'adm.pw.change': 'Change password', 'adm.pw.changed': 'Your password was changed.',
 'adm.members': 'Team members', 'adm.m.name': 'Member name', 'adm.m.email': 'Email', 'adm.m.role': 'Role', 'adm.m.staff': 'Staff', 'adm.m.admin': 'Admin', 'adm.m.password': 'Password (required for a new account)', 'adm.m.active': 'Account active', 'adm.m.add': 'Add member', 'adm.m.cancel': 'Cancel editing', 'adm.m.save': 'Save changes', 'adm.m.edit': 'Edit', 'adm.m.delete': 'Delete', 'adm.m.activeWord': 'Active', 'adm.m.suspended': 'Suspended', 'adm.m.deleteConfirm': 'Delete the member’s account permanently?',
 'adm.downloadFail': 'Could not download the file.',
-'adm.partialFail': 'Some sections failed to load: {sections} — the other sections are shown below.', 'adm.sectionFail': 'This section failed to load.', 'adm.retry': 'Retry', 'adm.loadFail': 'Could not load the team dashboard.', 'adm.catalog': 'Catalog'
+'adm.partialFail': 'Some sections failed to load: {sections} — the other sections are shown below.', 'adm.sectionFail': 'This section failed to load.', 'adm.retry': 'Retry', 'adm.loadFail': 'Could not load the team dashboard.', 'adm.catalog': 'Catalog',
+'home.visitors': 'Platform visitors',
+'stu.title': 'My Account', 'stu.sub': 'Sign in to follow your requests and saved items from any device.',
+'stu.login': 'Sign in', 'stu.register': 'Create account', 'stu.name': 'Full name', 'stu.email': 'Email',
+'stu.password': 'Password (at least 8 characters)', 'stu.phone': 'Phone / WhatsApp (optional)',
+'stu.haveAccount': 'Already have an account? Sign in', 'stu.noAccount': 'No account yet? Create one',
+'stu.forgot': 'Forgot your password?', 'stu.resetTitle': 'Reset password',
+'stu.resetSent': 'If this email is registered, a code will arrive within minutes.',
+'stu.code': 'Verification code (6 digits)', 'stu.verify': 'Verify email', 'stu.verified': 'Your email is verified.',
+'stu.notVerified': 'Your email is not verified yet.', 'stu.codeSent': 'We sent a verification code to your email.',
+'stu.codeNotSent': 'The code could not be sent right now — request a new code from here.',
+'stu.resend': 'Resend code', 'stu.resent': 'A new code was sent.',
+'stu.newPassword': 'New password (at least 8 characters)', 'stu.resetDone': 'Your password was changed. Sign in with the new one.',
+'stu.resetAction': 'Change password', 'stu.sendCode': 'Send code',
+'stu.profile': 'My details', 'stu.targetCountry': 'Target country', 'stu.targetStage': 'Study level',
+'stu.targetBudget': 'Approximate yearly budget in EGP (optional)', 'stu.noTarget': '—',
+'stu.save': 'Save my details', 'stu.saved': 'Your details were saved.',
+'stu.changePw': 'Change password', 'stu.currentPw': 'Current password',
+'stu.pwChanged': 'Your password was changed. Please sign in again.', 'stu.logout': 'Sign out',
+'stu.myRequests': 'My requests', 'stu.mySaved': 'My saved items',
+'stu.noRequests': 'You have not submitted any request from your account yet. Requests you submit while signed in will appear here.',
+'stu.noSaved': 'You have not saved anything to your account yet.',
+'stu.savedSch': 'Saved scholarships', 'stu.savedUni': 'Saved universities', 'stu.savedDeadlines': 'My deadlines',
+'stu.trackLink': 'Track request', 'stu.synced': 'Your saved items on this device were synced to your account.',
+'stu.guestNote': 'You are browsing as a guest — your saved items live on this device only. Sign in to sync them to your account.',
+'stu.loginNeeded': 'Please sign in first.', 'stu.welcome': 'Welcome, {name}', 'stu.registered': 'Your account was created.',
+'vis.title': 'Platform visits', 'vis.real': 'Real numbers from site visits (bots excluded).',
+'vis.total': 'Total visits', 'vis.today': "Today's visits", 'vis.todayUniques': 'Unique visitors today',
+'vis.week': 'Visits in the last 7 days', 'vis.topPages': 'Most visited pages',
+'vis.display': 'Public display figure on the homepage (a display number, not real traffic): {n}',
+'vis.hidden': 'The public counter is hidden (base is zero).', 'vis.noData': 'No visits recorded yet.'
 }
 };
 function t(key, vars) {
@@ -484,6 +546,26 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 const priceLabel = (price, mode) => mode === 'quote' ? t('common.perQuote') : (mode === 'from' ? t('common.from') + ' ' : '') + (price === 0 ? t('common.free') : money(price));
 const field = (name, label, attributes = '') => `<label class="field">${label}<input name="${name}" ${attributes}></label>`;
 let currentMember = null;
+let currentStudent = null;
+let studentPromise = null;
+let studentEmailConfigured = false;
+async function loadStudent() {
+  if (!studentPromise) {
+    studentPromise = api('/api/student/me').then(data => {
+      currentStudent = data.student; studentEmailConfigured = !!data.emailConfigured; return currentStudent;
+    }).catch(() => { currentStudent = null; studentEmailConfigured = false; return null; });
+  }
+  return studentPromise;
+}
+function clearStudentCache() { currentStudent = null; studentPromise = null; }
+async function syncLocalSaves() {
+  // Merge this device's guest saves into the account on sign-in; the server
+  // ignores rows that already exist, so re-merging is harmless.
+  const items = Object.entries(mySpace()).map(([id, meta]) => ({ kind: 'scholarship', item_id: id, status: meta.status || 'saved', note: meta.note || '', saved_at: meta.savedAt || null }));
+  Object.entries(myUnis()).forEach(([photo, meta]) => items.push({ kind: 'university', item_id: photo, status: 'saved', note: '', saved_at: meta.savedAt || null }));
+  if (!items.length) return;
+  try { await api('/api/student/saved/merge', { items }); } catch { /* offline: the local copies stay */ }
+}
 let routeVersion = 0;
 let servicesData = null;
 let servicesPromise = null;
@@ -683,6 +765,7 @@ function home(version) {
     <div class="card eb-stat"><span class="eb-stat-icon">${svgBank}</span><div><b id="hero-stat-u">…</b><span>${t('home.statUnis')}</span></div></div>
     <div class="card eb-stat"><span class="eb-stat-icon">${svgShield}</span><div><b>${t('home.statTrusted')}</b><span>${t('home.statTrustedSub')}</span></div></div>
   </div>
+  <p class="center small muted" id="public-visits-line" hidden><span id="public-visits-num"></span> ${t('home.visitors')}</p>
   <section><div class="eb-sec-title"><h2>${t('home.pathTitle')}</h2></div>
   <div class="eb-path">
     <article class="card eb-path-card"><span class="eb-path-icon">${svgBank}</span><h3>${t('home.pathUnis')}</h3><p>${t('home.pathUnisB')}</p><a class="eb-path-go" href="/universities" aria-label="${esc(t('home.pathGo'))}">${svgArrow}</a></article>
@@ -708,6 +791,14 @@ function home(version) {
     navigate('/universities' + (q ? '?q=' + encodeURIComponent(q) : ''));
   });
   document.querySelector('#hero-q').addEventListener('keydown', event => { if (event.key === 'Enter') document.querySelector('#hero-search-btn').click(); });
+  // Public visitor counter (display figure from /api/public-visits — a
+  // marketing number, not real traffic; hidden when the base is zero).
+  api('/api/public-visits').then(d => {
+    if (version !== routeVersion || d.visits === null || d.visits === undefined) return;
+    const line = document.querySelector('#public-visits-line');
+    const num = document.querySelector('#public-visits-num');
+    if (line && num) { num.textContent = new Intl.NumberFormat(currentLang() === 'en' ? 'en-US' : 'ar-EG').format(d.visits); line.hidden = false; }
+  }).catch(() => {});
   loadCatalog().then(catalog => {
     if (version !== routeVersion) return;
     const countries = catalog.countries || [];
@@ -797,6 +888,7 @@ function uniCard(country, uni) {
     <div class="eb-uni-row"><span class="k">${svgBars}${t('ud.stages')}</span><span class="v">${esc(joinList((uni.stages || []).map(levelName)))}</span></div>
   </div>
   <div class="eb-uni-actions"><button class="button gold" type="button" data-uni-compare="${esc(uniKey(country, uni))}" data-cmp-name="${esc(uniName(uni))}">${compared ? t('uni.compareRemove') : t('uni.compareAdd')}</button>
+  <button class="button ghost save-btn${isUniSaved(uni.photo) ? ' saved' : ''}" type="button" data-save-uni="${esc(uni.photo)}">${isUniSaved(uni.photo) ? t('sch.saved') : t('sch.save')}</button>
   <a class="eb-uni-details" href="/universities?country=${encodeURIComponent(country.id)}&university=${encodeURIComponent(uniName(uni))}">${t('common.details')} ←</a></div>`
   });
 }
@@ -1246,7 +1338,7 @@ function shareLinks(item) {
   };
 }
 function isSaved(id) { return !!mySpace()[id]; }
-function toggleSave(id) {
+async function toggleSave(id) {
   const state = mySpace();
   if (state[id]) delete state[id]; else state[id] = { status: 'saved', note: '', savedAt: new Date().toISOString().slice(0, 10) };
   saveMySpace(state);
@@ -1254,7 +1346,35 @@ function toggleSave(id) {
     btn.textContent = state[id] ? t('sch.saved') : t('sch.save');
     btn.classList.toggle('saved', !!state[id]);
   });
+  // Logged in: the same save lives on the server too (localStorage stays
+  // as a fallback cache when the call fails).
+  if (await loadStudent()) {
+    try {
+      if (state[id]) await api('/api/student/saved', { kind: 'scholarship', item_id: id, status: state[id].status || 'saved', note: state[id].note || '' });
+      else await api('/api/student/saved/remove', { kind: 'scholarship', item_id: id });
+    } catch { /* server sync failed; local copy stays */ }
+  }
   return !!state[id];
+}
+const MY_UNIS_KEY = 'ub-my-unis-v1';
+function myUnis() { try { return JSON.parse(localStorage.getItem(MY_UNIS_KEY)) || {}; } catch { return {}; } }
+function saveMyUnis(state) { try { localStorage.setItem(MY_UNIS_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }
+function isUniSaved(photo) { return !!myUnis()[photo]; }
+async function toggleUniSave(photo) {
+  const state = myUnis();
+  if (state[photo]) delete state[photo]; else state[photo] = { savedAt: new Date().toISOString().slice(0, 10) };
+  saveMyUnis(state);
+  document.querySelectorAll(`[data-save-uni="${CSS.escape(photo)}"]`).forEach(btn => {
+    btn.textContent = state[photo] ? t('sch.saved') : t('sch.save');
+    btn.classList.toggle('saved', !!state[photo]);
+  });
+  if (await loadStudent()) {
+    try {
+      if (state[photo]) await api('/api/student/saved', { kind: 'university', item_id: photo });
+      else await api('/api/student/saved/remove', { kind: 'university', item_id: photo });
+    } catch { /* server sync failed; local copy stays */ }
+  }
+  return !!state[photo];
 }
 function scholarshipCard(item, opts = {}) {
   const st = deadlineStatus(item);
@@ -1286,6 +1406,8 @@ function scholarshipCard(item, opts = {}) {
 document.addEventListener('click', event => {
   const saveBtn = event.target.closest('[data-save]');
   if (saveBtn) { toggleSave(saveBtn.dataset.save); if (location.pathname === '/my-space') render(); }
+  const uniBtn = event.target.closest('[data-save-uni]');
+  if (uniBtn) { toggleUniSave(uniBtn.dataset.saveUni); if (location.pathname === '/my-space') render(); }
 });
 document.addEventListener('change', event => {
   const box = event.target.closest('[data-compare]');
@@ -1582,6 +1704,7 @@ function mySpacePage(version) {
     .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
   const urgent = withDeadlines.filter(x => daysUntil(x.item.deadline) <= 7);
   main.innerHTML = `<section class="view">${pageHeader({ title: t('sch.myTitle'), sub: t('sch.mySub'), photo: saved[0] ? schPhoto(saved[0].item) : '/assets/campus.jpg?v=2' })}
+  <div id="myspace-sync-banner"></div>
   ${urgent.length ? `<div class="notice">${t('sch.urgent', { items: joinList(urgent.map(x => { const d = daysUntil(x.item.deadline); return t('sch.urgentItem', { title: esc(schTitle(x.item)), days: d, word: d === 1 ? (currentLang() === 'en' ? 'day' : 'يوم') : (currentLang() === 'en' ? 'days' : 'أيام') }); })) })}</div>` : ''}
   <div class="section-title"><h2>${t('sch.myDeadlines')}</h2><p class="muted">${t('sch.myDeadlinesSub')}</p></div>
   ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => closingRow({
@@ -1613,20 +1736,30 @@ function mySpacePage(version) {
   })).join('')}</div>`
     : `<div class="card"><p>${t('sch.myEmpty')}</p></div>`}
   </section>`;
-  main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', () => {
+  main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', async () => {
     const s = mySpace();
     if (s[sel.dataset.status]) { s[sel.dataset.status].status = sel.value; saveMySpace(s); }
+    if (await loadStudent()) { try { await api('/api/student/saved', { kind: 'scholarship', item_id: sel.dataset.status, status: sel.value, note: s[sel.dataset.status]?.note || '' }); } catch {} }
   }));
-  main.querySelectorAll('[data-note]').forEach(area => area.addEventListener('change', () => {
+  main.querySelectorAll('[data-note]').forEach(area => area.addEventListener('change', async () => {
     const s = mySpace();
     if (s[area.dataset.note]) { s[area.dataset.note].note = area.value; saveMySpace(s); }
+    if (await loadStudent()) { try { await api('/api/student/saved', { kind: 'scholarship', item_id: area.dataset.note, status: s[area.dataset.note]?.status || 'saved', note: area.value }); } catch {} }
   }));
-  main.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => {
+  main.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', async () => {
     const s = mySpace();
     delete s[btn.dataset.remove];
     saveMySpace(s);
+    if (await loadStudent()) { try { await api('/api/student/saved/remove', { kind: 'scholarship', item_id: btn.dataset.remove }); } catch {} }
     render();
   }));
+  loadStudent().then(stu => {
+    const banner = document.querySelector('#myspace-sync-banner');
+    if (!banner) return;
+    banner.innerHTML = stu
+      ? `<p class="small muted">${t('stu.synced')} <a href="/account/saved">${t('stu.mySaved')}</a></p>`
+      : `<p class="small muted">${t('stu.guestNote')} <a href="/account">${t('stu.login')}</a></p>`;
+  });
   main.querySelectorAll('[data-ics]').forEach(btn => btn.addEventListener('click', () => {
     const item = items.find(i => i.id === btn.dataset.ics);
     if (item) downloadICS(item);
@@ -2080,10 +2213,10 @@ async function admin(version) {
   const results = await Promise.allSettled([
     api('/api/admin/me', undefined, true), api('/api/admin/requests', undefined, true),
     loadServices(), api('/api/admin/notifications', undefined, true), api('/api/admin/catalog-status', undefined, true),
-    api('/api/admin/contest', undefined, true)
+    api('/api/admin/contest', undefined, true), api('/api/admin/visits', undefined, true)
   ]);
   if (version !== routeVersion) return;
-  const [meR, queueR, svcR, notifR, catalogR, contestR] = results;
+  const [meR, queueR, svcR, notifR, catalogR, contestR, visitsR] = results;
   if (meR.status === 'rejected') {
     if (meR.reason && meR.reason.status === 401) { currentMember = null; login(); return; }
     main.innerHTML = `<section class="view"><div class="section-title"><h1>${t('adm.dashboard')}</h1></div>
@@ -2099,6 +2232,7 @@ async function admin(version) {
   const notif = notifR.status === 'fulfilled' ? notifR.value : (failed.push(t('adm.notifTitle')), { unread: 0, notifications: [] });
   const catalogStatus = catalogR.status === 'fulfilled' ? catalogR.value : (failed.push(t('adm.catalog')), { countries: 0, universities: 0, worldCountries: 0, dataUpdatedAt: '' });
   const contestData = contestR.status === 'fulfilled' ? contestR.value : (failed.push(t('adm.contest')), { entries: [] });
+  const visits = visitsR.status === 'fulfilled' ? visitsR.value : (failed.push(t('vis.title')), null);
   // loadServices() caches its promise, including a rejection — drop it so a
   // retry actually re-fetches the services.
   if (svcR.status === 'rejected') servicesPromise = null;
@@ -2130,6 +2264,16 @@ async function admin(version) {
     <article class="card"><h3>${t('adm.totalAmounts')}</h3><p class="stat">${money(revenue)}</p></article>
   </div>
   ${failedSet.has(t('adm.catalog')) ? `<p class="notice error small" role="alert">${t('adm.sectionFail')}</p>` : `<p class="small muted">${t('adm.catalogLine', { c: catalogStatus.countries, u: catalogStatus.universities, w: catalogStatus.worldCountries, date: catalogStatus.dataUpdatedAt || '' })}</p>`}
+  ${visits ? `<section class="card"><h2>${t('vis.title')}</h2><p class="small muted">${t('vis.real')}</p>
+  <div class="grid three stats-grid">
+    <article class="card"><h3>${t('vis.total')}</h3><p class="stat">${visits.total}</p></article>
+    <article class="card"><h3>${t('vis.today')}</h3><p class="stat">${visits.today}</p></article>
+    <article class="card"><h3>${t('vis.week')}</h3><p class="stat">${visits.week}</p></article>
+  </div>
+  <p class="small">${t('vis.todayUniques')}: <strong>${visits.todayUniques}</strong></p>
+  <h3>${t('vis.topPages')}</h3>
+  ${visits.topPages.length ? visits.topPages.map(p => `<div class="row admin-item"><div><strong><bdi dir="ltr">${esc(p.path)}</bdi></strong></div><span class="small muted">${p.visits} · ${p.uniques}</span></div>`).join('') : `<p class="muted small">${t('vis.noData')}</p>`}
+  <p class="small muted">${visits.displayVisits === null || visits.displayVisits === undefined ? t('vis.hidden') : t('vis.display', { n: visits.displayVisits })}</p></section>` : failNote(t('vis.title'))}
   <section class="card"><h2>${t('adm.requests')}</h2>
   ${failNote(t('adm.requests'))}
   ${requests.map(r => `<article class="admin-item"><div class="row"><h3>${esc(r.name)}</h3><span class="badge">${esc(r.status)}</span></div>
@@ -2422,8 +2566,291 @@ function contestPage(version) {
 
 
 /* ================= 12 — الموجّه ================= */
+/* ================= 13 — حساب الطالب ================= */
+/* Student accounts: optional sign-in (never forced to browse or request).
+   The account keeps the student's requests, profile and server-side saves;
+   guest saves stay in localStorage and are merged into the account once on
+   sign-in. Auth is the server-set HttpOnly ub-student cookie, like the
+   team ub-admin cookie but a separate name and table. */
+function renderStudentAuth(version, mode) {
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('stu.title'), sub: t('stu.sub'), photo: '/assets/campus.jpg?v=2' })}
+  <div class="workspace-grid">
+  <section class="card" id="auth-login"><h2>${t('stu.login')}</h2>
+    <form id="student-login"><div class="form-grid">
+      ${field('email', t('stu.email'), 'type="email" required maxlength="120" dir="ltr" autocomplete="email"')}
+      ${field('password', t('stu.password'), 'type="password" required autocomplete="current-password"')}
+    </div><button class="button gold">${t('stu.login')}</button><p class="notice" role="status"></p></form>
+    <p class="small"><a href="#" id="show-reset">${t('stu.forgot')}</a> · <a href="#" id="show-register">${t('stu.noAccount')}</a></p></section>
+  <section class="card" id="auth-register" hidden><h2>${t('stu.register')}</h2>
+    <form id="student-register"><div class="form-grid">
+      ${field('name', t('stu.name'), 'required maxlength="90" autocomplete="name"')}
+      ${field('email', t('stu.email'), 'type="email" required maxlength="120" dir="ltr" autocomplete="email"')}
+      ${field('password', t('stu.password'), 'type="password" required autocomplete="new-password"')}
+      ${field('phone', t('stu.phone'), 'maxlength="24" dir="ltr" autocomplete="tel"')}
+    </div><button class="button gold">${t('stu.register')}</button><p class="notice" role="status"></p></form>
+    <p class="small"><a href="#" id="show-login">${t('stu.haveAccount')}</a></p></section>
+  <section class="card" id="auth-reset" hidden><h2>${t('stu.resetTitle')}</h2>
+    <form id="student-reset-request"><div class="form-grid">
+      ${field('email', t('stu.email'), 'type="email" required maxlength="120" dir="ltr"')}
+    </div><button class="button">${t('stu.sendCode')}</button><p class="notice" role="status"></p></form>
+    <form id="student-reset" hidden><div class="form-grid">
+      ${field('code', t('stu.code'), 'required maxlength="6" inputmode="numeric" dir="ltr"')}
+      ${field('new_password', t('stu.newPassword'), 'type="password" required autocomplete="new-password"')}
+    </div><button class="button gold">${t('stu.resetAction')}</button><p class="notice" role="status"></p></form>
+    <p class="small"><a href="#" id="show-login-2">${t('stu.haveAccount')}</a></p></section>
+  </div></section>`;
+  const show = id => { ['auth-login', 'auth-register', 'auth-reset'].forEach(x => { document.getElementById(x).hidden = x !== id; }); };
+  document.querySelector('#show-register').addEventListener('click', e => { e.preventDefault(); show('auth-register'); });
+  document.querySelector('#show-login').addEventListener('click', e => { e.preventDefault(); show('auth-login'); });
+  document.querySelector('#show-login-2').addEventListener('click', e => { e.preventDefault(); show('auth-login'); });
+  document.querySelector('#show-reset').addEventListener('click', e => { e.preventDefault(); show('auth-reset'); });
+  if (mode === 'register') show('auth-register');
+  document.querySelector('#student-login').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target; const feedback = form.querySelector('.notice');
+    const btn = form.querySelector('button'); btn.disabled = true;
+    try {
+      await api('/api/student/login', Object.fromEntries(new FormData(form)));
+      clearStudentCache();
+      await syncLocalSaves();
+      render();
+    } catch (error) { message(feedback, error.message, true); btn.disabled = false; }
+  });
+  document.querySelector('#student-register').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target; const feedback = form.querySelector('.notice');
+    const btn = form.querySelector('button'); btn.disabled = true;
+    try {
+      await api('/api/student/register', Object.fromEntries(new FormData(form)));
+      clearStudentCache();
+      await syncLocalSaves();
+      message(feedback, t('stu.registered'));
+      setTimeout(() => render(), 700);
+    } catch (error) { message(feedback, error.message, true); btn.disabled = false; }
+  });
+  document.querySelector('#student-reset-request').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target; const feedback = form.querySelector('.notice');
+    try {
+      await api('/api/student/reset-request', { email: form.elements.email.value.trim() });
+      message(feedback, t('stu.resetSent'));
+      document.querySelector('#student-reset').hidden = false;
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  document.querySelector('#student-reset').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target; const feedback = form.querySelector('.notice');
+    try {
+      const email = document.querySelector('#student-reset-request').elements.email.value.trim();
+      await api('/api/student/reset', { email, code: form.elements.code.value.trim(), new_password: form.elements.new_password.value });
+      message(feedback, t('stu.resetDone'));
+      setTimeout(() => show('auth-login'), 900);
+    } catch (error) { message(feedback, error.message, true); }
+  });
+}
+async function accountPage(version) {
+  const stu = await loadStudent();
+  if (version !== routeVersion) return;
+  if (!stu) { renderStudentAuth(version, 'login'); return; }
+  const me = stu;
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('stu.title'), sub: t('stu.welcome', { name: me.name }), photo: '/assets/campus.jpg?v=2' })}
+  ${me.email_verified ? '' : `<div class="card"><h2>${t('stu.verify')}</h2>
+    <p class="muted">${t('stu.notVerified')} ${studentEmailConfigured ? t('stu.codeSent') : t('stu.codeNotSent')}</p>
+    <form id="verify-form"><div class="form-grid">${field('code', t('stu.code'), 'required maxlength="6" inputmode="numeric" dir="ltr" autocomplete="one-time-code"')}
+    </div><div class="actions start"><button class="button gold">${t('stu.verify')}</button>
+    <button class="button ghost" type="button" id="resend-code">${t('stu.resend')}</button></div><p class="notice" role="status"></p></form></div>`}
+  <div class="actions start"><a class="button gold" href="/account/requests">${t('stu.myRequests')}</a>
+  <a class="button ghost" href="/account/saved">${t('stu.mySaved')}</a>
+  <button class="button ghost" type="button" id="student-logout">${t('stu.logout')}</button></div>
+  <div class="workspace-grid"><section class="card"><h2>${t('stu.profile')}</h2>
+  <form id="student-profile"><div class="form-grid">
+    ${field('name', t('stu.name'), 'required maxlength="90"')}
+    <label class="field">${t('stu.email')}<input name="email" type="email" value="${esc(me.email)}" disabled dir="ltr"></label>
+    ${field('phone', t('stu.phone'), 'maxlength="24" dir="ltr"')}
+    <label class="field">${t('stu.targetCountry')}<select name="target_country"><option value="">${t('stu.noTarget')}</option></select></label>
+    <label class="field">${t('stu.targetStage')}<select name="target_stage"><option value="">${t('stu.noTarget')}</option>
+      <option value="بكالوريوس">${levelName('بكالوريوس')}</option><option value="ماجستير">${levelName('ماجستير')}</option><option value="دكتوراه">${levelName('دكتوراه')}</option></select></label>
+    ${field('target_budget', t('stu.targetBudget'), 'type="number" min="0" max="10000000" step="1"')}
+  </div><button class="button ghost">${t('stu.save')}</button><p class="notice" role="status"></p></form></section>
+  <section class="card"><h2>${t('stu.changePw')}</h2>
+  <form id="student-password"><div class="form-grid">
+    ${field('current', t('stu.currentPw'), 'type="password" required autocomplete="current-password"')}
+    ${field('new', t('stu.newPassword'), 'type="password" required autocomplete="new-password"')}
+  </div><button class="button ghost">${t('stu.changePw')}</button><p class="notice" role="status"></p></form></section></div>
+  </section>`;
+  const profileForm = document.querySelector('#student-profile');
+  profileForm.elements.name.value = me.name;
+  profileForm.elements.phone.value = me.phone || '';
+  profileForm.elements.target_budget.value = me.target_budget ?? '';
+  loadCatalog().then(catalog => {
+    if (version !== routeVersion) return;
+    const sel = profileForm.elements.target_country;
+    (catalog.countries || []).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = countryName(c);
+      if (c.id === me.target_country) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    profileForm.elements.target_stage.value = me.target_stage || '';
+  }).catch(() => {});
+  const verifyForm = document.querySelector('#verify-form');
+  if (verifyForm) verifyForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = verifyForm.querySelector('.notice');
+    try {
+      await api('/api/student/verify', { email: me.email, code: verifyForm.elements.code.value.trim() });
+      message(feedback, t('stu.verified'));
+      clearStudentCache();
+      setTimeout(() => render(), 700);
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  document.querySelector('#resend-code')?.addEventListener('click', async () => {
+    const feedback = document.querySelector('#verify-form .notice');
+    try {
+      const r = await api('/api/student/resend-code', { email: me.email });
+      message(feedback, r.emailSent ? t('stu.resent') : t('stu.codeNotSent'));
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  document.querySelector('#student-logout').addEventListener('click', async () => {
+    await api('/api/student/logout', {}).catch(() => {});
+    clearStudentCache();
+    render();
+  });
+  profileForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = profileForm.querySelector('.notice');
+    try {
+      const data = Object.fromEntries(new FormData(profileForm));
+      const budget = (data.target_budget || '').trim();
+      const result = await api('/api/student/profile', { ...data, target_budget: budget === '' ? null : Number(budget) });
+      clearStudentCache();
+      currentStudent = result.student;
+      message(feedback, t('stu.saved'));
+    } catch (error) { message(feedback, error.message, true); }
+  });
+  const passwordForm = document.querySelector('#student-password');
+  passwordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const feedback = passwordForm.querySelector('.notice');
+    try {
+      await api('/api/student/password', Object.fromEntries(new FormData(passwordForm)));
+      message(feedback, t('stu.pwChanged'));
+      clearStudentCache();
+      setTimeout(() => render(), 900);
+    } catch (error) { message(feedback, error.message, true); }
+  });
+}
+function studentLoginPrompt() {
+  return `<section class="view"><div class="card"><p>${t('stu.loginNeeded')}</p><div class="actions start"><a class="button gold" href="/account">${t('stu.login')}</a></div></div></section>`;
+}
+async function accountRequestsPage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  const stu = await loadStudent();
+  if (version !== routeVersion) return;
+  if (!stu) { main.innerHTML = studentLoginPrompt(); return; }
+  let data;
+  try { data = await api('/api/student/requests'); } catch (error) {
+    if (version === routeVersion) main.innerHTML = `<section class="view"><p class="notice error" role="alert">${esc(error.message)}</p></section>`;
+    return;
+  }
+  if (version !== routeVersion) return;
+  const rows = data.requests || [];
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('stu.myRequests'), sub: t('stu.welcome', { name: stu.name }), photo: '/assets/campus.jpg?v=2' })}
+  <div class="actions start"><a class="button ghost" href="/account">${t('stu.profile')}</a><a class="button ghost" href="/account/saved">${t('stu.mySaved')}</a></div>
+  ${rows.length ? rows.map(r => `<article class="card admin-item"><div class="row"><h3>${esc((r.items || []).map(i => i.name).join(' + '))}</h3><span class="badge">${esc(statusName(r.status))}</span></div>
+    <p class="small muted">${esc(r.created || '')} · ${t('tr.total')} ${money(r.total || 0)}${r.has_quote ? t('req.plusQuote') : ''}</p>
+    <div class="actions start"><a class="button ghost" href="/track?code=${esc(r.id)}">${t('stu.trackLink')}</a></div></article>`).join('')
+    : `<div class="card"><p>${t('stu.noRequests')}</p><div class="actions start"><a class="button gold" href="/request">${t('nav.cta')}</a></div></div>`}
+  </section>`;
+}
+async function accountSavedPage(version) {
+  main.innerHTML = `<section class="view"><div class="card"><p class="muted">${t('common.loading')}</p></div></section>`;
+  const stu = await loadStudent();
+  if (version !== routeVersion) return;
+  if (!stu) { main.innerHTML = studentLoginPrompt(); return; }
+  let saved, schData, catalog;
+  try { [saved, schData, catalog] = await Promise.all([api('/api/student/saved'), loadScholarships(), loadCatalog()]); } catch (error) {
+    if (version === routeVersion) main.innerHTML = `<section class="view"><p class="notice error" role="alert">${esc(error.message)}</p></section>`;
+    return;
+  }
+  if (version !== routeVersion) return;
+  const items = saved.items || [];
+  const schSaved = items.filter(x => x.kind === 'scholarship').map(x => ({ item: (schData.items || []).find(i => i.id === x.item_id), meta: x })).filter(x => x.item);
+  const uniSaved = items.filter(x => x.kind === 'university').map(x => {
+    for (const c of catalog.countries || []) { const u = (c.universities || []).find(u => u.photo === x.item_id); if (u) return { country: c, uni: u, meta: x }; }
+    return null;
+  }).filter(Boolean);
+  const withDeadlines = schSaved.filter(x => x.item.deadline && daysUntil(x.item.deadline) !== null && daysUntil(x.item.deadline) >= 0)
+    .sort((a, b) => daysUntil(a.item.deadline) - daysUntil(b.item.deadline));
+  main.innerHTML = `<section class="view">${pageHeader({ title: t('stu.mySaved'), sub: t('stu.welcome', { name: stu.name }), photo: '/assets/campus.jpg?v=2' })}
+  <div class="actions start"><a class="button ghost" href="/account">${t('stu.profile')}</a><a class="button ghost" href="/account/requests">${t('stu.myRequests')}</a></div>
+  <div class="section-title"><h2>${t('stu.savedDeadlines')}</h2><p class="muted">${t('sch.myDeadlinesSub')}</p></div>
+  ${withDeadlines.length ? `<div class="closing-list">${withDeadlines.map(x => closingRow({
+    days: daysUntil(x.item.deadline),
+    badge: `${schCountryLabel(x.item)} · ${fundingLabel(x.item)}`,
+    title: schTitle(x.item), deadline: x.item.deadline, window: '',
+    sub: t('sch.myLastDate', { date: formatDateAr(x.item.deadline) }),
+    extra: `<p class="small">${t('sch.myReqStatus')} <strong>${esc({ saved: t('sch.myStatus.saved'), applying: t('sch.myStatus.applying'), submitted: t('sch.myStatus.submitted') }[x.meta.status] || t('sch.myStatus.saved'))}</strong></p>`,
+    action: `<button class="button ghost" type="button" data-ics="${esc(x.item.id)}">${t('sch.myAddICS')}</button>`
+  })).join('')}</div>`
+    : `<p class="muted">${t('sch.myNoDeadlines')}</p>`}
+  <div class="section-title world-title"><h2>${t('stu.savedSch')} (${schSaved.length})</h2></div>
+  ${schSaved.length ? `<div class="grid three">${schSaved.map(x => photoCard({
+    img: schThumb(x.item),
+    badges: `<span class="flag-badge">${schFlag(x.item)}</span>`,
+    extraClass: 'sch-card',
+    body: `<span class="badge ${fundingClass(x.item)}">${esc(fundingLabel(x.item))} · ${esc(schCountryLabel(x.item))}</span>
+    <h3>${esc(schTitle(x.item))}</h3>
+    <p class="small"><strong>${t('sch.coverage')}</strong> ${esc(schCoverage(x.item))}</p>
+    <p class="small sch-deadline" data-countdown="${esc(x.item.deadline || '')}" data-window="${esc(schWindow(x.item))}">${countdownText(x.item)}</p>
+    <label class="field">${t('sch.myReqStatus')}<select data-status-srv="${esc(x.item.id)}">
+      <option value="saved" ${x.meta.status === 'saved' ? 'selected' : ''}>${t('sch.myStatus.saved')}</option>
+      <option value="applying" ${x.meta.status === 'applying' ? 'selected' : ''}>${t('sch.myStatus.applying')}</option>
+      <option value="submitted" ${x.meta.status === 'submitted' ? 'selected' : ''}>${t('sch.myStatus.submitted')}</option>
+    </select></label>
+    <label class="field">${t('sch.myNote')}<textarea data-note-srv="${esc(x.item.id)}" maxlength="500" placeholder="${esc(t('sch.myNotePh'))}">${esc(x.meta.note || '')}</textarea></label>
+    <div class="actions start"><a class="button ghost" href="/scholarships?id=${encodeURIComponent(x.item.id)}">${t('sch.details')}</a>
+    <button class="button ghost danger" type="button" data-remove-srv="${esc(x.item.id)}">${t('sch.myRemove')}</button></div>`
+  })).join('')}</div>`
+    : `<div class="card"><p>${t('stu.noSaved')}</p></div>`}
+  <div class="section-title world-title"><h2>${t('stu.savedUni')} (${uniSaved.length})</h2></div>
+  ${uniSaved.length ? `<div class="grid three">${uniSaved.map(x => photoCard({
+    img: uniThumb(x.uni),
+    badges: `<span class="flag-badge">${esc(x.country.flag || '')}</span>`,
+    extraClass: 'destination eb-uni-card',
+    body: `<h3>${esc(uniName(x.uni))}</h3>
+    <p class="eb-uni-meta">${esc(x.country.flag || '')} ${esc(countryName(x.country))} · ${esc(uniCity(x.uni))} · ${esc(kindName(x.uni.kind || ''))}</p>
+    <p class="small"><strong>${t('uni.tuition')}</strong> ${esc(uniTuition(x.uni))}</p>
+    <div class="actions start"><a class="button ghost" href="/universities?country=${encodeURIComponent(x.country.id)}&university=${encodeURIComponent(uniName(x.uni))}">${t('common.details')}</a>
+    <button class="button ghost danger" type="button" data-remove-uni="${esc(x.uni.photo)}">${t('sch.myRemove')}</button></div>`
+  })).join('')}</div>` : ''}
+  </section>`;
+  main.querySelectorAll('[data-status-srv]').forEach(sel => sel.addEventListener('change', async () => {
+    const card = sel.closest('.sch-card');
+    const note = card ? (card.querySelector('[data-note-srv]')?.value || '') : '';
+    try { await api('/api/student/saved', { kind: 'scholarship', item_id: sel.dataset.statusSrv, status: sel.value, note }); } catch (e) { alert(e.message); }
+  }));
+  main.querySelectorAll('[data-note-srv]').forEach(area => area.addEventListener('change', async () => {
+    const card = area.closest('.sch-card');
+    const status = card ? (card.querySelector('[data-status-srv]')?.value || 'saved') : 'saved';
+    try { await api('/api/student/saved', { kind: 'scholarship', item_id: area.dataset.noteSrv, status, note: area.value }); } catch (e) { alert(e.message); }
+  }));
+  main.querySelectorAll('[data-remove-srv]').forEach(btn => btn.addEventListener('click', async () => {
+    try { await api('/api/student/saved/remove', { kind: 'scholarship', item_id: btn.dataset.removeSrv }); render(); } catch (e) { alert(e.message); }
+  }));
+  main.querySelectorAll('[data-remove-uni]').forEach(btn => btn.addEventListener('click', async () => {
+    try { await api('/api/student/saved/remove', { kind: 'university', item_id: btn.dataset.removeUni }); render(); } catch (e) { alert(e.message); }
+  }));
+  main.querySelectorAll('[data-ics]').forEach(btn => btn.addEventListener('click', () => {
+    const item = (schData.items || []).find(i => i.id === btn.dataset.ics);
+    if (item) downloadICS(item);
+  }));
+  watchImgs(main);
+  startCountdowns();
+}
+
 /* ---------------- router ---------------- */
-const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage, '/contest': contestPage };
+const routes = { '/': home, '/universities': universities, '/assistant': chat, '/services': services, '/request': requestPage, '/track': track, '/admin': admin, '/news': newsPage, '/scholarships': scholarshipsPage, '/closing-soon': closingSoonPage, '/my-space': mySpacePage, '/contest': contestPage, '/account': accountPage, '/account/requests': accountRequestsPage, '/account/saved': accountSavedPage };
 async function render() {
   const version = ++routeVersion;
   if (window.__ubTimer) { clearInterval(window.__ubTimer); window.__ubTimer = null; }

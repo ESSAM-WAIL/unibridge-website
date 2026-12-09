@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import smtplib
 import sqlite3
 import sys
 import threading
@@ -40,6 +41,8 @@ def load_local_settings():
     names = {"OPENAI_API_KEY", "OPENAI_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
              "GROQ_API_KEY", "GROQ_MODEL",
              "UNIBRIDGE_ADMIN_PASSWORD",
+             "GMAIL_SMTP_USER", "GMAIL_SMTP_PASS",
+             "UB_PUBLIC_VISITS_BASE", "UB_PUBLIC_VISITS_DAILY",
              "UNIBRIDGE_DATA", "HOST", "PORT", "DATABASE_URL"}
     for line in config.read_text(encoding="utf-8-sig").splitlines():
         name, separator, value = line.partition("=")
@@ -74,8 +77,9 @@ _LOGIN_FAILURES_LOCK = threading.Lock()
 # Submission caps (audit item 7): 10 requests/day and 5 contest entries/day
 # per client, keyed by client IP when it can be identified, else by the
 # submitted phone number (so a shared proxy IP never caps every visitor
-# at once). Counts reset daily (server-local calendar day).
-SUBMIT_LIMITS = {"request": 10, "contest": 5}
+# at once). Counts reset daily (server-local calendar day). Student
+# registrations share the same mechanism (10/day per client).
+SUBMIT_LIMITS = {"request": 10, "contest": 5, "student_register": 10}
 _SUBMIT_LIMITS = {}
 _SUBMIT_LIMITS_LOCK = threading.Lock()
 
@@ -98,28 +102,31 @@ def _client_ip(handler):
     return peer
 
 
-def _login_keys(handler, email):
-    keys = ["acct:" + (email or OWNER_EMAIL).lower()]
+def _login_keys(handler, email, scope="team"):
+    """Lockout keys for one auth scope. Team and student logins use
+    separate scopes so a lockout on one never locks the other — the same
+    email can be both a team member and a student."""
+    keys = [scope + ":acct:" + (email or OWNER_EMAIL).lower()]
     ip = _client_ip(handler)
     if ip:
-        keys.append("ip:" + ip)
+        keys.append(scope + ":ip:" + ip)
     return keys
 
 
-def _login_locked(handler, email):
+def _login_locked(handler, email, scope="team"):
     now = time.time()
     with _LOGIN_FAILURES_LOCK:
-        for key in _login_keys(handler, email):
+        for key in _login_keys(handler, email, scope):
             state = _LOGIN_FAILURES.get(key)
             if state and now < state["locked_until"]:
                 return True
     return False
 
 
-def _login_record_failure(handler, email):
+def _login_record_failure(handler, email, scope="team"):
     now = time.time()
     with _LOGIN_FAILURES_LOCK:
-        for key in _login_keys(handler, email):
+        for key in _login_keys(handler, email, scope):
             state = _LOGIN_FAILURES.get(key)
             if not state or now - state["window_start"] > LOGIN_LOCK_SECONDS:
                 state = {"count": 0, "window_start": now, "locked_until": 0}
@@ -132,9 +139,9 @@ def _login_record_failure(handler, email):
                       file=sys.stderr, flush=True)
 
 
-def _login_clear_failures(handler, email):
+def _login_clear_failures(handler, email, scope="team"):
     with _LOGIN_FAILURES_LOCK:
-        for key in _login_keys(handler, email):
+        for key in _login_keys(handler, email, scope):
             _LOGIN_FAILURES.pop(key, None)
 
 
@@ -327,6 +334,42 @@ def init_db():
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL,
                 country TEXT NOT NULL, friends TEXT NOT NULL DEFAULT '',
                 submission_key TEXT, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            # --- student accounts ---
+            """CREATE TABLE IF NOT EXISTS students (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+                target_country TEXT NOT NULL DEFAULT '', target_stage TEXT NOT NULL DEFAULT '',
+                target_budget INTEGER, email_verified INTEGER NOT NULL DEFAULT 0,
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            # One-time email codes (registration + password reset). The code
+            # itself is never stored: only a slow salted hash, like passwords.
+            """CREATE TABLE IF NOT EXISTS email_codes (
+                id TEXT PRIMARY KEY, email TEXT NOT NULL, code_hash TEXT NOT NULL,
+                purpose TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+            # Student sessions live apart from team sessions (separate table
+            # and separate cookie) so the two logins can never clash.
+            """CREATE TABLE IF NOT EXISTS student_sessions (
+                token TEXT PRIMARY KEY, student_id TEXT NOT NULL, expires REAL NOT NULL)""",
+            # Saved items (My Space) on the server for logged-in students.
+            # kind: scholarship | university. Deadlines are derived from
+            # saved scholarships at render time, like the guest My Space.
+            """CREATE TABLE IF NOT EXISTS student_saves (
+                student_id TEXT NOT NULL, kind TEXT NOT NULL, item_id TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'saved', note TEXT NOT NULL DEFAULT '',
+                saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (student_id, kind, item_id))""",
+            # --- visitor stats (admin only; never shown publicly) ---
+            # Daily aggregates per path. Uniqueness comes from visit_hashes:
+            # sha256(client IP + day) per (day, path) — raw IPs are never
+            # stored. Retention: hashes 90 days, aggregates 180 days (pruned
+            # when the team dashboard reads the stats).
+            """CREATE TABLE IF NOT EXISTS visits (
+                day TEXT NOT NULL, path TEXT NOT NULL, visits INTEGER NOT NULL DEFAULT 0,
+                uniques INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))""",
+            """CREATE TABLE IF NOT EXISTS visit_hashes (
+                day TEXT NOT NULL, path TEXT NOT NULL, hash TEXT NOT NULL,
+                PRIMARY KEY (day, path, hash))""",
         ]
         for statement in statements:
             db.execute(statement)
@@ -335,6 +378,10 @@ def init_db():
         for table in ("services", "translation_prices"):
             if "sort" not in table_columns(db, table):
                 db.execute(f"ALTER TABLE {table} ADD COLUMN sort INTEGER NOT NULL DEFAULT 999")
+        # Requests created by a logged-in student link to their account.
+        if "student_id" not in table_columns(db, "requests"):
+            db.execute("ALTER TABLE requests ADD COLUMN student_id TEXT")
+        db.execute("CREATE INDEX IF NOT EXISTS requests_student_id ON requests(student_id)")
         for index, row in enumerate(SEED_SERVICES):
             if not db.execute("SELECT id FROM services WHERE id=?", (row[0],)).fetchone():
                 db.execute("INSERT INTO services (id, name, price, duration, mode, sort) VALUES (?, ?, ?, ?, ?, ?)", (*row, index))
@@ -434,6 +481,184 @@ def price_request_items(raw_items):
             total += item["price"]
         items.append(item)
     return items, (total if items else None), has_quote
+
+# ---------------------------------------------------------------- student accounts
+# Verification codes: 6 digits, 15-minute expiry, max 5 attempts, resend
+# cooldown 60 seconds. Email sending is stdlib smtplib to Gmail (free);
+# credentials come only from the environment (GMAIL_SMTP_USER /
+# GMAIL_SMTP_PASS, set from the server .env). Until they exist, the code
+# runs in degraded mode: registration and login still work, the account
+# simply stays unverified and no code is sent — never shown on screen.
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+EMAIL_CODE_TTL = 15 * 60
+EMAIL_CODE_MAX_ATTEMPTS = 5
+EMAIL_CODE_RESEND_SECONDS = 60
+STUDENT_SESSION_SECONDS = 8 * 3600
+SAVE_KINDS = ("scholarship", "university")
+SAVE_STATUSES = ("saved", "applying", "submitted")
+
+
+def _send_email(to, subject, body):
+    """Send one plain-text email via Gmail SMTP. Returns True on success.
+    Returns False (never raises) when SMTP is not configured or the send
+    fails — the caller degrades gracefully. No credential is ever logged."""
+    user = (os.getenv("GMAIL_SMTP_USER") or "").strip()
+    password = (os.getenv("GMAIL_SMTP_PASS") or "").strip()
+    if not user or not password:
+        return False
+    try:
+        message = f"From: {user}\r\nTo: {to}\r\nSubject: {subject}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{body}"
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.sendmail(user, [to], message.encode("utf-8"))
+        return True
+    except Exception:
+        print("[email] send failed", file=sys.stderr, flush=True)
+        return False
+
+
+def _issue_email_code(email, purpose):
+    """Create a fresh 6-digit code for (email, purpose), store only its
+    slow salted hash, and email it. Returns True when the email was sent,
+    False when SMTP is not configured (the code row is still stored, so a
+    later-configured SMTP can resend a fresh code). Raises Invalid when a
+    code was issued less than a minute ago."""
+    now = time.time()
+    latest = db_one("SELECT created FROM email_codes WHERE email=? AND purpose=? ORDER BY created DESC, id DESC LIMIT 1",
+                    (email, purpose))
+    if latest:
+        try:
+            sent_at = datetime.fromisoformat(latest["created"]).replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            sent_at = 0
+        if now - sent_at < EMAIL_CODE_RESEND_SECONDS:
+            raise Invalid("اطلب كود جديد بعد دقيقة.")
+    code = f"{secrets.randbelow(900000) + 100000:06d}"
+    db_run("INSERT INTO email_codes (id, email, code_hash, purpose, expires) VALUES (?, ?, ?, ?, ?)",
+           (secrets.token_urlsafe(12), email, hash_password(code), purpose, now + EMAIL_CODE_TTL))
+    subject = "كود تأكيد حساب يوني بريدج" if purpose == "register" else "كود استعادة كلمة سر يوني بريدج"
+    body = (f"كود التأكيد الخاص بك في يوني بريدج هو: {code}\n"
+            f"الكود صالح لمدة 15 دقيقة، ولا تشاركه مع أحد.")
+    return _send_email(email, subject, body)
+
+
+def _verify_email_code(email, purpose, code):
+    """Check a code. Returns True once and consumes it; raises Invalid on
+    a wrong, expired, or exhausted code. Error messages stay generic."""
+    row = db_one("SELECT * FROM email_codes WHERE email=? AND purpose=? ORDER BY created DESC, id DESC LIMIT 1",
+                 (email, purpose))
+    if not row:
+        raise Invalid("الكود غير صحيح أو منتهي الصلاحية.")
+    if row["attempts"] >= EMAIL_CODE_MAX_ATTEMPTS:
+        raise Invalid("تجاوزت عدد المحاولات. اطلب كودًا جديدًا.")
+    if time.time() > row["expires"]:
+        raise Invalid("الكود منتهي الصلاحية. اطلب كودًا جديدًا.")
+    if not verify_password(code, row["code_hash"]):
+        db_run("UPDATE email_codes SET attempts = attempts + 1 WHERE id=?", (row["id"],))
+        raise Invalid("الكود غير صحيح.")
+    db_run("DELETE FROM email_codes WHERE id=?", (row["id"],))
+    return True
+
+
+def student_public(row):
+    """The student profile as the API may return it — never the hash."""
+    return {"id": row["id"], "name": row["name"], "email": row["email"], "phone": row["phone"],
+            "target_country": row["target_country"], "target_stage": row["target_stage"],
+            "target_budget": row["target_budget"], "email_verified": bool(row["email_verified"]),
+            "created": row["created"]}
+
+
+# ---------------------------------------------------------------- visitor stats
+# User-Agent tokens that mark a request as a bot/crawler (excluded from
+# the counts). An empty User-Agent still counts — some privacy tools strip
+# it, and dropping those visits would undercount real people.
+BOT_UA_TOKENS = ("bot", "crawler", "spider", "headless", "curl", "wget", "python",
+                 "scraper", "facebookexternalhit", "twitterbot", "bingpreview",
+                 "googlebot", "yandex", "baidu", "slurp", "duckduckbot", "petalbot",
+                 "semrush", "ahrefs", "mj12bot", "dotbot")
+
+
+def _count_visit(handler, path):
+    """Best-effort page-view counting for the team dashboard only — the
+    counts are never shown on any public page or public API. Bots and the
+    team dashboard are excluded; a counting failure never breaks the page."""
+    try:
+        ua = (handler.headers.get("User-Agent", "") or "").lower()
+        if any(token in ua for token in BOT_UA_TOKENS):
+            return
+        ip = _client_ip(handler)
+        if not ip:
+            # _client_ip returns None for loopback/private peers (by design:
+            # an IP lock there would lock out every visitor at once). For
+            # counting that guard is wrong — PythonAnywhere also sits behind
+            # a proxy — so fall back to the raw peer. Only its salted daily
+            # hash is ever stored, never the address itself; a shared proxy
+            # IP merely undercounts uniques a little.
+            peer = handler.client_address[0] if handler.client_address else ""
+            ip = peer or None
+        today = date.today().isoformat()
+        digest = hashlib.sha256(f"{ip}|{today}".encode()).hexdigest() if ip else None
+        with closing(connect()) as db:
+            db.execute("INSERT INTO visits (day, path, visits, uniques) VALUES (?, ?, 1, 0) "
+                       "ON CONFLICT(day, path) DO UPDATE SET visits = visits + 1", (today, path))
+            if digest:
+                inserted = db.execute("INSERT INTO visit_hashes (day, path, hash) VALUES (?, ?, ?) "
+                                      "ON CONFLICT(day, path, hash) DO NOTHING", (today, path, digest))
+                if inserted.rowcount:
+                    db.execute("UPDATE visits SET uniques = uniques + 1 WHERE day=? AND path=?", (today, path))
+            db.commit()
+    except Exception:
+        pass
+
+
+# --- PUBLIC display counter (marketing figure, NOT real traffic) ---
+# The homepage shows a visitor number, but it is a DISPLAY figure computed
+# purely from the calendar — it never reads the real visits table and the
+# real admin stats never include it. Formula: BASE + one deterministic
+# daily increment per day since launch (2026-12-07, when the site went
+# live), each day's increment varied ±20% by a hash of that date so the
+# number does not grow by an identical amount every day. Because the value
+# is a sum over past days, it only ever grows. Configured by environment
+# (UB_PUBLIC_VISITS_BASE / UB_PUBLIC_VISITS_DAILY, both placeholders Essam
+# still has to confirm); BASE 0 hides the public counter entirely.
+PUBLIC_VISITS_LAUNCH = date(2026, 12, 7)
+
+
+def _public_daily_increment(day, daily):
+    """One day's deterministic increment: daily ±20%, seeded by the date."""
+    seed = int(hashlib.sha256(day.isoformat().encode()).hexdigest()[:8], 16)
+    factor = 0.80 + (seed % 41) / 100.0  # 0.80 .. 1.20
+    return round(daily * factor)
+
+
+def public_visits_for(day, base, daily):
+    """Display-figure visitor count for a given date (pure function, so
+    tests can check exact values). Returns None when BASE is 0 (hidden)."""
+    if base == 0:
+        return None
+    total = base
+    # Increments start the day AFTER launch: on launch day itself the
+    # figure is exactly BASE (DAYS_SINCE_LAUNCH == 0).
+    cursor = PUBLIC_VISITS_LAUNCH + timedelta(days=1)
+    while cursor <= day:
+        total += _public_daily_increment(cursor, daily)
+        cursor += timedelta(days=1)
+    return total
+
+
+def public_visits():
+    """Display-figure visitor count for today, from the environment."""
+    try:
+        base = int(os.getenv("UB_PUBLIC_VISITS_BASE", "10000"))
+    except ValueError:
+        base = 10000
+    try:
+        daily = int(os.getenv("UB_PUBLIC_VISITS_DAILY", "150"))
+    except ValueError:
+        daily = 150
+    return public_visits_for(date.today(), base, daily)
+
 
 # ---------------------------------------------------------------- assistant
 def normalize(text):
@@ -1198,6 +1423,38 @@ class Handler(BaseHTTPRequestHandler):
     def _clear_admin_cookie(self):
         self._set_admin_cookie("", max_age=0)
 
+    def _set_student_cookie(self, token, max_age=STUDENT_SESSION_SECONDS):
+        """Stage an HttpOnly student cookie (ub-student). Separate name and
+        table from the team cookie so the two logins never clash."""
+        value = f"ub-student={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}"
+        if self._cookie_secure():
+            value += "; Secure"
+        self._pending_cookie = value
+
+    def _clear_student_cookie(self):
+        self._set_student_cookie("", max_age=0)
+
+    def _student_cookie_token(self):
+        for part in (self.headers.get("Cookie", "") or "").split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == "ub-student":
+                return value.strip()
+        return ""
+
+    def student(self):
+        """The logged-in student from the ub-student cookie, or None."""
+        token = self._student_cookie_token()
+        if not token:
+            return None
+        return db_one("SELECT st.* FROM student_sessions s JOIN students st ON st.id = s.student_id "
+                      "WHERE s.token=? AND s.expires>?", (token, time.time()))
+
+    def require_student(self):
+        stu = self.student()
+        if stu is None:
+            self.json({"error": "سجّل دخولك أولًا."}, 401)
+        return stu
+
     def _cookie_token(self):
         for part in (self.headers.get("Cookie", "") or "").split(";"):
             name, _, value = part.strip().partition("=")
@@ -1283,12 +1540,18 @@ class Handler(BaseHTTPRequestHandler):
             # Browse: / (home), /universities, /scholarships, /closing-soon,
             #   /my-space, /news, /services
             # Tools: /assistant, /request, /track
+            # Student: /account (+ /requests, /saved)
             # Team: /admin
             SPA_ROUTES = ("/", "/universities", "/scholarships", "/closing-soon",
                           "/my-space", "/news", "/services", "/contest",
-                          "/assistant", "/request", "/track", "/admin")
+                          "/assistant", "/request", "/track", "/admin",
+                          "/account", "/account/requests", "/account/saved")
             if path in SPA_ROUTES:
                 filename = PUBLIC / "index.html"
+                # Count real page views for the team dashboard only — never
+                # the team login page, and never a public counter.
+                if path != "/admin":
+                    _count_visit(self, path)
             if not filename.is_relative_to(PUBLIC) or not filename.is_file():
                 return self.json({"error": "الصفحة غير موجودة."}, 404)
             mtime = filename.stat().st_mtime
@@ -1332,6 +1595,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/integrations" and method == "GET":
             return self.json(EXTERNAL_FEATURES)
+        if path == "/api/public-visits" and method == "GET":
+            # Public DISPLAY figure (marketing number, computed from the
+            # calendar) — never the real traffic counts, which live only
+            # in /api/admin/visits.
+            return self.json({"visits": public_visits()})
         if path == "/api/services" and method == "GET":
             return self.json({"services": db_all("SELECT * FROM services ORDER BY sort, name"),
                               "translationPrices": db_all("SELECT * FROM translation_prices ORDER BY sort, name")})
@@ -1362,6 +1630,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.track(tracking)
         if path == "/api/admin/login" and method == "POST":
             return self.login()
+        if path.startswith("/api/student/"):
+            return self.student_api(path, method)
         if path.startswith("/api/admin/"):
             return self.admin(path, method, query)
         return self.json({"error": "تعذر العثور على الطلب. راجع الرابط أو كود المتابعة."}, 404)
@@ -1431,17 +1701,19 @@ class Handler(BaseHTTPRequestHandler):
             if date.fromisoformat(preferred_date) < cairo_today:
                 raise Invalid("تاريخ الموعد المفضل لازم يكون اليوم أو في المستقبل.")
         code = secrets.token_urlsafe(18)
+        stu = self.student()
         with closing(connect()) as db:
             db.execute("""INSERT INTO requests (id, items, total, has_quote, name, age, stage, target_stage,
                          major, university, country, phone, email, details, preferred_date, preferred_time,
-                         status, submission_key)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                         status, submission_key, student_id)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                        (code, json.dumps(items, ensure_ascii=False), total, 1 if has_quote else 0,
                         field(body, "name", 90), age, field(body, "stage", 40, False),
                         field(body, "targetStage", 40, False), field(body, "major", 100, False),
                         field(body, "university", 120, False), field(body, "country", 80, False),
                         phone, email, field(body, "details", 1000, False),
-                        preferred_date, preferred_time, STATUSES[0], submission_key or None))
+                        preferred_date, preferred_time, STATUSES[0], submission_key or None,
+                        stu["id"] if stu else None))
             db.commit()
         names = " + ".join(item["name"] for item in items)
         is_consult = any(item["id"] == "consult" for item in items)
@@ -1510,6 +1782,269 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"name": name}, 201)
         return self.json({"error": "طلب غير مدعوم."}, 405)
 
+    # Known student routes and their methods. Checked before authentication
+    # so unknown paths return 404 and wrong methods 405 (same pattern as
+    # the team admin routes).
+    STUDENT_ROUTES = {
+        "/api/student/register": {"POST"},
+        "/api/student/verify": {"POST"},
+        "/api/student/resend-code": {"POST"},
+        "/api/student/login": {"POST"},
+        "/api/student/logout": {"POST"},
+        "/api/student/me": {"GET"},
+        "/api/student/profile": {"POST"},
+        "/api/student/password": {"POST"},
+        "/api/student/reset-request": {"POST"},
+        "/api/student/reset": {"POST"},
+        "/api/student/requests": {"GET"},
+        "/api/student/saved": {"GET", "POST"},
+        "/api/student/saved/remove": {"POST"},
+        "/api/student/saved/merge": {"POST"},
+    }
+
+    def _student_route(self, path, method):
+        methods = self.STUDENT_ROUTES.get(path)
+        if methods is None:
+            return "unknown"
+        return "ok" if method in methods else "wrong-method"
+
+    def _save_item_exists(self, kind, item_id):
+        """A save may only reference a real catalog item."""
+        if kind == "scholarship":
+            return any(i.get("id") == item_id for i in SCHOLARSHIPS.get("items", []))
+        if kind == "university":
+            # Universities have no id field; the photo slug is their unique
+            # key (171/171 unique) — the same key the compare feature uses.
+            return any(u.get("photo") == item_id for c in COUNTRIES for u in c.get("universities", []))
+        return False
+
+    def _new_student_session(self, student_id):
+        token = secrets.token_urlsafe(32)
+        db_run("INSERT INTO student_sessions (token, student_id, expires) VALUES (?, ?, ?)",
+               (token, student_id, time.time() + STUDENT_SESSION_SECONDS))
+        self._set_student_cookie(token)
+        return token
+
+    def student_api(self, path, method):
+        route = self._student_route(path, method)
+        if route == "unknown":
+            return self.json({"error": "طلب غير معروف."}, 404)
+        if route == "wrong-method":
+            return self.json({"error": "طلب غير مدعوم."}, 405)
+        if path == "/api/student/register" and method == "POST":
+            body = self.body()
+            name = field(body, "name", 90)
+            email = field(body, "email", 120).lower()
+            if not EMAIL_RE.fullmatch(email):
+                raise Invalid("اكتب بريدًا إلكترونيًا صحيحًا.")
+            password = body.get("password", "")
+            if not isinstance(password, str) or not 8 <= len(password) <= 200:
+                raise Invalid("كلمة السر لازم تكون 8 أحرف على الأقل.")
+            phone = field(body, "phone", 24, False)
+            if phone and (not re.fullmatch(r"[+0-9٠-٩ ()-]{7,24}", phone) or sum(c.isdecimal() for c in phone) < 7):
+                raise Invalid("اكتب رقم هاتف صحيح.")
+            if not self._submit_allowed("student_register", email):
+                return self.json({"error": "وصلت للحد اليومي من إنشاء الحسابات. حاول بكرة."}, 429)
+            if db_one("SELECT id FROM students WHERE email=?", (email,)):
+                raise Invalid("البريد ده مسجل بالفعل. سجّل دخولك أو استعد كلمة السر.")
+            student_id = secrets.token_urlsafe(12)
+            db_run("INSERT INTO students (id, name, email, password_hash, phone) VALUES (?, ?, ?, ?, ?)",
+                   (student_id, name, email, hash_password(password), phone))
+            sent = False
+            try:
+                sent = _issue_email_code(email, "register")
+            except Invalid:
+                pass  # a still-valid code already exists; login proceeds anyway
+            self._new_student_session(student_id)
+            return self.json({"student": student_public(db_one("SELECT * FROM students WHERE id=?", (student_id,))),
+                              "emailSent": sent}, 201)
+        if path == "/api/student/verify" and method == "POST":
+            body = self.body()
+            email = field(body, "email", 120).lower()
+            code = field(body, "code", 6)
+            if not re.fullmatch(r"\d{6}", code):
+                raise Invalid("الكود غير صحيح.")
+            _verify_email_code(email, "register", code)
+            db_run("UPDATE students SET email_verified=1 WHERE email=?", (email,))
+            return self.json({"ok": True})
+        if path == "/api/student/resend-code" and method == "POST":
+            body = self.body()
+            email = field(body, "email", 120).lower()
+            stu = db_one("SELECT id, email_verified FROM students WHERE email=?", (email,))
+            if stu and not stu["email_verified"]:
+                sent = _issue_email_code(email, "register")
+                return self.json({"ok": True, "emailSent": sent})
+            # Same answer for unknown/already-verified emails: never reveal
+            # whether the email exists.
+            return self.json({"ok": True, "emailSent": False})
+        if path == "/api/student/login" and method == "POST":
+            body = self.body()
+            email = field(body, "email", 120).lower()
+            password = field(body, "password", 200)
+            if _login_locked(self, email, "student"):
+                time.sleep(0.3)
+                return self.json({"error": "بيانات الدخول غير صحيحة."}, 401)
+            stu = db_one("SELECT * FROM students WHERE email=?", (email,))
+            if not stu or not verify_password(password, stu["password_hash"]):
+                _login_record_failure(self, email, "student")
+                time.sleep(0.3)
+                return self.json({"error": "بيانات الدخول غير صحيحة."}, 401)
+            _login_clear_failures(self, email, "student")
+            self._new_student_session(stu["id"])
+            return self.json({"student": student_public(stu)})
+        if path == "/api/student/logout" and method == "POST":
+            db_run("DELETE FROM student_sessions WHERE token=?", (self._student_cookie_token(),))
+            self._clear_student_cookie()
+            return self.json({"ok": True})
+        if path == "/api/student/me" and method == "GET":
+            stu = self.require_student()
+            if stu is None:
+                return
+            # emailConfigured tells the UI whether a verification code can
+            # actually arrive (it reveals no credential, only that SMTP is set).
+            return self.json({"student": student_public(stu),
+                              "emailConfigured": bool((os.getenv("GMAIL_SMTP_USER") or "").strip()
+                                                      and (os.getenv("GMAIL_SMTP_PASS") or "").strip())})
+        if path == "/api/student/profile" and method == "POST":
+            stu = self.require_student()
+            if stu is None:
+                return
+            body = self.body()
+            name = field(body, "name", 90)
+            phone = field(body, "phone", 24, False)
+            if phone and (not re.fullmatch(r"[+0-9٠-٩ ()-]{7,24}", phone) or sum(c.isdecimal() for c in phone) < 7):
+                raise Invalid("اكتب رقم هاتف صحيح.")
+            target_country = field(body, "target_country", 40, False)
+            target_stage = field(body, "target_stage", 40, False)
+            budget = body.get("target_budget")
+            if budget is not None and budget != "":
+                if type(budget) is not int or not 0 <= budget <= 10_000_000:
+                    raise Invalid("اكتب ميزانية صحيحة.")
+            else:
+                budget = None
+            if target_country and not any(c["id"] == target_country for c in COUNTRIES):
+                raise Invalid("اختار دولة من القائمة.")
+            if target_stage and target_stage not in ("بكالوريوس", "ماجستير", "دكتوراه"):
+                raise Invalid("اختار المرحلة الدراسية.")
+            db_run("UPDATE students SET name=?, phone=?, target_country=?, target_stage=?, target_budget=? WHERE id=?",
+                   (name, phone, target_country, target_stage, budget, stu["id"]))
+            return self.json({"student": student_public(db_one("SELECT * FROM students WHERE id=?", (stu["id"],)))})
+        if path == "/api/student/password" and method == "POST":
+            stu = self.require_student()
+            if stu is None:
+                return
+            body = self.body()
+            current = field(body, "current", 200)
+            new = body.get("new", "")
+            if not verify_password(current, stu["password_hash"]):
+                return self.json({"error": "كلمة السر الحالية غير صحيحة."}, 400)
+            if not isinstance(new, str) or not 8 <= len(new) <= 200:
+                raise Invalid("كلمة السر الجديدة لازم تكون 8 أحرف على الأقل.")
+            db_run("UPDATE students SET password_hash=? WHERE id=?", (hash_password(new), stu["id"]))
+            # Like team password changes: end every session, including this one.
+            db_run("DELETE FROM student_sessions WHERE student_id=?", (stu["id"],))
+            self._clear_student_cookie()
+            return self.json({"ok": True})
+        if path == "/api/student/reset-request" and method == "POST":
+            body = self.body()
+            email = field(body, "email", 120).lower()
+            # Always the same answer: never reveal whether the email exists.
+            if db_one("SELECT id FROM students WHERE email=?", (email,)):
+                try:
+                    _issue_email_code(email, "reset")
+                except Invalid:
+                    pass  # cooldown: a valid code already exists
+            return self.json({"ok": True})
+        if path == "/api/student/reset" and method == "POST":
+            body = self.body()
+            email = field(body, "email", 120).lower()
+            code = field(body, "code", 6)
+            new = body.get("new_password", "")
+            if not re.fullmatch(r"\d{6}", code):
+                raise Invalid("الكود غير صحيح.")
+            if not isinstance(new, str) or not 8 <= len(new) <= 200:
+                raise Invalid("كلمة السر الجديدة لازم تكون 8 أحرف على الأقل.")
+            _verify_email_code(email, "reset", code)
+            stu = db_one("SELECT id FROM students WHERE email=?", (email,))
+            if not stu:
+                raise Invalid("الكود غير صحيح أو منتهي الصلاحية.")
+            db_run("UPDATE students SET password_hash=? WHERE id=?", (hash_password(new), stu["id"]))
+            db_run("DELETE FROM student_sessions WHERE student_id=?", (stu["id"],))
+            return self.json({"ok": True})
+        if path == "/api/student/requests" and method == "GET":
+            stu = self.require_student()
+            if stu is None:
+                return
+            rows = db_all("SELECT id, items, total, has_quote, status, created, preferred_date FROM requests "
+                          "WHERE student_id=? ORDER BY created DESC, id DESC", (stu["id"],))
+            for row in rows:
+                row["items"] = json.loads(row["items"])
+            return self.json({"requests": rows})
+        if path == "/api/student/saved" and method == "GET":
+            stu = self.require_student()
+            if stu is None:
+                return
+            rows = db_all("SELECT kind, item_id, status, note, saved_at FROM student_saves "
+                          "WHERE student_id=? ORDER BY saved_at DESC, kind, item_id", (stu["id"],))
+            return self.json({"items": rows})
+        if path == "/api/student/saved" and method == "POST":
+            stu = self.require_student()
+            if stu is None:
+                return
+            body = self.body()
+            kind = field(body, "kind", 20)
+            item_id = field(body, "item_id", 60)
+            status = field(body, "status", 20, False) or "saved"
+            note = field(body, "note", 500, False)
+            if kind not in SAVE_KINDS:
+                raise Invalid("نوع الحفظ غير صحيح.")
+            if status not in SAVE_STATUSES:
+                raise Invalid("اختار حالة صحيحة.")
+            if not self._save_item_exists(kind, item_id):
+                return self.json({"error": "العنصر غير موجود."}, 404)
+            db_run("INSERT INTO student_saves (student_id, kind, item_id, status, note) VALUES (?, ?, ?, ?, ?) "
+                   "ON CONFLICT(student_id, kind, item_id) DO UPDATE SET status=excluded.status, note=excluded.note",
+                   (stu["id"], kind, item_id, status, note))
+            return self.json({"ok": True})
+        if path == "/api/student/saved/remove" and method == "POST":
+            stu = self.require_student()
+            if stu is None:
+                return
+            body = self.body()
+            db_run("DELETE FROM student_saves WHERE student_id=? AND kind=? AND item_id=?",
+                   (stu["id"], field(body, "kind", 20), field(body, "item_id", 60)))
+            return self.json({"ok": True})
+        if path == "/api/student/saved/merge" and method == "POST":
+            stu = self.require_student()
+            if stu is None:
+                return
+            body = self.body()
+            items = body.get("items")
+            if not isinstance(items, list) or len(items) > 200:
+                raise Invalid("قائمة المحفوظات غير صالحة.")
+            merged = 0
+            with closing(connect()) as db:
+                for raw in items:
+                    if not isinstance(raw, dict):
+                        continue
+                    kind, item_id = raw.get("kind"), raw.get("item_id")
+                    if kind not in SAVE_KINDS or not isinstance(item_id, str) or not item_id:
+                        continue
+                    if not self._save_item_exists(kind, item_id):
+                        continue
+                    status = raw.get("status") if raw.get("status") in SAVE_STATUSES else "saved"
+                    note = raw.get("note") if isinstance(raw.get("note"), str) else ""
+                    saved_at = raw.get("saved_at") if isinstance(raw.get("saved_at"), str) else None
+                    # INSERT ... DO NOTHING: the server copy wins on conflict.
+                    cur = db.execute("INSERT INTO student_saves (student_id, kind, item_id, status, note, saved_at) "
+                                     "VALUES (?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP)) "
+                                     "ON CONFLICT(student_id, kind, item_id) DO NOTHING",
+                                     (stu["id"], kind, item_id, status, note[:500], saved_at))
+                    merged += cur.rowcount
+                db.commit()
+            return self.json({"merged": merged})
+        return self.json({"error": "طلب غير معروف."}, 404)
+
     def login(self):
         body = self.body()
         password = field(body, "password", 200)
@@ -1567,6 +2102,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/admin/members/delete": {"POST"},
         "/api/admin/profile": {"POST"},
         "/api/admin/password": {"POST"},
+        "/api/admin/visits": {"GET"},
     }
 
     def _admin_route(self, path, method):
@@ -1612,6 +2148,25 @@ class Handler(BaseHTTPRequestHandler):
                               "countries": len(COUNTRIES),
                               "universities": sum(len(c.get("universities", [])) for c in COUNTRIES),
                               "worldCountries": len(WORLD)})
+        if path == "/api/admin/visits" and method == "GET":
+            # Real traffic only — the public display figure is computed
+            # separately (public_visits) and is never mixed into these
+            # numbers. Retention: unique-visitor hashes 90 days, daily
+            # aggregates 180 days (pruned on read).
+            today = date.today()
+            db_run("DELETE FROM visit_hashes WHERE day < ?", ((today - timedelta(days=90)).isoformat(),))
+            db_run("DELETE FROM visits WHERE day < ?", ((today - timedelta(days=180)).isoformat(),))
+            total = db_one("SELECT COALESCE(SUM(visits), 0) AS n FROM visits")["n"]
+            today_n = db_one("SELECT COALESCE(SUM(visits), 0) AS n FROM visits WHERE day=?",
+                             (today.isoformat(),))["n"]
+            today_u = db_one("SELECT COALESCE(SUM(uniques), 0) AS n FROM visits WHERE day=?",
+                             (today.isoformat(),))["n"]
+            week_n = db_one("SELECT COALESCE(SUM(visits), 0) AS n FROM visits WHERE day>=?",
+                            ((today - timedelta(days=6)).isoformat(),))["n"]
+            top = db_all("SELECT path, SUM(visits) AS visits, SUM(uniques) AS uniques FROM visits "
+                         "GROUP BY path ORDER BY visits DESC, path LIMIT 10")
+            return self.json({"total": total, "today": today_n, "todayUniques": today_u, "week": week_n,
+                              "topPages": top, "displayVisits": public_visits()})
         if path == "/api/admin/requests" and method == "GET":
             limit, offset = self._page_params(query)
             total = db_one("SELECT count(*) AS n FROM requests")["n"]
