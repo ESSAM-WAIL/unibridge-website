@@ -984,7 +984,12 @@ def gemini_reply(question, history, lang="ar", deadline=None):
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
 GROQ_FALLBACK_MODEL = "openai/gpt-oss-20b"
-GROQ_MAX_TOKENS = 400
+# gpt-oss models reason before answering and those reasoning tokens count
+# toward the completion cap: 400 tokens starved the reply ("max completion
+# tokens reached before generating a valid document"). 2000 leaves room
+# for reasoning plus a full JSON reply, still well inside the free tier
+# (8,000 tokens/min, 200,000/day).
+GROQ_MAX_TOKENS = 2000
 GROQ_ATTEMPT_TIMEOUT = 30
 
 
@@ -1025,8 +1030,12 @@ def groq_reply(question, history, lang="ar", deadline=None):
     for model in candidates:
         if deadline is not None and deadline - time.monotonic() <= 0:
             return None
+        # No response_format: gpt-oss models fail JSON validation under
+        # forced json_object mode ("max completion tokens reached before
+        # generating a valid document"). The system prompt already asks
+        # for JSON; the parser below accepts JSON or plain text.
         data = {"model": model, "messages": messages,
-                "response_format": {"type": "json_object"}, "max_tokens": GROQ_MAX_TOKENS}
+                "max_tokens": GROQ_MAX_TOKENS}
         if deadline is not None:
             timeout = min(GROQ_ATTEMPT_TIMEOUT, deadline - time.monotonic())
         else:
@@ -1064,9 +1073,22 @@ def groq_reply(question, history, lang="ar", deadline=None):
                 content = content.strip("`").strip()
                 if content.lower().startswith("json"):
                     content = content[4:].strip()
-            parsed = json.loads(content)
-            if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+            parsed = None
+            try:
+                parsed = json.loads(content)
+            except ValueError:
+                start = content.find("{")
+                end = content.rfind("}")
+                if start >= 0 and end > start:
+                    try:
+                        parsed = json.loads(content[start:end + 1])
+                    except ValueError:
+                        parsed = None
+            if isinstance(parsed, dict) and isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
                 return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "groq", "followUps": []}
+            if content:
+                # Plain-text reply (no JSON object): use it directly.
+                return {"reply": content[:4000], "offer": False, "mode": "groq", "followUps": []}
             _groq_log(f"chat completions bad payload: model={model} (no usable reply)")
         except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
             _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
