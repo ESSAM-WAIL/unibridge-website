@@ -976,8 +976,14 @@ def gemini_reply(question, history, lang="ar", deadline=None):
 # fast and answers when Google's free models are overloaded (live: 503
 # "high demand" on gemini-3.5-flash and -lite). It uses the OpenAI-compatible
 # chat completions endpoint, so the request shape mirrors the OpenAI path.
+# NOTE: Groq shut llama-3.3-70b-versatile down for free/developer-tier
+# accounts on 2026-08-16 (announced 2026-06-17); its deprecation page names
+# openai/gpt-oss-120b as the replacement, with openai/gpt-oss-20b as the
+# smaller/faster alternative. The chain below tries the configured model
+# first, then the smaller one, advancing only on 404 (model_not_found).
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+GROQ_FALLBACK_MODEL = "openai/gpt-oss-20b"
 GROQ_MAX_TOKENS = 400
 GROQ_ATTEMPT_TIMEOUT = 30
 
@@ -995,15 +1001,14 @@ def groq_reply(question, history, lang="ar", deadline=None):
     """Free Groq fallback (GROQ_API_KEY), tried after Gemini and before
     OpenAI. Returns the assistant payload or None on any failure so the
     caller falls through to the next provider, never to an error page.
-    One attempt only: the caller already spent most of the AI budget on
-    Gemini, so a Groq failure must not add retries of its own. No single
-    call may run past `deadline` (when given)."""
+    Tries the configured model first, then the smaller fallback, advancing
+    only on 404 (model_not_found) — a retired model must not sink the
+    assistant. No single call may run past `deadline` (when given)."""
     key = os.getenv("GROQ_API_KEY")
     if not key:
         return None
     if deadline is not None and deadline - time.monotonic() <= 0:
         return None
-    model = (os.getenv("GROQ_MODEL") or "").strip() or GROQ_DEFAULT_MODEL
     messages = [{"role": "system", "content": assistant_instructions(lang)}]
     for item in (history or []) + [{"role": "user", "content": question}]:
         role = "assistant" if item.get("role") == "assistant" else "user"
@@ -1012,49 +1017,59 @@ def groq_reply(question, history, lang="ar", deadline=None):
             messages.append({"role": role, "content": text})
     if not any(msg["role"] == "user" for msg in messages):
         return None
-    data = {"model": model, "messages": messages,
-            "response_format": {"type": "json_object"}, "max_tokens": GROQ_MAX_TOKENS}
-    if deadline is not None:
-        timeout = min(GROQ_ATTEMPT_TIMEOUT, deadline - time.monotonic())
-    else:
-        timeout = GROQ_ATTEMPT_TIMEOUT
-    req = Request(GROQ_URL, data=json.dumps(data).encode(),
-                  headers={**AI_HTTP_HEADERS, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    raw = b""
-    try:
-        with urlopen(req, timeout=timeout) as response:
-            raw = response.read()
-        result = json.loads(raw.decode("utf-8", "replace"))
-    except HTTPError as err:
-        detail = ""
+    override = (os.getenv("GROQ_MODEL") or "").strip()
+    candidates = []
+    for cand in [override or GROQ_DEFAULT_MODEL, GROQ_FALLBACK_MODEL]:
+        if cand and cand not in candidates:
+            candidates.append(cand)
+    for model in candidates:
+        if deadline is not None and deadline - time.monotonic() <= 0:
+            return None
+        data = {"model": model, "messages": messages,
+                "response_format": {"type": "json_object"}, "max_tokens": GROQ_MAX_TOKENS}
+        if deadline is not None:
+            timeout = min(GROQ_ATTEMPT_TIMEOUT, deadline - time.monotonic())
+        else:
+            timeout = GROQ_ATTEMPT_TIMEOUT
+        req = Request(GROQ_URL, data=json.dumps(data).encode(),
+                      headers={**AI_HTTP_HEADERS, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        raw = b""
         try:
-            detail = err.read().decode("utf-8", "replace")[:300].replace(key, "[key]")
-        except Exception:
-            pass
-        _groq_log(f"chat completions failed: model={model} status={err.code} detail={detail}")
-        return None
-    except (TimeoutError, URLError) as err:
-        _groq_log(f"chat completions failed: model={model} error={type(err).__name__}")
-        return None
-    except ValueError as err:
-        # HTTP 200 with a body that is not JSON at all (truncated/proxied
-        # reply): log a short scrubbed preview and fall through, never crash
-        # the assistant call.
-        preview = raw.decode("utf-8", "replace")[:200].replace(key, "[key]")
-        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__} preview={preview}")
-        return None
-    try:
-        content = (((result.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
-        if content.startswith("```"):
-            content = content.strip("`").strip()
-            if content.lower().startswith("json"):
-                content = content[4:].strip()
-        parsed = json.loads(content)
-        if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
-            return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "groq", "followUps": []}
-        _groq_log(f"chat completions bad payload: model={model} (no usable reply)")
-    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
-        _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
+            with urlopen(req, timeout=timeout) as response:
+                raw = response.read()
+            result = json.loads(raw.decode("utf-8", "replace"))
+        except HTTPError as err:
+            detail = ""
+            try:
+                detail = err.read().decode("utf-8", "replace")[:300].replace(key, "[key]")
+            except Exception:
+                pass
+            _groq_log(f"chat completions failed: model={model} status={err.code} detail={detail}")
+            if err.code == 404:
+                continue
+            return None
+        except (TimeoutError, URLError) as err:
+            _groq_log(f"chat completions failed: model={model} error={type(err).__name__}")
+            return None
+        except ValueError as err:
+            # HTTP 200 with a body that is not JSON at all (truncated/proxied
+            # reply): log a short scrubbed preview and fall through, never crash
+            # the assistant call.
+            preview = raw.decode("utf-8", "replace")[:200].replace(key, "[key]")
+            _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__} preview={preview}")
+            return None
+        try:
+            content = (((result.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+            if content.startswith("```"):
+                content = content.strip("`").strip()
+                if content.lower().startswith("json"):
+                    content = content[4:].strip()
+            parsed = json.loads(content)
+            if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+                return {"reply": parsed["reply"][:4000], "offer": parsed.get("offer") is True, "mode": "groq", "followUps": []}
+            _groq_log(f"chat completions bad payload: model={model} (no usable reply)")
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as err:
+            _groq_log(f"chat completions bad payload: model={model} error={type(err).__name__}")
     return None
 
 
